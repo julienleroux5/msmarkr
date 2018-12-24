@@ -38,9 +38,10 @@ datamatrixdf <- as.data.frame(datamatrix)
 res.pca2 <- PCA(t(datamatrix),  graph = FALSE)
 fviz_pca_ind(res.pca2)
 
+tdf <- tdfsub
 tdfsubtwosamples <- subset(tdfsub,tdfsub[,12]>0 | tdfsub[,13]>0)
-tdfsubsample1 <- subset(cbind(tdfsubtwosamples[,1:3],tdfsubtwosamples[,12]),tdfsubtwosamples[,12]>0)
-tdfsubsample2 <- subset(cbind(tdfsubtwosamples[,1:3],tdfsubtwosamples[,13]),tdfsubtwosamples[,13]>0)
+tdfsubsample1 <- subset(cbind(tdf[,1:3],tdf[,12]),tdf[,12]>0)
+tdfsubsample2 <- subset(cbind(tdf[,1:3],tdf[,13]),tdf[,13]>0)
 plot(tdfsubsample1[,1]~tdfsubsample1[,2],pch=20)
 points(tdfsubsample2[,1]~tdfsubsample2[,2],col='red', pch=20)
 #or :
@@ -50,8 +51,8 @@ library("rgl")
 library(car)
 library(plot3D)
 library(plot3Drgl)
-plot3d(tdfsubsample1, size=2)
-plot3d(tdfsubsample2,col="red",add=T)
+plot3d(tdfsubsample1, type="s", radius = scaling*50)
+plot3d(tdfsubsample2,type="s", radius = ss(tdfsubsample2[,4])*50, col="red",add=T)
 
 plot3d(cbind(tdfsubsample1[,1:2],tdfsubsample1[,4]))
 plot3d(cbind(tdfsubsample2[,1:2],tdfsubsample2[,4]),col="red",add=T)
@@ -67,6 +68,17 @@ library("plot3Drgl")
 plotrgl()
 
 library(plotly)
+
+library(scatterplot3d)
+library(plotrix) # for rescale()
+with(mtcars, 
+     scatterplot3d(disp, 
+                   hp, 
+                   wt, 
+                   cex.symbol = rescale(qsec, c(.5, 5)), # .5 <= size <= 5
+                   color = "#00000066", # overplotting, so add transparency 
+                   pch = 19)
+)
 
 tdfsample1 <- as.data.frame(tdfsubsample1)
 tdfsample2 <- as.data.frame(tdfsubsample2)
@@ -161,4 +173,31 @@ x2=rep(2,nrow(tdfcommuns))
 plot(x1,tdfcommuns[,1],col='blue',xlim=c(0,3))
 points(x2,tdfcommuns[,2], col='red')
 
+
+
+
+set.seed(101)
+dd <- data.frame(x=rnorm(100),y=rnorm(100),z=rnorm(100),
+                 c=rnorm(100),s=rnorm(100))
+ss <- function(x) scale(x,center=min(x),scale=diff(range(x)))
+cvec <- apply(colorRamp(c("red","blue"))(ss(dd$c))/255,1,
+              function(x) rgb(x[1],x[2],x[3]))
+with(dd,plot3d(x,y,z,type="s",radius=ss(s), col=cvec))
+
+
+library(parallel)
+detectCores()
+scaling <- ss(tdfsubsample1[,4])
+f <- function(i) {
+  plot3d(i, type="s", radius = scaling*50)
+}
+hi <- hist(tdfsubsample1[,4], breaks=20)
+hi
+summary(tdfsubsample1[,4])
+#définir un seuil pour l'affichage des spheres (trop lourd si trop de spheres)
+tdfsubsamplecut1 <- tdfsubsample1[-which(tdfsubsample1[,4]<5000),]
+tdfsubsamplecut2 <- tdfsubsample2[-which(tdfsubsample2[,4]<5000),]
+system.time(mapply(tdfsubsample1, f))
+plot3d(tdfsubsamplecut1, type="s", radius = ss(tdfsubsamplecut1[,4])*50)
+plot3d(tdfsubsamplecut2, type="s", radius = ss(tdfsubsamplecut2[,4])*50, col="red",add=T)
 

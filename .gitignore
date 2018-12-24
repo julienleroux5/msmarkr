@@ -1,0 +1,22 @@
+# History files
+.Rhistory
+.Rapp.history
+
+# Example code in package build process
+*-Ex.R
+
+# RStudio files
+.Rproj.user/
+
+# produced vignettes
+vignettes/*.html
+vignettes/*.pdf
+
+# OAuth2 token, see https://github.com/hadley/httr/releases/tag/v0.3
+.httr-oauth
+MarkerTable-290518-Irbesartan (pos)-reprocess-modifiers.csv
+MarkerTable-290518-Caffeine (pos)-reprocess-modifiers.csv
+MarkerTable-290518-BisphenolA (pos)-reprocess-modifiers.csv
+MarkerTable-230518-Paracetamol (pos)-reprocess-modifiers.csv
+MarkerTable-230518-Diclofenac (pos)-reprocess-modifiers.csv
+.Rproj.user
