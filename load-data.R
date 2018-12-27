@@ -12,23 +12,25 @@ dt <- fread("MarkerTable-ozone-pos.csv")
   #check with system.time(transpose(df)) and system.time(t(df))
   dtrows <- names(dt)
   dtcols <- as.list(c(dt[,1]))
-  tdt <- transpose(dt)
-  tdt1 <-transpose(dt)
-
-  tdtrows <- transpose(as.list(dtrows))
   
+  tdt <- transpose(dt)
+  
+  tdt <- cbind(dtrows, tdt)
+  row.names(tdt) <- tdt$dtrows
+
+  tdt <- tdt[-(1:9),]
+
   # tdt[, "ID" := dtrows]
-  setnames(tdt, old = names(tdt), new = c(dtcols[[1]]))
-  tdt <- tdt[-(1:9),-4]
+  setnames(tdt, old = names(tdt), new = c("Id",dtcols[[1]]))
+  tdt <- tdt[-1,]
   samplenames <- names(tdt[,4:ncol(tdt)])
   
+  tdt <- tdt[,(samplenames):= lapply(.SD, as.numeric), .SDcols = samplenames]
   
-  #blank substraction
+  #blank substraction => make function to select blank column by user
   dtsub <- tdt[-which(tdt[,4]!=0),]
   
-  #plot marker if intensity higher than defined threshold in any sample
-  pos_markers <- dtsub[dtsub[, Reduce(`|`, lapply(.SD, `>`, 100)),.SDcols = samplenames], 1:3]
-  pos_markers[,.(plot(`m/z`,RetentionTime))]
+ #export files ready for Workflow4metabolomics: 3 files datamatrix.tsv, variablemetadata.tsv, samplemetadata.tsv
   
   datamatrix <- cbind(dtrows[-(1:9)],tdt[,-(1:4)])
   fwrite(datamatrix, file="o3datamatrix.tsv", sep="\t")

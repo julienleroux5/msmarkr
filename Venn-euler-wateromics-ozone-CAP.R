@@ -1,23 +1,33 @@
-#charger les données avec fread (beaucoup plus rapide que read.csv)
-library(data.table)
-MarkerTable_ozone_cap_pos <- fread("MarkerTable-roulepur-ozone-pos.csv")
-df <- as.data.frame(MarkerTable_ozone_cap_pos)
-rownames(df) <- df$PrimaryId
-
-df <- df[,-(1:9)]
-tdf <- t(df)
-plot(tdf[,1]~tdf[,2])
-
-df <- df[-(1:4),]
-nrow(df)
-rownames(df[1,])
+#modes possibles à paramétrer :
+# 2D :
+#scatter :
+# 1 sample : scatter plot with color ramp
+# >=1 samples: scatter plot with one color per sample
+# bubble plot :
+# 1 sample with color ramp?
+# 2 or more samples with one color per sample
+# 3D :
+#
 
 
+#plot marker if intensity higher than defined threshold in any sample
+threshold <- 30000
+sel_markers <- tdt[apply(tdt[, 6:ncol(tdt)], MARGIN = 1, function(x) any(x > threshold)), ]
+sel_markers[,.(plot(RetentionTime,`m/z`))]
 
-#enlever les marqueurs présents dans le blanc (ATTENTION il faut que le blanc soit dans la ligne indiquée dans la commande suivante) de toutes les données
-dfsub <- df[,-which(df[5,]!=0)]
-tdfsub <- t(dfsub)
-plot(tdfsub[,1]~tdfsub[,2]) # graph de tous les marqueurs de tous les échantillons sauf le blanc
+
+#Select one sample
+sample1 <- "SIAAP 0gO3 POS_replicate_1"
+dtsample1 <- sel_markers[,.(RetentionTime,`m/z`, intensity=get(sample1))]
+#Create a function to generate a continuous color palette
+rbPal <- colorRampPalette(c('red','blue'))
+typeof(dtsample1[,.(intensity)])
+typeof(dtsample1$intensity)
+#This adds a column of color values
+# based on the y values
+ColRamp <- rbPal(10)[as.numeric(cut(dtsample1$intensity, breaks = 200))]
+dtsample1[,.(plot(RetentionTime,`m/z`, pch=20, col=ColRamp))]
+plot(dtsample1$RetentionTime,dtsample1$`m/z`,col=ColRamp)
 
 #ACP 
 library("FactoMineR")
