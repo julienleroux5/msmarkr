@@ -5,7 +5,7 @@ df <- read.csv("MarkerTable-roulepur.csv")
 
 # nouvelle version plus rapide :
 library(data.table)
-dt <- fread("MarkerTable-roulepur-ozone-pos.csv")
+dt <- fread("MarkerTable-ozone-pos.csv")
 
 #dft <- t(df)
 #transpose is much faster than t()
@@ -14,13 +14,22 @@ dt <- fread("MarkerTable-roulepur-ozone-pos.csv")
   dtcols <- as.list(c(dt[,1]))
   tdt <- transpose(dt)
   tdt1 <-transpose(dt)
-  
+
   tdtrows <- transpose(as.list(dtrows))
   
   # tdt[, "ID" := dtrows]
   setnames(tdt, old = names(tdt), new = c(dtcols[[1]]))
   tdt <- tdt[-(1:9),-4]
- 
+  samplenames <- names(tdt[,4:ncol(tdt)])
+  
+  
+  #blank substraction
+  dtsub <- tdt[-which(tdt[,4]!=0),]
+  
+  #plot marker if intensity higher than defined threshold in any sample
+  pos_markers <- dtsub[dtsub[, Reduce(`|`, lapply(.SD, `>`, 100)),.SDcols = samplenames], 1:3]
+  pos_markers[,.(plot(`m/z`,RetentionTime))]
+  
   datamatrix <- cbind(dtrows[-(1:9)],tdt[,-(1:4)])
   fwrite(datamatrix, file="o3datamatrix.tsv", sep="\t")
   
