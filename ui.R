@@ -1,0 +1,179 @@
+#
+# This is a Shiny web application. You can run the application by clicking
+# the 'Run App' button above.
+#
+# Find out more about building applications with Shiny here:
+#
+#    http://shiny.rstudio.com/
+#
+
+library(shiny)
+library(shinydashboard)
+library(shinythemes)
+library(plotly)
+library(DT)
+library(data.table)
+source("kendrickSelect.R")
+source("kendrickCalc.R")
+source("kendrickPlot.R")
+source("Raw plot.R")
+source("StatPlot.R")
+
+# Define UI for application that draws a histogram
+ui <- dashboardPage(skin = "blue",
+                    dashboardHeader(title = "App"),
+                    dashboardSidebar(
+                      sidebarMenu(
+                        menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("cogs")),
+                        menuItem("Statistics", tabName = "stat", icon = icon("cogs")),
+                        menuItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
+                        menuItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))
+                      )
+                    ),
+                    
+                    ## Body content
+                    dashboardBody(
+                      tabItems(
+                        # First tab content
+                        tabItem(tabName = "inputrawdata",
+                                fluidRow(
+                                  box(
+                                    title = "Load data",
+                                    width = 12,
+                                    #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                    status = "primary",
+                                    # solidHeader = TRUE,
+                                    collapsible = TRUE,
+                                    h4("Upload data table"),
+                                    "Input csv file must contain the following columns:", br(),
+                                    "m/z, DriftTime, RetentionTime, sample, value", br(), br(),
+                                    textInput("text", "Model compound name:"),
+                                    fileInput("file0", "Choose CSV File",
+                                              accept = c("text/csv",
+                                                         "text/comma-separated-values,text/plain",
+                                                         ".csv"))
+                                  ),
+                                  
+                                  box(
+                                    title = "Imported table",
+                                    width = 12,
+                                    dataTableOutput("datatable0")
+                                  )
+                                )
+                        ),
+                        #Second tab-content
+                        tabItem(tabName = "stat",
+                                fluidRow(
+                                  box(width = 3,
+                                      title = "Statistics",
+                                      status = "primary",
+                                      collapsible = TRUE,
+                                      selectInput("statplottype", label = h4("Plot type"), 
+                                                  choices = list("Symbols" = 1, "Plotly" = 2), 
+                                                  selected = 2),
+                                      selectInput("xaxis", label = h4("X axis"), 
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                                  selected = "RetentionTime"),
+                                      selectInput("yaxis", label = h4("Y axis"), 
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                                  selected = "m/z"),
+                                      uiOutput("statsampleList"),
+                                      hr(),
+                                      actionButton("statplot", "New plot")
+                                      ),
+                                      
+                                  
+                                  box(
+                                    title = "Plot",
+                                    width = 9,
+                                    status = "primary",
+                                    conditionalPanel("input.statplottype == 1",
+                                                     plotOutput("statPlot", height = 500)
+                                    ),
+                                    conditionalPanel("input.statplottype == 2",
+                                                     plotlyOutput("statPlotly", height = 500)
+                                                     
+                                    )
+                                    )
+                                  )
+                        ),
+                        
+                        #Third tab-content
+                        tabItem(tabName = "rawplot",
+                                fluidRow(
+                                  box(width = 3,
+                                      title = "Raw Plot",
+                                      status = "primary",
+                                      collapsible = TRUE,
+                                      selectInput("rawplottype", label = h4("Plot type"), 
+                                                  choices = list("Classic" = 1, "Plotly" = 2), 
+                                                  selected = 2),
+                                      selectInput("xaxis", label = h4("X axis"), 
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                                  selected = "RetentionTime"),
+                                      selectInput("yaxis", label = h4("Y axis"), 
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                                  selected = "m/z"),
+                                      uiOutput("rawsampleList"),
+                                      hr(),
+                                      actionButton("newplot", "New plot")
+                                        
+                                  ),
+                                  
+                                  box(
+                                    title = "Plot",
+                                    width = 9,
+                                    status = "primary",
+                                    conditionalPanel("input.rawplottype == 1",
+                                                     plotOutput("rawPlot", height = 500)
+                                    ),
+                                    conditionalPanel("input.rawplottype == 2",
+                                                     plotlyOutput("rawPlotly", height = 500)
+                                    
+                                )
+                        )
+                                )
+                        ),
+                                      
+                        
+                        
+                        # Fourth tab content
+                        tabItem(tabName = "kendrickplot",
+                                fluidRow(
+                                  box(width = 3,
+                                      title = "Kendrick Plot",
+                                      #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                      status = "primary",
+                                      # solidHeader = TRUE,
+                                      collapsible = TRUE,
+                                      selectInput("plottype", label = h4("Plot type"), 
+                                                  choices = list("Classic" = 1, "Plotly" = 2), 
+                                                  selected = 2),
+                                      textInput("ratiogroup", label = h4("Formula used as Kendrick reference"), value = "Enter formula..."),
+                                      uiOutput("sampleList"),
+                                      hr(),
+                                      actionButton("calculbutton", label = "Calculate and Plot")
+                                  ),
+                                  
+                                  box(
+                                    title = "Plot",
+                                    width = 9,
+                                    status = "primary",
+                                    conditionalPanel("input.plottype == 1",
+                                                     plotOutput("kendrickPlot", height = 500)
+                                    ),
+                                    conditionalPanel("input.plottype == 2",
+                                                     plotlyOutput("kendrickPlotly", height = 500)
+                                    )
+                                  )
+                                  
+                                )
+                        )
+                      )
+                    )
+)
+
+
+
+
+
