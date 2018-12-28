@@ -13,7 +13,7 @@ library(shinythemes)
 library(plotly)
 library(DT)
 library(data.table)
-source("kendrickSelect.R")
+source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
 source("Raw plot.R")
@@ -25,35 +25,44 @@ ui <- dashboardPage(skin = "blue",
                     dashboardSidebar(
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("cogs")),
+												menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("cogs")),
                         menuItem("Statistics", tabName = "stat", icon = icon("cogs")),
                         menuItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
                         menuItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))
                       )
                     ),
-                    
+
                     ## Body content
                     dashboardBody(
                       tabItems(
-                        # First tab content
+                        # First tab content: import of raw marker table
                         tabItem(tabName = "inputrawdata",
                                 fluidRow(
                                   box(
-                                    title = "Load data",
+                                    title = "Upload marker table",
                                     width = 12,
                                     #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
                                     status = "primary",
                                     # solidHeader = TRUE,
                                     collapsible = TRUE,
-                                    h4("Upload data table"),
-                                    "Input csv file must contain the following columns:", br(),
-                                    "m/z, DriftTime, RetentionTime, sample, value", br(), br(),
-                                    textInput("text", "Model compound name:"),
+                                    "Input marker table must be a csv file exported from Unifi. It should contain:",br(),
+																		tags$ul(
+																			tags$li("names of samples, group ID of samples, and names (ID) of all markers as columns"),
+                                    	tags$li("m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample as lines")
+																		), br(),
                                     fileInput("file0", "Choose CSV File",
                                               accept = c("text/csv",
                                                          "text/comma-separated-values,text/plain",
                                                          ".csv"))
                                   ),
-                                  
+                                  box(
+																		title = "Information about imported marker table",
+																		width = 12,
+																		collapsible = TRUE,
+																		"Number of markers:", textOutput("markernumber"),
+																		"Number of samples:", textOutput("samplenumber"),
+                                    "Sample metadata:", tableOutput("samplemetadata")
+                                  ),
                                   box(
                                     title = "Imported table",
                                     width = 12,
@@ -61,28 +70,40 @@ ui <- dashboardPage(skin = "blue",
                                   )
                                 )
                         ),
-                        #Second tab-content
+                        #Second tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform
+												tabItem(tabName = "exportW4M",
+													fluidRow(
+														box(width = 12,
+																title = "Export marker table to tsv files",
+																status = "primary",
+																"Export to 3 .tsv files (in one .zip), ready to import in Workflow4metabolomics"
+															)
+														)
+												),
+
+												#Third tab-content:
+
                         tabItem(tabName = "stat",
                                 fluidRow(
                                   box(width = 3,
                                       title = "Statistics",
                                       status = "primary",
                                       collapsible = TRUE,
-                                      selectInput("statplottype", label = h4("Plot type"), 
-                                                  choices = list("Symbols" = 1, "Plotly" = 2), 
+                                      selectInput("statplottype", label = h4("Plot type"),
+                                                  choices = list("Symbols" = 1, "Plotly" = 2),
                                                   selected = 2),
-                                      selectInput("xaxis", label = h4("X axis"), 
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                      selectInput("xaxis", label = h4("X axis"),
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
                                                   selected = "RetentionTime"),
-                                      selectInput("yaxis", label = h4("Y axis"), 
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                      selectInput("yaxis", label = h4("Y axis"),
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
                                                   selected = "m/z"),
                                       uiOutput("statsampleList"),
                                       hr(),
                                       actionButton("statplot", "New plot")
                                       ),
-                                      
-                                  
+
+
                                   box(
                                     title = "Plot",
                                     width = 9,
@@ -92,12 +113,12 @@ ui <- dashboardPage(skin = "blue",
                                     ),
                                     conditionalPanel("input.statplottype == 2",
                                                      plotlyOutput("statPlotly", height = 500)
-                                                     
+
                                     )
                                     )
                                   )
                         ),
-                        
+
                         #Third tab-content
                         tabItem(tabName = "rawplot",
                                 fluidRow(
@@ -105,21 +126,21 @@ ui <- dashboardPage(skin = "blue",
                                       title = "Raw Plot",
                                       status = "primary",
                                       collapsible = TRUE,
-                                      selectInput("rawplottype", label = h4("Plot type"), 
-                                                  choices = list("Classic" = 1, "Plotly" = 2), 
+                                      selectInput("rawplottype", label = h4("Plot type"),
+                                                  choices = list("Classic" = 1, "Plotly" = 2),
                                                   selected = 2),
-                                      selectInput("xaxis", label = h4("X axis"), 
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                      selectInput("xaxis", label = h4("X axis"),
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
                                                   selected = "RetentionTime"),
-                                      selectInput("yaxis", label = h4("Y axis"), 
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"), 
+                                      selectInput("yaxis", label = h4("Y axis"),
+                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
                                                   selected = "m/z"),
                                       uiOutput("rawsampleList"),
                                       hr(),
                                       actionButton("newplot", "New plot")
-                                        
+
                                   ),
-                                  
+
                                   box(
                                     title = "Plot",
                                     width = 9,
@@ -129,14 +150,14 @@ ui <- dashboardPage(skin = "blue",
                                     ),
                                     conditionalPanel("input.rawplottype == 2",
                                                      plotlyOutput("rawPlotly", height = 500)
-                                    
+
                                 )
                         )
                                 )
                         ),
-                                      
-                        
-                        
+
+
+
                         # Fourth tab content
                         tabItem(tabName = "kendrickplot",
                                 fluidRow(
@@ -146,15 +167,15 @@ ui <- dashboardPage(skin = "blue",
                                       status = "primary",
                                       # solidHeader = TRUE,
                                       collapsible = TRUE,
-                                      selectInput("plottype", label = h4("Plot type"), 
-                                                  choices = list("Classic" = 1, "Plotly" = 2), 
+                                      selectInput("plottype", label = h4("Plot type"),
+                                                  choices = list("Classic" = 1, "Plotly" = 2),
                                                   selected = 2),
                                       textInput("ratiogroup", label = h4("Formula used as Kendrick reference"), value = "Enter formula..."),
                                       uiOutput("sampleList"),
                                       hr(),
                                       actionButton("calculbutton", label = "Calculate and Plot")
                                   ),
-                                  
+
                                   box(
                                     title = "Plot",
                                     width = 9,
@@ -166,14 +187,9 @@ ui <- dashboardPage(skin = "blue",
                                                      plotlyOutput("kendrickPlotly", height = 500)
                                     )
                                   )
-                                  
+
                                 )
                         )
                       )
                     )
 )
-
-
-
-
-
