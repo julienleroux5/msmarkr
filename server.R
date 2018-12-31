@@ -57,6 +57,27 @@ checkboxGroupInput("Samples", "Select sample:", samplelist()
   options = list(scrollX = TRUE)
   )
 
+  # 2nd panel - W4M files download
+  # export files ready for Workflow4metabolomics: 3 files datamatrix.tsv, variablemetadata.tsv, samplemetadata.tsv
+  # The 3 tsv files are zipped into one archive using zip package
+  # function to download data matrix as a tsv file when clicking the button:
+  output$downloadW4MDatamatrix <- downloadHandler(
+
+    filename = "W4Mfiles.zip",
+    content = function(file) {
+      library(zip)
+      datamatrix <- dataTable0()[[1]]
+      variablemetadata <- datamatrix[,1:5]
+      datamatrix <- datamatrix[,-(1:5)]
+
+      fwrite(datamatrix, "datamatrix.tsv", sep="\t")
+      fwrite(dataTable0()[[2]], "samplemetadata.tsv", sep="\t")
+      fwrite(variablemetadata, "variablemetadata.tsv", sep="\t")
+
+      Zip_Files <- list.files(path = getwd(), pattern = ".tsv$")
+      zip::zip(zipfile = file, files = Zip_Files)
+    }
+  )
 
     #stat sample choice
   output$statsampleList <- renderUI({

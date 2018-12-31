@@ -47,8 +47,8 @@ ui <- dashboardPage(skin = "blue",
                                     collapsible = TRUE,
                                     "Input marker table must be a csv file exported from Unifi. It should contain:",br(),
 																		tags$ul(
-																			tags$li("names of samples, group ID of samples, and names (ID) of all markers as columns"),
-                                    	tags$li("m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample as lines")
+																			tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
+                                    	tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
 																		), br(),
                                     fileInput("file0", "Choose CSV File",
                                               accept = c("text/csv",
@@ -76,7 +76,13 @@ ui <- dashboardPage(skin = "blue",
 														box(width = 12,
 																title = "Export marker table to tsv files",
 																status = "primary",
-																"Export to 3 .tsv files (in one .zip), ready to import in Workflow4metabolomics"
+																p("Export marker table to 3 .tsv files, ready to import in Workflow4metabolomics. The .zip archive will contain the following .tsv files:"),
+                                tags$ul(
+                                  tags$li("datamatrix.tsv : intensities of all markers in each sample"),
+                                  tags$li("samplemetadata.tsv : sample names, their group ID and sample type"),
+                                  tags$li("variablemetadata.tsv  : markers metadata, i.e. m/z, Retention time, Drift time")
+                                ),
+                                downloadButton("downloadW4MDatamatrix", "Download as zip archive")
 															)
 														)
 												),
