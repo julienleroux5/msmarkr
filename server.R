@@ -5,10 +5,10 @@ server <- function(input, output, session) {
   # First tab content : file selection. Calling markertablePrep function from load-data.R
   dataTable0 <- reactive(
     {
-      inFile <- input$file0
-      if (is.null(inFile)) return(NULL)
-      datafile <- fread(inFile$datapath)
-      #datafile <- fread("MarkerTable-ozone-pos.csv")
+      #inFile <- input$file0
+      #if (is.null(inFile)) return(NULL)
+      #datafile <- fread(inFile$datapath)
+      datafile <- fread("MarkerTable-ozone-pos.csv")
 
       dt <- markertablePrep(datafile)
       return(dt)
