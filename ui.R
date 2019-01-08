@@ -13,11 +13,13 @@ library(shinythemes)
 library(plotly)
 library(DT)
 library(data.table)
+library(dplyr)
 source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
 source("Raw plot.R")
 source("StatPlot.R")
+source("plotly3D.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -25,10 +27,12 @@ ui <- dashboardPage(skin = "blue",
                     dashboardSidebar(
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("cogs")),
-												menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("cogs")),
-                        menuItem("Statistics", tabName = "stat", icon = icon("cogs")),
-                        menuItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
-                        menuItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))
+												menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-text")),
+												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+												menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
+												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
+												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))),
+												menuItem("Statistics", tabName = "stat", icon = icon("cogs"))
                       )
                     ),
 
@@ -87,84 +91,108 @@ ui <- dashboardPage(skin = "blue",
 														)
 												),
 
+												tabItem(tabName = "preprocess",
+												        fluidRow(
+												          box(width = 12,
+												              title = "Preprocess marker table",
+												              status = "primary",
+												              p("preprocess, substract samples (e.g blank)")
+												          )
+												        )
+												),
 												#Third tab-content:
 
-                        tabItem(tabName = "stat",
-                                fluidRow(
-                                  box(width = 3,
-                                      title = "Statistics",
-                                      status = "primary",
-                                      collapsible = TRUE,
-                                      selectInput("statplottype", label = h4("Plot type"),
-                                                  choices = list("Symbols" = 1, "Plotly" = 2),
-                                                  selected = 2),
-                                      selectInput("xaxis", label = h4("X axis"),
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
-                                                  selected = "RetentionTime"),
-                                      selectInput("yaxis", label = h4("Y axis"),
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
-                                                  selected = "m/z"),
-                                      uiOutput("statsampleList"),
-                                      hr(),
-                                      actionButton("statplot", "New plot")
-                                      ),
+												tabItem(tabName = "rawplot",
+												        fluidRow(
+												          box(width = 3,
+												              title = "Raw Plot",
+												              status = "primary",
+												              collapsible = TRUE,
+												              selectInput("rawplottype", label = "Plot type",
+												                          choices = list("2D" = 1, "3D" = 2),
+												                          selected = 1),
+												              sliderInput("intensitythreshold", "Marker intensity threshold", min = 0, max = 10000,
+												                          value = 0, step = 0.1, round = 0),
+												              # 2 or 3 dropdown menus to select axes, depending on selected graph mode (2D or 3D) 
+												              conditionalPanel("input.rawplottype == 1",
+												                               selectInput("xaxis", label = "X axis",
+												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
+												                                           selected = "RetentionTime"),
+												                               selectInput("yaxis", label = "Y axis",
+												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
+												                                           selected = "m/z")
+												              ),
+												              conditionalPanel("input.rawplottype == 2",
+												                               selectInput("xaxis", label = "X axis",
+												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
+												                                           selected = "RetentionTime"),
+												                               selectInput("yaxis", label = "Y axis",
+												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
+												                                           selected = "m/z"),
+												                               selectInput("zaxis", label = "Z axis",
+												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
+												                                           selected = "DriftTime")
+												              ),
+												              uiOutput("rawsampleList"),
+												              hr()
+												          ),
+												          
+												          box(
+												            title = "Plot",
+												            width = 9,
+												            status = "primary",
+												            conditionalPanel("input.rawplottype == 1",
+												                             plotlyOutput("rawPlotly", height = 500)
+												            ),
+												            conditionalPanel("input.rawplottype == 2",
+												                             plotlyOutput("rawPlotly3D", height = 500)
+												                             
+												            )
+												          )
+												        )
+												),
+												
+												
+                        #Fourth tab-content
+												
+												tabItem(tabName = "stat",
+												        fluidRow(
+												          box(width = 3,
+												              title = "Statistics",
+												              status = "primary",
+												              collapsible = TRUE,
+												              selectInput("statplottype", label = h4("Plot type"),
+												                          choices = list("Symbols" = 1, "Plotly" = 2),
+												                          selected = 2),
+												              selectInput("xaxis", label = h4("X axis"),
+												                          choices = list("m/z", "RetentionTime", "DriftTime"),
+												                          selected = "RetentionTime"),
+												              selectInput("yaxis", label = h4("Y axis"),
+												                          choices = list("m/z", "RetentionTime", "DriftTime"),
+												                          selected = "m/z"),
+												              uiOutput("statsampleList"),
+												              hr(),
+												              actionButton("statplot", "New plot")
+												          ),
+												          
+												          
+												          box(
+												            title = "Plot",
+												            width = 9,
+												            status = "primary",
+												            conditionalPanel("input.statplottype == 1",
+												                             plotOutput("statPlot", height = 500)
+												            ),
+												            conditionalPanel("input.statplottype == 2",
+												                             plotlyOutput("statPlotly", height = 500)
+												                             
+												            )
+												          )
+												        )
+												),
+												
 
-
-                                  box(
-                                    title = "Plot",
-                                    width = 9,
-                                    status = "primary",
-                                    conditionalPanel("input.statplottype == 1",
-                                                     plotOutput("statPlot", height = 500)
-                                    ),
-                                    conditionalPanel("input.statplottype == 2",
-                                                     plotlyOutput("statPlotly", height = 500)
-
-                                    )
-                                    )
-                                  )
-                        ),
-
-                        #Third tab-content
-                        tabItem(tabName = "rawplot",
-                                fluidRow(
-                                  box(width = 3,
-                                      title = "Raw Plot",
-                                      status = "primary",
-                                      collapsible = TRUE,
-                                      selectInput("rawplottype", label = h4("Plot type"),
-                                                  choices = list("Classic" = 1, "Plotly" = 2),
-                                                  selected = 2),
-                                      selectInput("xaxis", label = h4("X axis"),
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
-                                                  selected = "RetentionTime"),
-                                      selectInput("yaxis", label = h4("Y axis"),
-                                                  choices = list("m/z", "RetentionTime", "DriftTime"),
-                                                  selected = "m/z"),
-                                      uiOutput("rawsampleList"),
-                                      hr(),
-                                      actionButton("newplot", "New plot")
-
-                                  ),
-
-                                  box(
-                                    title = "Plot",
-                                    width = 9,
-                                    status = "primary",
-                                    conditionalPanel("input.rawplottype == 1",
-                                                     plotOutput("rawPlot", height = 500)
-                                    ),
-                                    conditionalPanel("input.rawplottype == 2",
-                                                     plotlyOutput("rawPlotly", height = 500)
-
-                                )
-                        )
-                                )
-                        ),
-
-
-
-                        # Fourth tab content
+                        # Fifth tab content
                         tabItem(tabName = "kendrickplot",
                                 fluidRow(
                                   box(width = 3,

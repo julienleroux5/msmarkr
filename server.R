@@ -1,14 +1,15 @@
 
 # Define server logic required to draw a histogram
-server <- function(input, output) {
-  # First tab content : file selection. Calling markertableImport function from load-data.R
+server <- function(input, output, session) {
+  options(shiny.maxRequestSize=100*1024^2)
+  # First tab content : file selection. Calling markertablePrep function from load-data.R
   dataTable0 <- reactive(
     {
-      #inFile <- input$file0
-      #if (is.null(inFile)) return(NULL)
-      #df <- compoundChoice(inFile$datapath)
+      inFile <- input$file0
+      if (is.null(inFile)) return(NULL)
+      datafile <- fread(inFile$datapath)
+      #datafile <- fread("MarkerTable-ozone-pos.csv")
 
-      datafile <- fread("MarkerTable-ozone-pos.csv")
       dt <- markertablePrep(datafile)
       return(dt)
     }
@@ -21,7 +22,7 @@ server <- function(input, output) {
   )
   # render number of markers
   output$markernumber <- renderText({
-    nrow(dataTable0()[[1]])
+    dataTable0()[[1]][,.N]
   })
   # render number of samples
   output$samplenumber <- renderText({
@@ -39,11 +40,17 @@ server <- function(input, output) {
   filter = "top",
   options = list(scrollX = TRUE)
   )
-# render select dropdown input with detected samples from the raw dataframe
+  samplelist <- reactive(
+    {
+      return(dataTable0()[[2]][[1]])
+      #colnames(dataTable0())[6:ncol(dataTable0())]
+    }
+  )
+# render select checkbox input with detected samples from the raw dataframe
 output$sampleList <- renderUI({
 #selectInput("Samples", "Select sample:", samplelist())
-checkboxGroupInput("Samples", "Select sample:", samplelist()
-                   #,selected=samplelist()[1]
+checkboxGroupInput("Samples", "Select sample:", (samplelist())
+                   ,selected=samplelist()[1]
                    )
 
 })
@@ -102,14 +109,13 @@ checkboxGroupInput("Samples", "Select sample:", samplelist()
 
   output$rawsampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("rawSamples", "Select sample:", samplelist())
-
+    checkboxGroupInput("Samples", "Select sample(s)", (samplelist())
+                       ,selected=samplelist()[1]
+    )
+    
   })
 
-  rawselectedSample <- eventReactive(input$rawSamples, {
-    rawdf <- dataTable0()[which(dataTable0()$sample==input$rawSamples) & dataTable0()$value != 0,]
-    return(rawdf)
-  })
+
 
   rawplotType <- reactive({
     if(input$rawplottype == 1) {pt <- "classic"}
@@ -126,12 +132,26 @@ checkboxGroupInput("Samples", "Select sample:", samplelist()
     return(yaxis)
   })
 
-
-  output$rawplot <- renderPlot({
-    RawPlot(rawselectedSample(), selectedxaxis, selectedyaxis, type=rawplotType())
+  rawselectedSample <- eventReactive(input$rawsampleList, {
+    intens <- dataTable0()[,.input$Samples]
+    return(intens)
+  })
+  selecteddata <- reactive({
+    datamatrix <- dataTable0()[[1]]
+    datamatrix[,input$Samples, with=F]
+  })  
+  
+  output$selectedSamples <- renderText({
+    input$Samples
+  })
+  output$rawPlotly3D <- renderPlotly({
+    req(input$Samples)
+    plotly3Dscatter(dataTable0()[[1]], input$Samples,input$intensitythreshold, session)
   })
   output$rawPlotly <- renderPlotly({
-    RawPlot(rawselectedSample(), selectedxaxis, selectedyaxis, type=rawplotType())
+    req(input$Samples)
+    plotly2Dscattergl(dataTable0()[[1]], input$Samples, input$intensitythreshold, session)
+    #RawPlot(rawselectedSample(), selectedxaxis, selectedyaxis, type=rawplotType())
   })
 
 
@@ -167,7 +187,7 @@ checkboxGroupInput("Samples", "Select sample:", samplelist()
 
     # render classic Kendrick plot
     output$kendrickPlot <- renderPlot({
-      RawKendrickPlot(selectedSample(), type=plotType())
+      RawKendrickPlot(selectedSample(), "RetentionTime", "m/z", type=plotType())
   })
     # render plotly Kendrick plot
     output$kendrickPlotly <- renderPlotly({

@@ -8,22 +8,18 @@ markertablePrep <- function(dt){
     #check with system.time(transpose(df)) and system.time(t(df))
     dtrows <- names(dt)
     dtcols <- as.list(c(dt[,1]))
-    tdt <- transpose(dt)
-
-    tdt <- cbind(dtrows, tdt)
+    
+    # get table of sample metadata (sample name, sample group ID, sample type)
+    samplemetadata <- dt[-(1:4),.(PrimaryId,`Group ID`,`Sample type`)]
+    colnames(samplemetadata) <- c("SampleName", "GroupID", "SampleType")
+    
+    dt2 <- dt[,-(1:9)]
+    dtrows2 <- dtrows[-(1:9)]
+    tdt <- transpose(dt2)
+    tdt <- cbind(dtrows2, tdt)
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("Id",dtcols[[1]]))
 
-    tdt <- tdt[-(1:3),]
-    tdt <- tdt[-(2:5),]
-
-    # get table of sample metadata (sample name, sample group ID, sample type)
-    samplemetadata <- t(tdt[1:2,-(2:5)])
-    samplemetadata <- samplemetadata[-1,]
-    samplemetadata <- cbind(colnames(tdt[,6:ncol(tdt)]),samplemetadata)
-    colnames(samplemetadata) <- c("SampleName", "GroupID", "SampleType")
-
-    tdt <- tdt[-(1:2),]
     dtlist <- list(tdt, samplemetadata)
   return(dtlist)
 
