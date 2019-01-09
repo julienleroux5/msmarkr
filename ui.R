@@ -18,7 +18,7 @@ library(dplyr)
 source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
-source("Raw plot.R")
+source("rawPlot.R")
 source("StatPlot.R")
 source("plotly3D.R")
 
@@ -114,7 +114,9 @@ ui <- dashboardPage(skin = "blue",
 												                          selected = 1),
 												              sliderInput("intensitythreshold", "Marker intensity threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
-												              # 2 or 3 dropdown menus to select axes, depending on selected graph mode (2D or 3D) 
+                                      sliderInput("bubblesize", "Sizes of markers", min = 0, max = 100,
+            												                          value = c(1,50), step = 1, round = 0),
+												              # 2 dropdown menus to select axes, depending if selected graph mode is 2D
 												              conditionalPanel("input.rawplottype == 1",
 												                               selectInput("xaxis", label = "X axis",
 												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
@@ -123,21 +125,10 @@ ui <- dashboardPage(skin = "blue",
 												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
 												                                           selected = "m/z")
 												              ),
-												              conditionalPanel("input.rawplottype == 2",
-												                               selectInput("xaxis", label = "X axis",
-												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
-												                                           selected = "RetentionTime"),
-												                               selectInput("yaxis", label = "Y axis",
-												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
-												                                           selected = "m/z"),
-												                               selectInput("zaxis", label = "Z axis",
-												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
-												                                           selected = "DriftTime")
-												              ),
 												              uiOutput("rawsampleList"),
 												              hr()
 												          ),
-												          
+
 												          #jqui_resizable(
 												            box(
 												            title = "Plot",
@@ -149,16 +140,16 @@ ui <- dashboardPage(skin = "blue",
 												            ),
 												            conditionalPanel("input.rawplottype == 2",
 												                             plotlyOutput("rawPlotly3D", height = 500)
-												                             
+
 												            )
 												          )  # end box
 												          #)  # end jqui_resizable
 												        )
 												),
-												
-												
+
+
                         #Fourth tab-content
-												
+
 												tabItem(tabName = "stat",
 												        fluidRow(
 												          box(width = 3,
@@ -178,8 +169,8 @@ ui <- dashboardPage(skin = "blue",
 												              hr(),
 												              actionButton("statplot", "New plot")
 												          ),
-												          
-												          
+
+
 												          box(
 												            title = "Plot",
 												            width = 9,
@@ -189,12 +180,12 @@ ui <- dashboardPage(skin = "blue",
 												            ),
 												            conditionalPanel("input.statplottype == 2",
 												                             plotlyOutput("statPlotly", height = 500)
-												                             
+
 												            )
 												          )
 												        )
 												),
-												
+
 
                         # Fifth tab content
                         tabItem(tabName = "kendrickplot",

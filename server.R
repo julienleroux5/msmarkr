@@ -112,7 +112,7 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
     checkboxGroupInput("Samples", "Select sample(s)", (samplelist())
                        ,selected=samplelist()[1]
     )
-    
+
   })
 
 
@@ -139,19 +139,18 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
   selecteddata <- reactive({
     datamatrix <- dataTable0()[[1]]
     datamatrix[,input$Samples, with=F]
-  })  
-  
+  })
+
   output$selectedSamples <- renderText({
     input$Samples
   })
   output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
-    plotly3Dscatter(dataTable0()[[1]], input$Samples,input$intensitythreshold, session)
+    plotly3Dscatter(dataTable0()[[1]], input$Samples, input$intensitythreshold, session)
   })
   output$rawPlotly <- renderPlotly({
     req(input$Samples)
-    plotly2Dscattergl(dataTable0()[[1]], input$Samples, input$intensitythreshold, session)
-    #RawPlot(rawselectedSample(), selectedxaxis, selectedyaxis, type=rawplotType())
+    plotly2Dscattergl(dataTable0()[[1]], input$Samples, input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
   })
 
 
