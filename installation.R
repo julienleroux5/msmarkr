@@ -4,9 +4,10 @@
 # - plotly
 # - DT
 # - shinythemes
+# - shinyjqui
 # - zip
 # - latest version of data.table from source
 
 
-install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "zip"))
+install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "shinyjqui", "zip"))
 install.packages("data.table", type = "source",repos = "http://Rdatatable.github.io/data.table")

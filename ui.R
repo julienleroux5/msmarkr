@@ -10,6 +10,7 @@
 library(shiny)
 library(shinydashboard)
 library(shinythemes)
+library(shinyjqui)
 library(plotly)
 library(DT)
 library(data.table)
@@ -137,18 +138,21 @@ ui <- dashboardPage(skin = "blue",
 												              hr()
 												          ),
 												          
-												          box(
+												          #jqui_resizable(
+												            box(
 												            title = "Plot",
 												            width = 9,
+												            height = "100%",
 												            status = "primary",
 												            conditionalPanel("input.rawplottype == 1",
-												                             plotlyOutput("rawPlotly", height = 500)
+												                             jqui_resizable(plotlyOutput("rawPlotly", height="100%"))
 												            ),
 												            conditionalPanel("input.rawplottype == 2",
 												                             plotlyOutput("rawPlotly3D", height = 500)
 												                             
 												            )
-												          )
+												          )  # end box
+												          #)  # end jqui_resizable
 												        )
 												),
 												
