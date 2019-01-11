@@ -129,8 +129,7 @@ ui <- dashboardPage(skin = "blue",
 												              hr()
 												          ),
 
-												          #jqui_resizable(
-												            box(
+												          box(
 												            title = "Plot",
 												            width = 9,
 												            height = "100%",
@@ -139,11 +138,10 @@ ui <- dashboardPage(skin = "blue",
 												                             jqui_resizable(plotlyOutput("rawPlotly", height="100%"))
 												            ),
 												            conditionalPanel("input.rawplottype == 2",
-												                             plotlyOutput("rawPlotly3D", height = 500)
+												                             jqui_resizable(plotlyOutput("rawPlotly3D", height="100%"))
 
 												            )
 												          )  # end box
-												          #)  # end jqui_resizable
 												        )
 												),
 

@@ -146,7 +146,7 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
   })
   output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
-    plotly3Dscatter(dataTable0()[[1]], input$Samples, input$intensitythreshold, session)
+    plotly3Dscatter(dataTable0()[[1]], input$Samples, input$intensitythreshold, input$bubblesize, session)
   })
   output$rawPlotly <- renderPlotly({
     req(input$Samples)

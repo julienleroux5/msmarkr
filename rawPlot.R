@@ -19,22 +19,21 @@ plotly2Dscattergl <- function(sample, selectedsample, selectedxaxis, selectedyax
   updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
 
 
-  p <- plot_ly(datastack, type='scattergl', mode="markers", x = xaxis, y = yaxis, split = ~variable, size=~value, colors = '#4AC6B7',
-               marker = list(symbol = 'circle', sizemode = 'diameter', opacity = 0.5, line = list(color = '#4AC6AA',width = 0.2)), sizes = bubblesize, text = paste("RT (min):", datastack[,RetentionTime], "; m/z:", datastack[,`m/z`], "; Drift Time (ms):", datastack[,DriftTime], "; intensity:", datastack[,value])
-  ) %>%
-    layout(
-      scene = list(xaxis = list(title = 'RT (min)',
-                                gridcolor = 'rgb(255, 255, 255)',
-                                zerolinewidth = 1,
-                                ticklen = 5,
-                                gridwidth = 2),
-                   yaxis = list(title = 'm/z',
-                                gridcolor = 'rgb(255, 255, 255)',
-                                zerolinewidth = 1,
-                                ticklen = 5,
-                                gridwith = 2)
-                   ))
-  p = layout(p, xaxis=list(title=xaxistitle), yaxis = list(title=yaxistitle), legend = list(x=0, y=-0.3))
+  p <- plot_ly(datastack, type='scattergl', mode="markers", x = xaxis, y = yaxis, split = ~variable, size=~value, 
+               #Choosing the range of the bubbles' sizes:
+               sizes = bubblesize, 
+               marker = list(
+                 symbol = 'circle', 
+                 sizemode = 'diameter', 
+                 opacity = 0.5, 
+                 line = list(width = 0.5, color = 'rgba(100, 100, 100,0.5)')
+                 ), 
+                 
+                 text = paste("RT (min):", datastack[,RetentionTime], "; m/z:", datastack[,`m/z`], "; Drift Time (ms):", datastack[,DriftTime], "; intensity:", datastack[,value]
+                              
+              )
+        )
+  p <- layout(p, xaxis=list(title=xaxistitle), yaxis = list(title=yaxistitle), legend = list(x=0, y=-0.3))
 
   return(p)
 }
