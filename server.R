@@ -1,8 +1,9 @@
-
-# Define server logic required to draw a histogram
+# Define server logic
 server <- function(input, output, session) {
   options(shiny.maxRequestSize=100*1024^2)
-  # First tab content : file selection. Calling markertablePrep function from load-data.R
+
+# First panel content : file selection. Calling markertablePrep function from load-data.R
+# =======================
   dataTable0 <- reactive(
     {
       inFile <- input$file0
@@ -32,7 +33,7 @@ server <- function(input, output, session) {
  # output$samplelist <- renderText({
 #    paste(samplelist(),"; ")
  # })
-  # Render the raw data table to display it on the first panel
+  # Render the sample metadata table to display it on the first panel
   output$samplemetadata <- renderTable({
     samplemetadata()
   },
@@ -46,14 +47,6 @@ server <- function(input, output, session) {
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )
-# render select checkbox input with detected samples from the raw dataframe
-output$sampleList <- renderUI({
-#selectInput("Samples", "Select sample:", samplelist())
-checkboxGroupInput("Samples", "Select sample:", (samplelist())
-                   ,selected=samplelist()[1]
-                   )
-
-})
 
   # Render the raw data table to display it on the first panel
   output$datatable0 <- renderDataTable({
@@ -64,7 +57,8 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
   options = list(scrollX = TRUE)
   )
 
-  # 2nd panel - W4M files download
+# 2nd panel - W4M files download
+# ==============================
   # export files ready for Workflow4metabolomics: 3 files datamatrix.tsv, variablemetadata.tsv, samplemetadata.tsv
   # The 3 tsv files are zipped into one archive using zip package
   # function to download data matrix as a tsv file when clicking the button:
@@ -86,26 +80,14 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
     }
   )
 
-    #stat sample choice
-  output$statsampleList <- renderUI({
-    #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("statSamples", "Select sample:", samplemetadata()[,1])
-  })
-  statselectedSample <- eventReactive(input$statSamples, {
-    statdf <- dataTable0()[which(dataTable0()$sample==input$statSamples) & dataTable0()$value != 0,]
-    return(statdf)
-  })
+# Preprocess panel
+# ================
 
-  #stat plot
+# Plots panel
+# ===========
 
-  output$statplot <- renderPlot({
-    StatPlot(statselectedSample(), type=statplotType())
-  })
-  output$rawPlotly <- renderPlotly({
-    StatPlot(statselectedSample(), type=statplotType())
-  })
-
-  #raw plot
+# raw plot
+# --------
 
   output$rawsampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
@@ -113,23 +95,6 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
                        ,selected=samplelist()[1]
     )
 
-  })
-
-
-
-  rawplotType <- reactive({
-    if(input$rawplottype == 1) {pt <- "classic"}
-    else {pt <- "plotly"}
-    return(pt)
-  })
-
-  selectedxaxis <- reactive({
-    xaxis <- input$xaxis
-    return(xaxis)
-  })
-  selectedyaxis <- reactive({
-    yaxis <- input$yaxis
-    return(yaxis)
   })
 
   rawselectedSample <- eventReactive(input$rawsampleList, {
@@ -141,10 +106,7 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
     datamatrix[,input$Samples, with=F]
   })
 
-  output$selectedSamples <- renderText({
-    input$Samples
-  })
-  output$rawPlotly3D <- renderPlotly({
+output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
     plotly3Dscatter(dataTable0()[[1]], input$Samples, input$intensitythreshold, input$bubblesize, session)
   })
@@ -193,8 +155,34 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
       RawKendrickPlot(selectedSample(), type=plotType())
     })
 
-    
-    output$selectedSamples <- renderText({
+
+# Stats panel
+# ===========
+
+# PCA
+# ---
+
+    #stat sample choice
+  output$statsampleList <- renderUI({
+    #selectInput("Samples", "Select sample:", samplelist())
+    checkboxGroupInput("statSamples", "Select sample:", samplemetadata()[,1])
+  })
+  statselectedSample <- eventReactive(input$statSamples, {
+    statdf <- dataTable0()[which(dataTable0()$sample==input$statSamples) & dataTable0()$value != 0,]
+    return(statdf)
+  })
+
+  #stat plot
+
+  output$statplot <- renderPlot({
+    StatPlot(statselectedSample(), type=statplotType())
+  })
+  output$rawPlotly <- renderPlotly({
+    StatPlot(statselectedSample(), type=statplotType())
+  })
+
+
+output$selectedSamples <- renderText({
       input$Samples
     })
     output$markerSummaryPlotly <- renderPlotly({
@@ -203,7 +191,5 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
     output$selectedmarker <- renderUI({
       #datatable <- dataTable0()[[1]]
       textInput("selectedmarker", "Enter a marker ID")
-    })   
-    
+    }) 
 }
-

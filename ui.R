@@ -4,7 +4,7 @@
 #
 # Find out more about building applications with Shiny here:
 #
-#    http://shiny.rstudio.com/
+# http://shiny.rstudio.com/
 #
 
 library(shiny)
@@ -20,8 +20,9 @@ source("kendrickCalc.R")
 source("kendrickPlot.R")
 source("rawPlot.R")
 source("markerSummaryPlot.R")
-source("StatPlot.R")
+source("statPlot.R")
 source("plotly3D.R")
+source("pca.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -29,13 +30,16 @@ ui <- dashboardPage(skin = "blue",
                     dashboardSidebar(
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("cogs")),
-												menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-text")),
+                        menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("filetext")),
 												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
-												menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
+                        menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
 												  menuSubItem("Marker Summary Plot", tabName = "summaryplot", icon = icon("bar-chart")),
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))),
-												menuItem("Statistics", tabName = "stat", icon = icon("cogs"))
+						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
+                        	menuSubItem("Basic stats", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
+                        	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon"))
+                      )
                       )
                     ),
 
@@ -172,9 +176,42 @@ ui <- dashboardPage(skin = "blue",
 												          )  # end box
 												        )
 												),
-                        #Fourth tab-content
+                        # Fourth tab content
+                        tabItem(tabName = "kendrickplot",
+                                fluidRow(
+                                  box(width = 3,
+                                      title = "Kendrick Plot",
+                                      #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                      status = "primary",
+                                      # solidHeader = TRUE,
+                                      collapsible = TRUE,
+                                      selectInput("plottype", label = h4("Plot type"),
+                                                  choices = list("Classic" = 1, "Plotly" = 2),
+                                                  selected = 2),
+                                      textInput("ratiogroup", label = h4("Formula used as Kendrick reference"), value = "Enter formula..."),
+                                      uiOutput("kendricksampleList"),
+                                      hr(),
+                                      actionButton("calculbutton", label = "Calculate and Plot")
+                                  ),
 
-												tabItem(tabName = "stat",
+                                  box(
+                                    title = "Plot",
+                                    width = 9,
+                                    status = "primary",
+                                    conditionalPanel("input.plottype == 1",
+                                                     plotOutput("kendrickPlot", height = 500)
+                                    ),
+                                    conditionalPanel("input.plottype == 2",
+                                                     plotlyOutput("kendrickPlotly", height = 500)
+                                    )
+                                  )
+
+                                )
+                        ),
+
+                        #Fifth tab-content
+
+												tabItem(tabName = "pca",
 												        fluidRow(
 												          box(width = 3,
 												              title = "Statistics",
@@ -208,41 +245,10 @@ ui <- dashboardPage(skin = "blue",
 												            )
 												          )
 												        )
-												),
+												)
 
 
-                        # Fifth tab content
-                        tabItem(tabName = "kendrickplot",
-                                fluidRow(
-                                  box(width = 3,
-                                      title = "Kendrick Plot",
-                                      #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
-                                      status = "primary",
-                                      # solidHeader = TRUE,
-                                      collapsible = TRUE,
-                                      selectInput("plottype", label = h4("Plot type"),
-                                                  choices = list("Classic" = 1, "Plotly" = 2),
-                                                  selected = 2),
-                                      textInput("ratiogroup", label = h4("Formula used as Kendrick reference"), value = "Enter formula..."),
-                                      uiOutput("sampleList"),
-                                      hr(),
-                                      actionButton("calculbutton", label = "Calculate and Plot")
-                                  ),
 
-                                  box(
-                                    title = "Plot",
-                                    width = 9,
-                                    status = "primary",
-                                    conditionalPanel("input.plottype == 1",
-                                                     plotOutput("kendrickPlot", height = 500)
-                                    ),
-                                    conditionalPanel("input.plottype == 2",
-                                                     plotlyOutput("kendrickPlotly", height = 500)
-                                    )
-                                  )
-
-                                )
-                        )
                       )
                     )
 )
