@@ -5,10 +5,10 @@ server <- function(input, output, session) {
   # First tab content : file selection. Calling markertablePrep function from load-data.R
   dataTable0 <- reactive(
     {
-      #inFile <- input$file0
-      #if (is.null(inFile)) return(NULL)
-      #datafile <- fread(inFile$datapath)
-      datafile <- fread("MarkerTable-ozone-pos.csv")
+      inFile <- input$file0
+      if (is.null(inFile)) return(NULL)
+      datafile <- fread(inFile$datapath)
+      #datafile <- fread("MarkerTable-ozone-pos.csv")
 
       dt <- markertablePrep(datafile)
       return(dt)
@@ -75,7 +75,7 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
       library(zip)
       datamatrix <- dataTable0()[[1]]
       variablemetadata <- datamatrix[,1:5]
-      datamatrix <- datamatrix[,-(1:5)]
+      datamatrix <- datamatrix[,-(2:5)]
 
       fwrite(datamatrix, "datamatrix.tsv", sep="\t")
       fwrite(dataTable0()[[2]], "samplemetadata.tsv", sep="\t")
