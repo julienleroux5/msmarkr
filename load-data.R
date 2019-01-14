@@ -18,7 +18,7 @@ markertablePrep <- function(dt){
     tdt <- transpose(dt2)
     tdt <- cbind(dtrows2, tdt)
     # tdt[, "ID" := dtrows]
-    setnames(tdt, old = names(tdt), new = c("Id",dtcols[[1]]))
+    setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
 
     dtlist <- list(tdt, samplemetadata)
   return(dtlist)
