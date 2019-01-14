@@ -185,10 +185,10 @@ ui <- dashboardPage(skin = "blue",
                                       status = "primary",
                                       # solidHeader = TRUE,
                                       collapsible = TRUE,
-                                      selectInput("plottype", label = h4("Plot type"),
+                                      selectInput("plottype", label = "Plot type",
                                                   choices = list("Classic" = 1, "Plotly" = 2),
                                                   selected = 2),
-                                      textInput("ratiogroup", label = h4("Formula used as Kendrick reference"), value = "Enter formula..."),
+                                      textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "Enter formula..."),
                                       uiOutput("kendricksampleList"),
                                       hr(),
                                       actionButton("calculbutton", label = "Calculate and Plot")
@@ -214,41 +214,39 @@ ui <- dashboardPage(skin = "blue",
 												tabItem(tabName = "pca",
 												        fluidRow(
 												          box(width = 3,
-												              title = "Statistics",
+												              title = "Statistics: PCA",
 												              status = "primary",
 												              collapsible = TRUE,
-												              selectInput("statplottype", label = h4("Plot type"),
-												                          choices = list("Symbols" = 1, "Plotly" = 2),
+												              selectInput("xdim", label = "Dimension on X axis",
+												                          choices = list(1, 2, 3, 4, 5, 6),
+												                          selected = 1),
+												              selectInput("ydim", label = "Dimension on Y axis",
+												                          choices = list(1, 2, 3, 4, 5, 6),
 												                          selected = 2),
-												              selectInput("xaxis", label = h4("X axis"),
-												                          choices = list("m/z", "RetentionTime", "DriftTime"),
-												                          selected = "RetentionTime"),
-												              selectInput("yaxis", label = h4("Y axis"),
-												                          choices = list("m/z", "RetentionTime", "DriftTime"),
-												                          selected = "m/z"),
-												              uiOutput("statsampleList"),
+                                      selectInput("scale", label = "Scaling data",
+                                                  choices = list("Yes" = TRUE, "No" = FALSE),
+                                                  selected = "Yes"),
+                                      uiOutput("statsampleList"),
 												              hr(),
-												              actionButton("statplot", "New plot")
+												              actionButton("statplot", "Calculate and plot")
 												          ),
 
 
 												          box(
-												            title = "Plot",
+												            title = "Principal Component Analysis - Samples plot",
 												            width = 9,
 												            status = "primary",
-												            conditionalPanel("input.statplottype == 1",
-												                             plotOutput("statPlot", height = 500)
-												            ),
-												            conditionalPanel("input.statplottype == 2",
-												                             plotlyOutput("statPlotly", height = 500)
+												            jqui_resizable(plotlyOutput("pcaPlotly", height = "100%"))
+                                  ),
+                                  box(
+                                    title = "Scree plot",
+                                    width = 9,
+                                    status = "primary",
+                                    jqui_resizable(plotlyOutput("screePlotly", height = "100%"))
+                                  )
 
-												            )
 												          )
-												        )
-												)
-
-
-
-                      )
-                    )
-)
+												        ) #end tabItem
+												) #end tabItems
+                      ) #end dashboardBody
+                    ) #end dashboardPage

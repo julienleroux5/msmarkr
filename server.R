@@ -94,7 +94,6 @@ server <- function(input, output, session) {
     checkboxGroupInput("Samples", "Select sample(s)", (samplelist())
                        ,selected=samplelist()[1]
     )
-
   })
 
   rawselectedSample <- eventReactive(input$rawsampleList, {
@@ -131,6 +130,13 @@ output$rawPlotly3D <- renderPlotly({
     })
 
 
+    # render select checkbox input with detected samples from the raw dataframe
+    output$kendricksampleList <- renderUI({
+    #selectInput("Samples", "Select sample:", samplelist())
+    checkboxGroupInput("Samples", "Select sample:", (samplelist())
+                       ,selected=samplelist()[1]
+                       )
+    })
 
 
   #Choose sample
@@ -162,24 +168,33 @@ output$rawPlotly3D <- renderPlotly({
 # PCA
 # ---
 
-    #stat sample choice
+    #PCA sample choice
   output$statsampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("statSamples", "Select sample:", samplemetadata()[,1])
+    checkboxGroupInput("statSamples", "Select sample(s):", samplelist(),
+                      , selected=samplelist())
   })
-  statselectedSample <- eventReactive(input$statSamples, {
-    statdf <- dataTable0()[which(dataTable0()$sample==input$statSamples) & dataTable0()$value != 0,]
-    return(statdf)
+  #return data table with intensities for samples selected by user in statSamples input
+  statselectedSamples <- eventReactive(input$statSamples, {
+    statdt <- dataTable0()[[1]][,input$statSamples, with=F]
+    return(statdt)
   })
 
-  #stat plot
+  res.pca <- reactive(
+    {
+      req(input$statSamples)
+      res.pca <- pcaCalc(statselectedSamples(), input$scale)
+      return(res.pca)
+    }
+  )
 
-  output$statplot <- renderPlot({
-    StatPlot(statselectedSample(), type=statplotType())
-  })
-  output$rawPlotly <- renderPlotly({
-    StatPlot(statselectedSample(), type=statplotType())
-  })
+    #PCA plot
+  output$pcaPlotly <- renderPlotly({
+      pcaPlot(res.pca(), input$xdim, input$ydim, samplemetadata())
+    })
+    output$screePlotly <- renderPlotly({
+        screePlot(res.pca())
+      })
 
 
 output$selectedSamples <- renderText({
