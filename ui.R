@@ -38,7 +38,8 @@ ui <- dashboardPage(skin = "blue",
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Basic stats", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
-                        	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon"))
+                        	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
+  								        menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
                       )
                       )
                     ),
@@ -209,7 +210,7 @@ ui <- dashboardPage(skin = "blue",
                                 )
                         ),
 
-                        #Fifth tab-content
+                        #Fifth tab-content: PCA
 
 												tabItem(tabName = "pca",
 												        fluidRow(
@@ -252,6 +253,32 @@ ui <- dashboardPage(skin = "blue",
 												          )
 
 												          )
+												        ),
+
+												#Sixth tab-content : OPLS
+
+												tabItem(tabName = "opls",
+												        fluidRow(
+												          box(width = 3,
+												              title = "Statistics: OPLS-DA",
+												              status = "primary",
+												              collapsible = TRUE,
+
+
+												              uiOutput("oplssampleList"),
+												              hr(),
+												              actionButton("oplsplotbutton", "Calculate and plot")
+												          ),
+
+
+												          box(
+												            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
+												            width = 9,
+												            status = "primary",
+												            jqui_resizable(plotlyOutput("oplsPlotly", height = "100%"))
+												          )
+
+												        )
 												        ) #end tabItem
 												) #end tabItems
                       ) #end dashboardBody
