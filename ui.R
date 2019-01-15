@@ -29,8 +29,8 @@ ui <- dashboardPage(skin = "blue",
                     dashboardHeader(title = "App"),
                     dashboardSidebar(
                       sidebarMenu(
-                        menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("cogs")),
-                        menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("filetext")),
+                        menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
+                        menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
 												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
@@ -228,7 +228,7 @@ ui <- dashboardPage(skin = "blue",
                                                   selected = "Yes"),
                                       uiOutput("statsampleList"),
 												              hr(),
-												              actionButton("statplot", "Calculate and plot")
+												              actionButton("pcaplotbutton", "Calculate and plot")
 												          ),
 
 
@@ -236,14 +236,20 @@ ui <- dashboardPage(skin = "blue",
 												            title = "Principal Component Analysis - Samples plot",
 												            width = 9,
 												            status = "primary",
-												            jqui_resizable(plotlyOutput("pcaPlotly", height = "100%"))
+												            jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%"))
                                   ),
                                   box(
                                     title = "Scree plot",
                                     width = 9,
                                     status = "primary",
                                     jqui_resizable(plotlyOutput("screePlotly", height = "100%"))
-                                  )
+                                  ),
+												          box(
+												            title = "PCA - Markers plot",
+												            width = 9,
+												            status = "primary",
+												            jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%"))
+												          )
 
 												          )
 												        ) #end tabItem

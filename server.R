@@ -180,7 +180,7 @@ output$rawPlotly3D <- renderPlotly({
     return(statdt)
   })
 
-  res.pca <- reactive(
+  res.pca <- eventReactive(input$pcaplotbutton,
     {
       req(input$statSamples)
       res.pca <- pcaCalc(statselectedSamples(), input$scale)
@@ -189,12 +189,16 @@ output$rawPlotly3D <- renderPlotly({
   )
 
     #PCA plot
-  output$pcaPlotly <- renderPlotly({
-      pcaPlot(res.pca(), input$xdim, input$ydim, samplemetadata())
+  output$pcaIndPlotly <- renderPlotly({
+      pcaIndPlot(res.pca(), input$xdim, input$ydim, samplemetadata())
     })
     output$screePlotly <- renderPlotly({
         screePlot(res.pca())
       })
+    output$pcaVarPlotly <- renderPlotly({
+      pcaVarPlot(res.pca(), input$xdim, input$ydim)
+    })
+
 
 
 output$selectedSamples <- renderText({
