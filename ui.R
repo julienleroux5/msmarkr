@@ -19,6 +19,7 @@ source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
 source("rawPlot.R")
+source("markerSummaryPlot.R")
 source("StatPlot.R")
 source("plotly3D.R")
 
@@ -32,6 +33,7 @@ ui <- dashboardPage(skin = "blue",
 												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
 												menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
+												  menuSubItem("Marker Summary Plot", tabName = "summaryplot", icon = icon("bar-chart")),
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))),
 												menuItem("Statistics", tabName = "stat", icon = icon("cogs"))
                       )
@@ -145,7 +147,31 @@ ui <- dashboardPage(skin = "blue",
 												        )
 												),
 
+												tabItem(tabName = "summaryplot",
+												        fluidRow(
+												          box(width = 3,
+												              title = "Summary Plot",
+												              status = "primary",
+												              collapsible = TRUE,
+												              selectInput("selecttable", label = "Select Table",
+												                          choices = c("test","test2"),
+												                          selected = 1),
+												              
+												              uiOutput("selectedmarker"),
+												            
+												              hr()
+												          ),
+												          
+												          box(
+												            title = "Marker Summary Plot",
+												            width = 9,
+												            height = "100%",
+												            status = "primary",
+												                             jqui_resizable(plotlyOutput("markerSummaryPlotly", height="100%"))
 
+												          )  # end box
+												        )
+												),
                         #Fourth tab-content
 
 												tabItem(tabName = "stat",
