@@ -193,4 +193,17 @@ checkboxGroupInput("Samples", "Select sample:", (samplelist())
       RawKendrickPlot(selectedSample(), type=plotType())
     })
 
+    
+    output$selectedSamples <- renderText({
+      input$Samples
+    })
+    output$markerSummaryPlotly <- renderPlotly({
+      markerSummaryPlot(dataTable0()[[1]], input$selectedmarker)
+    })
+    output$selectedmarker <- renderUI({
+      #datatable <- dataTable0()[[1]]
+      textInput("selectedmarker", "Enter a marker ID")
+    })   
+    
 }
+
