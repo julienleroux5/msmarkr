@@ -3,11 +3,11 @@
 
 
 calculKendrick <- function(datamatrix, samplelist, kendrickratiogroup){
-  
+ 
   masses <- getMolecule(kendrickratiogroup)
   masses <- as.data.frame(masses)
   masses$NM <- round(masses$exactmass,0)
-  masses <- masses[-2,-(4:17)]
+  #masses <- masses[-2,-(4:17)]
   masses$kendrickratio <- masses$NM / masses$exactmass
   
   dt <- datamatrix[, c("RetentionTime", "m/z", "DriftTime", noquote(samplelist)), with=F]
