@@ -62,10 +62,10 @@ markertableMelt <- function(dt) {
   dtsub <- tdt[-which(tdt[,4]!=0),]
 
   tdt2 <- tdt[,Comment:=NULL]
-  
+
   #melt function from data.table much faster than melt for dataframes (it is a different melt function)
   tdtstack <- melt(tdt2, id=c("PrimaryId","m/z","DriftTime","RetentionTime"))
-  
+
   #tdtstack$value <- as.numeric(as.character(tdtstack$value))
   #tdtstack$`m/z` <- as.numeric(as.character(tdtstack$`m/z`))
   #tdtstack$DriftTime <- as.numeric(as.character(tdtstack$DriftTime))
@@ -80,6 +80,7 @@ markertableMelt <- function(dt) {
   #names(dftstack)[names(dftstack)=="variable"] <- "sample"
   #supprimer la fin du texte de la colonne sample : _replicate_1
   # A supprimer dans le futur (pas nécessaire de garder)
+
   tdtstack$sample <- sub("_replicate_1","",tdtstack$sample)
 
 
@@ -97,9 +98,8 @@ sampleChoice <- function() {
   assign("samplelist", unique(dftstack$sample), envir = .GlobalEnv)
 
   # fonction qui crée des tableaux individuels pour tous les échantillons a partir de la liste
+
   for (i in 1:length(samplelist)) {
     assign(paste0("dftstack", i), subset(dftstack, sample %in% samplelist[i]), envir = .GlobalEnv)
   }
 }
-
-
