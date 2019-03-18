@@ -1,9 +1,39 @@
 tdtclichy <- tdt2[,6:20]
-tdtclichy <- rbind(list(0, 0, 0, 15, 15, 15, 30, 30, 30, 45, 45, 45, 60, 60, 60), tdtclichy)
+timelist <- list(0, 0, 0, 15, 15, 15, 30, 30, 30, 45, 45, 45, 60, 60, 60)
 dtclichy <- transpose(tdtclichy)
 as.numeric(tdtclichy[1,])
 corresult <- cor.test(as.numeric(dtclichy[,1]) ~ as.numeric(dtclichy[,2]))
+cor.test(as.numeric(tdtclichy[1,]),as.numeric(tdtclichy[2,]))
+cor.test(as.numeric(unlist(timelist)),as.numeric(tdtclichy[10,]), method = "pearson")
+plot(unlist(tdtclichy[10,])~unlist(timelist))
 
+# idea : get statistics summary : sd for each marker along samples and then mean(sd), and set variability threshold to higher than sd
+# https://stackoverflow.com/questions/12851208/how-to-detect-significant-change-trend-in-a-time-series-data/13660660
+
+dtclichy <- transpose(tdtclichy)
+result <- do.call(rbind,lapply(1:ncol(dtclichy), function(x) {
+  cor.result<-cor.test(as.numeric(unlist(timelist)),as.numeric(unlist(dtclichy[,..x])))
+  pvalue <- cor.result$p.value
+  estimate <- cor.result$estimate
+  return(data.frame(pvalue = pvalue, estimate = estimate))
+})
+)
+
+corpos <- as.vector(which(result$pvalue > 0 & result$pvalue < 0.05 & result$estimate > 0))
+corneg <- as.vector(which(result$pvalue > 0 & result$pvalue < 0.05 & result$estimate < 0))
+
+dtclichycorpos <- tdtclichy[corpos,]
+dtclichycorneg <- tdtclichy[corneg,]
+
+plot(unlist(dtclichycorneg[10,])~unlist(timelist))
+dtclichycornegsum <- sum(dtclichycorneg)
+plot(unlist(colSums(dtclichycorpos))~unlist(timelist))
+
+peaknumber_sample <- dtclichycorpos[, .('number_of_peaks' = .N), by = .(sample, grouprep, group)]
+peakint_mean <- peaknumber_sample[, mean(number_of_peaks), by = .(grouprep)]
+peaknumber_sd <- peaknumber_sample[, sd(number_of_peaks), by = .(grouprep)]
+peaknumber <- cbind(peaknumber_mean, peaknumber_sd[, V1])
+#compter nb de pics qui augmentent, qui diminuent et qui restent stables
 
 # ideal : substract all markers present in blank  :
 
