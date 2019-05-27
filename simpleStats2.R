@@ -10,6 +10,34 @@ plot(unlist(tdtclichy[10,])~unlist(timelist))
 # idea : get statistics summary : sd for each marker along samples and then mean(sd), and set variability threshold to higher than sd
 # https://stackoverflow.com/questions/12851208/how-to-detect-significant-change-trend-in-a-time-series-data/13660660
 
+# try clustering to get similar variables
+
+# add 3D PCA
+
+hist(tdtclichy[,2])
+
+tdtclichymean <- tdtclichy[, lapply(.SD, mean)]
+
+
+
+tdtclichystack <- melt(tdtclichy)
+threshold <- 10
+dtstackfiltered <- tdtclichystack
+# number of peaks with intensity > threshold
+dtstackfiltered <- tdtclichystack[value>threshold,]
+
+
+plot_ly(data = dtstackfiltered, x= ~variable, y = ~value, type = "box", boxpoints="all", jitter = 0.3)
+
+tdtclichysum <- dtstackfiltered[, lapply(.SD, sum), by = variable]
+tdtclichymean <- dtstackfiltered[, lapply(.SD, mean), by = variable]
+
+tdtclichymedian <- dtstackfiltered[, lapply(.SD, median), by = variable]
+
+plot_ly(data = tdtclichysum, x= ~variable, y = ~value)
+plot_ly(data = tdtclichymean, x= ~variable, y = ~value)
+plot_ly(data = tdtclichymedian, x= ~variable, y = ~value)
+
 dtclichy <- transpose(tdtclichy)
 result <- do.call(rbind,lapply(1:ncol(dtclichy), function(x) {
   cor.result<-cor.test(as.numeric(unlist(timelist)),as.numeric(unlist(dtclichy[,..x])))
