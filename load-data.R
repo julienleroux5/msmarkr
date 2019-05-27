@@ -1,8 +1,8 @@
-#Functions to import  a markertable (csv file from Unifi), prepare and clean the data table, and list all samples
+#Function to import  a markertable (csv file from Unifi), prepare and clean the data table, and list all samples
 #library(data.table)
 
 markertablePrep <- function(dt){
-  #dt <- fread("MarkerTable-ozone-pos.csv")
+  dt <- fread("MarkerTable-ozone-pos.csv")
 
   #transpose is much faster than t()
     #check with system.time(transpose(df)) and system.time(t(df))
@@ -23,6 +23,35 @@ markertablePrep <- function(dt){
     dtlist <- list(tdt, samplemetadata)
   return(dtlist)
 
+}
+
+#Function to import  a markertable (rds file from R patRoon featureGroups object), prepare and clean the data table, and list all samples
+#library(data.table)
+
+markertablePrepRds <- function(rdsfile){
+  rdsfile <- caro
+  dtrows <- names(rdsfile@groups)
+  dt <- rdsfile@groups
+  tdt <- transpose(dt)
+  setnames(tdt, old = names(tdt), new = rdsfile@analysisInfo[["analysis"]])
+  
+  # get table of sample metadata (sample name, sample group ID, sample type)
+  samplemetadata <- rdsfile[-(1:4),.(PrimaryId,`Group ID`,`Sample type`)]
+  colnames(samplemetadata) <- c("SampleName", "GroupID", "SampleType")
+  
+  dt2 <- dt[,-(1:9)]
+  dtrows2 <- dtrows[-(1:9)]
+  tdt <- transpose(dt2)
+  tdt <- cbind(dtrows2, tdt)
+  # tdt[, "ID" := dtrows]
+  setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
+  
+  
+  
+  
+  dtlist <- list(tdt, samplemetadata)
+  return(dtlist)
+  
 }
 
 markertableMelt <- function(dt) {

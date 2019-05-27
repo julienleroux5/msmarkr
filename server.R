@@ -4,20 +4,46 @@ server <- function(input, output, session) {
 
 # First panel content : file selection. Calling markertablePrep function from load-data.R
 # =======================
-  dataTable0 <- reactive(
+ 
+  # dropdown menu for plot type
+#  dataType <- reactive({
+#    if(input$datatype == 1) {datatype <- "csv"}
+#    else {datatype <- "rds"}
+#    return(datatype)
+#  })
+  
+   dataTable0 <- reactive(
     {
       inFile <- input$file0
       if (is.null(inFile)) return(NULL)
-      datafile <- fread(inFile$datapath)
-      #datafile <- fread("MarkerTable-ozone-pos.csv")
+      if (input$dataType == 1) {
+        datafile <- fread(inFile$datapath)
+        dt <- markertablePrep(datafile)
+      }
+      else {
+        datafile <- readRDS(inFile$datapath)
+        dt <- markertablePrepRds(datafile)
+      }
+      
 
-      dt <- markertablePrep(datafile)
+      
+      return(dt)
+    }
+  )
+  dataTable1 <- reactive(
+    {
+      inFile <- input$file1
+      if (is.null(inFile)) return(NULL)
+      datafile <- readRDS(inFile$datapath)
+
+      dt <- markertablePrepRds(datafile)
       return(dt)
     }
   )
   samplemetadata <- reactive(
     {
-      return(dataTable0()[[2]])
+      if (!is.null(dataTable0())) return(dataTable0()[[2]])
+      if (!is.null(dataTable1())) return(dataTable1()[[2]])
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )

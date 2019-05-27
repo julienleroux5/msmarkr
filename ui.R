@@ -57,15 +57,29 @@ ui <- dashboardPage(skin = "blue",
                                     status = "primary",
                                     # solidHeader = TRUE,
                                     collapsible = TRUE,
-                                    "Input marker table must be a csv file exported from Unifi. It should contain:",br(),
-																		tags$ul(
-																			tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
-                                    	tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
-																		), br(),
-                                    fileInput("file0", "Choose CSV File",
-                                              accept = c("text/csv",
-                                                         "text/comma-separated-values,text/plain",
-                                                         ".csv"))
+                                    "Input marker table must be either:", br(),
+                                    tags$ul(
+                                      tags$li("a CSV file exported from UNIFI. It should contain:"),
+																		  tags$ul(
+																			  tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
+                                    	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
+																		  ), br(),
+                                      tags$li("an RDS file exported from a featureGroups object created in R with the patRoon package. It should contain:"),br()
+                                    ),
+																		"Choose the type of marker table file you want to upload:",br(),
+																		selectInput("dataType", label = "Data type",
+																		            choices = list("UNIFI CSV file" = 1, "patRoon RDS file" = 2),
+																		            selected = 1),
+																		conditionalPanel("input.dataType == 1",
+																		                 fileInput("file0", "Choose CSV File",
+																		                           accept = c("text/csv",
+																		                                      "text/comma-separated-values,text/plain",
+																		                                      ".csv")),
+																		                 fileInput("file0", "Choose RDS File",
+																		                           accept = c("text/rds",
+																		                                      "text/rds",
+																		                                      ".rds"))
+																		)
                                   ),
                                   box(
 																		title = "Information about imported marker table",
