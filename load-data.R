@@ -2,7 +2,7 @@
 #library(data.table)
 
 markertablePrep <- function(dt){
-  dt <- fread("MarkerTable-ozone-pos.csv")
+  #dt <- fread("MarkerTable-ozone-pos.csv")
 
   #transpose is much faster than t()
     #check with system.time(transpose(df)) and system.time(t(df))
@@ -29,25 +29,27 @@ markertablePrep <- function(dt){
 #library(data.table)
 
 markertablePrepRds <- function(rdsfile){
-  rdsfile <- caro
+  #rdsfile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
   dtrows <- names(rdsfile@groups)
   dt <- rdsfile@groups
   tdt <- transpose(dt)
   setnames(tdt, old = names(tdt), new = rdsfile@analysisInfo[["analysis"]])
   
   # get table of sample metadata (sample name, sample group ID, sample type)
-  samplemetadata <- rdsfile[-(1:4),.(PrimaryId,`Group ID`,`Sample type`)]
-  colnames(samplemetadata) <- c("SampleName", "GroupID", "SampleType")
+  variablemetadata <- data.table(
+    PrimaryId = dtrows,
+    'm/z' = rdsfile@groupInfo[["mzs"]],
+    RetentionTime = rdsfile@groupInfo[["rts"]] / 60,
+    DriftTime = 0
+    )
   
-  dt2 <- dt[,-(1:9)]
-  dtrows2 <- dtrows[-(1:9)]
-  tdt <- transpose(dt2)
-  tdt <- cbind(dtrows2, tdt)
-  # tdt[, "ID" := dtrows]
-  setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
+  samplemetadata <- data.table(
+    SampleName = rdsfile@analysisInfo[["analysis"]],
+    GroupID = rdsfile@analysisInfo[["group"]],
+    SampleType = "unknown"
+  )
   
-  
-  
+  tdt <- cbind(variablemetadata, tdt)
   
   dtlist <- list(tdt, samplemetadata)
   return(dtlist)

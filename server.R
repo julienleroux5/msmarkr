@@ -14,14 +14,17 @@ server <- function(input, output, session) {
   
    dataTable0 <- reactive(
     {
-      inFile <- input$file0
-      if (is.null(inFile)) return(NULL)
+      inFile0 <- input$file0
+      inFile1 <- input$file1
+      if (is.null(inFile0)) return(NULL)
+      if (is.null(inFile1)) return(NULL)
       if (input$dataType == 1) {
-        datafile <- fread(inFile$datapath)
+        datafile <- fread(inFile0$datapath)
         dt <- markertablePrep(datafile)
       }
       else {
-        datafile <- readRDS(inFile$datapath)
+        datafile <- readRDS(inFile1$datapath)
+        #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
         dt <- markertablePrepRds(datafile)
       }
       
@@ -30,20 +33,10 @@ server <- function(input, output, session) {
       return(dt)
     }
   )
-  dataTable1 <- reactive(
-    {
-      inFile <- input$file1
-      if (is.null(inFile)) return(NULL)
-      datafile <- readRDS(inFile$datapath)
 
-      dt <- markertablePrepRds(datafile)
-      return(dt)
-    }
-  )
   samplemetadata <- reactive(
     {
       if (!is.null(dataTable0())) return(dataTable0()[[2]])
-      if (!is.null(dataTable1())) return(dataTable1()[[2]])
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )
