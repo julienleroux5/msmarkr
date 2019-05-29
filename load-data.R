@@ -40,7 +40,8 @@ markertablePrepRds <- function(rdsfile){
     PrimaryId = dtrows,
     'm/z' = rdsfile@groupInfo[["mzs"]],
     RetentionTime = rdsfile@groupInfo[["rts"]] / 60,
-    DriftTime = 0
+    DriftTime = 0,
+    Comment = 0
     )
   
   samplemetadata <- data.table(

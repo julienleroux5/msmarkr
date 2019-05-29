@@ -14,16 +14,20 @@ server <- function(input, output, session) {
   
    dataTable0 <- reactive(
     {
-      inFile0 <- input$file0
-      inFile1 <- input$file1
-      if (is.null(inFile0)) return(NULL)
-      if (is.null(inFile1)) return(NULL)
+      
+      
+      
+      
       if (input$dataType == 1) {
-        datafile <- fread(inFile0$datapath)
+        inFile <- input$file0
+        if (is.null(inFile)) return(NULL)
+        datafile <- fread(inFile$datapath)
         dt <- markertablePrep(datafile)
       }
       else {
-        datafile <- readRDS(inFile1$datapath)
+        inFile <- input$file1
+        if (is.null(inFile)) return(NULL)
+        datafile <- readRDS(inFile$datapath)
         #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
         dt <- markertablePrepRds(datafile)
       }
