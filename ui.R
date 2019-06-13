@@ -308,13 +308,13 @@ ui <- dashboardPage(skin = "blue",
 												            title = "Orthogonal Partial Least Square - Discriminant Analysis - Score plot",
 												            width = 9,
 												            status = "primary",
-												            jqui_resizable(withSpinner(plotlyOutput("oplsScorePlotly", height = "100%")))
+												            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%")))
 												          ),
 												          box(
 												            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
 												            width = 9,
 												            status = "primary",
-												            jqui_resizable(withSpinner(plotlyOutput("oplsSPlotly", height = "100%")))
+												            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
 												          )
 
 												          ) # end FluidRow
