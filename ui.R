@@ -97,8 +97,15 @@ ui <- dashboardPage(skin = "blue",
                                   box(
                                     title = "Imported table",
                                     width = 12,
-                                    dataTableOutput("datatable0")
-                                  )
+                                    dataTableOutput("datatable0"),
+                                    actionButton("resetSelection", "Reset selection")
+                                  ),
+																	box(title = "Selected marker",
+																	    width = 12,
+																	    p("Select rows in the table above"),
+																	    plotlyOutput("x2")
+																	      
+																	      )
                                 )
                         ),
                         #Second tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform

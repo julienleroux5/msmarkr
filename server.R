@@ -18,7 +18,7 @@ server <- function(input, output, session) {
         inFile <- input$file0
         if (is.null(inFile)) return(NULL)
         datafile <- fread(inFile$datapath)
-        #datafile <- fread("PFAneg.csv")
+        #datafile <- fread("MarkerTable-ozone-pos.csv")
         dt <- markertablePrep(datafile)
       }
       else {
@@ -73,6 +73,33 @@ server <- function(input, output, session) {
   options = list(scrollX = TRUE)
   )
   
+  output$x2 = renderPlotly({
+    req(input$datatable0_rows_selected)
+    s = input$datatable0_rows_selected
+    datamatrix <- cbind(dataTable0()[[1]][, 1], dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])])
+    #datamatrix <- dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])]
+    
+    if(length(s)) {
+      
+      #s <- c(1,2,3)
+        p <- datamatrix[s, , drop = F]
+        #p$id = row.names(p)
+        pm <- melt(p, id = c("PrimaryId"))
+        pp <- pm %>%
+          plot_ly()
+        
+        pp <- add_trace(pp, data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
+          layout(barmode = 'group')
+      #pp  
+      #barplot(unlist(datamatrix[s, ]))
+    }
+  })
+  
+  proxy = dataTableProxy('datatable0')
+  
+  observeEvent(input$resetSelection, {
+    proxy %>% selectRows("")
+  })
 
 # 2nd panel - W4M files download
 # ==============================
