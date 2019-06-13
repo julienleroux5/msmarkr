@@ -27,11 +27,25 @@ return(res.opls)
     xlim <- max(abs(scoreplotdt[,lv1]))*1.1
     ylim <- max(abs(scoreplotdt[,lv2]))*1.1          
     
-    p <- plot_ly(scoreplotdt, x = scoreplotdt[,lv1], y = scoreplotdt[,lv2], 
-                 text = samplenames, 
-                 color = groups,
-                 type= "scattergl", mode = "markers", marker = list(size = 6)) %>%
-      layout(xaxis = list(range=c(-xlim, xlim)), yaxis = list(range=c(-ylim, ylim)))
+    # get code for "stat_ellipse"
+    library(devtools)
+    library(ggplot2)
+    library(proto) #source_url("https://raw.github.com/JoFrhwld/FAAV/master/r/stat-ellipse.R")
+    
+    p <- qplot(data = scoreplotdt, x = scoreplotdt[,lv1], y = scoreplotdt[,lv2], 
+               colour = groups, aes(text = samplenames)) +
+      xlab("t1") + ylab("to1") +
+      stat_ellipse() 
+    #%>%
+    #  layout(xaxis = list(range=c(-xlim, xlim)), yaxis = list(range=c(-ylim, ylim)))
+    
+    p <- ggplotly(p)
+    
+    #p <- plot_ly(scoreplotdt, x = scoreplotdt[,lv1], y = scoreplotdt[,lv2], 
+    #             text = samplenames, 
+    #             color = groups,
+    #             type= "scattergl", mode = "markers", marker = list(size = 6)) %>%
+   #   layout(xaxis = list(range=c(-xlim, xlim)), yaxis = list(range=c(-ylim, ylim)))
     
     return(p)
   }
@@ -60,6 +74,7 @@ return(res.opls)
       p1 = covresult,
       "pcorr1" = pcorr1 
     )
+    
     p <- plot_ly(splotdt, x = splotdt[,p1], y = splotdt[,pcorr1], 
                  text=splotdt$varnames,
                  type= "scattergl", mode = "markers", marker = list(size = 3))
