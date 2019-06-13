@@ -9,6 +9,6 @@
 # - latest version of data.table from source
 
 
-install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "shinyjqui", "zip", "ggplot2", "proto"))
+install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "shinyjqui", "zip", "ggplot2", "proto", "ropls", "FactoMineR", "factoextra"))
 install.packages("data.table", type = "source",repos = "http://Rdatatable.github.io/data.table")
 devtools::install_github('andrewsali/shinycssloaders')
