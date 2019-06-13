@@ -1,3 +1,68 @@
 ## ropls package for OPLS-DA
 
+oplsCalc <- function(dt, factors){
+library(ropls)
 
+datamatrix <- transpose(dt)
+# print(levels(factors))
+res.opls <- opls(datamatrix, factors,
+                 predI = 1, orthoI = NA)
+
+#plot(res.opls, typeVc="x-score")
+#plot(res.opls, typeVc="x-loading")
+return(res.opls)
+}
+
+  # Score plot
+  oplsScorePlot <- function(res.opls, samplenames, groups) {
+    
+    xaxis <- "scores1"
+    yaxis <- "orthoscores1"
+    
+    scoreplotdt <- data.table(
+      lv1 = res.opls@scoreMN[,1],
+      lv2 = res.opls@orthoScoreMN[,1]
+    )
+    
+    xlim <- max(abs(scoreplotdt[,lv1]))*1.1
+    ylim <- max(abs(scoreplotdt[,lv2]))*1.1          
+    
+    p <- plot_ly(scoreplotdt, x = scoreplotdt[,lv1], y = scoreplotdt[,lv2], 
+                 text = samplenames, 
+                 color = groups,
+                 type= "scattergl", mode = "markers", marker = list(size = 6)) %>%
+      layout(xaxis = list(range=c(-xlim, xlim)), yaxis = list(range=c(-ylim, ylim)))
+    
+    return(p)
+  }
+  
+  # S-plot
+  oplsSPlot <- function(dt, variablemetadata, res.opls) {
+    
+    s <- transpose(dt)
+    T <- res.opls@scoreMN
+    
+    covresult <- sapply(s, FUN= function(x) {cov(x,T)})
+   
+    t <- transpose(s)
+    sds <- apply(t, 1, sd)
+    #much slower :
+    #system.time(sds <- datamatrix[ ,lapply(.SD, sd)])
+    den <- sd(T)*sds
+    corr1 <- covresult/den
+    pcorr1 <- corr1
+    xaxis <- "p1"
+    yaxis <- "p(corr)1"
+    
+    splotdt <- data.table(
+      #varnames = names(covresult),
+      varnames = variablemetadata[,PrimaryId],
+      p1 = covresult,
+      "pcorr1" = pcorr1 
+    )
+    p <- plot_ly(splotdt, x = splotdt[,p1], y = splotdt[,pcorr1], 
+                 text=splotdt$varnames,
+                 type= "scattergl", mode = "markers", marker = list(size = 3))
+    return(p)
+  }
+  

@@ -11,3 +11,4 @@
 
 install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "shinyjqui", "zip"))
 install.packages("data.table", type = "source",repos = "http://Rdatatable.github.io/data.table")
+devtools::install_github('andrewsali/shinycssloaders')

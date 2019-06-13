@@ -14,14 +14,11 @@ server <- function(input, output, session) {
   
    dataTable0 <- reactive(
     {
-      
-      
-      
-      
       if (input$dataType == 1) {
         inFile <- input$file0
         if (is.null(inFile)) return(NULL)
         datafile <- fread(inFile$datapath)
+        #datafile <- fread("PFAneg.csv")
         dt <- markertablePrep(datafile)
       }
       else {
@@ -57,13 +54,10 @@ server <- function(input, output, session) {
 #    paste(samplelist(),"; ")
  # })
   # Render the sample metadata table to display it on the first panel
-  output$samplemetadata <- renderTable({
+  output$samplemetadata <- renderTable(
     samplemetadata()
-  },
-  style = "bootstrap",
-  filter = "top",
-  options = list(scrollX = TRUE)
   )
+
   samplelist <- reactive(
     {
       return(dataTable0()[[2]][[1]])
@@ -72,13 +66,13 @@ server <- function(input, output, session) {
   )
 
   # Render the raw data table to display it on the first panel
-  output$datatable0 <- renderDataTable({
-    dataTable0()[[1]]
-  },
+  output$datatable0 <- renderDT(
+        dataTable0()[[1]],
   style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
   )
+  
 
 # 2nd panel - W4M files download
 # ==============================
@@ -192,21 +186,20 @@ output$rawPlotly3D <- renderPlotly({
 # ---
 
     #PCA sample choice
-  output$statsampleList <- renderUI({
+  output$pcasampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("statSamples", "Select sample(s):", samplelist(),
-                      , selected=samplelist())
+    checkboxGroupInput("pcaSamples", "Select sample(s):", samplelist(), selected=samplelist())
   })
   #return data table with intensities for samples selected by user in statSamples input
-  statselectedSamples <- eventReactive(input$statSamples, {
-    statdt <- dataTable0()[[1]][,input$statSamples, with=F]
+  pcaSelectedSamples <- eventReactive(input$pcaSamples, {
+    statdt <- dataTable0()[[1]][,input$pcaSamples, with=F]
     return(statdt)
   })
 
-  res.pca <- eventReactive(input$pcaplotbutton,
+  res.pca <- eventReactive(input$pcacalcbutton,
     {
-      req(input$statSamples)
-      res.pca <- pcaCalc(statselectedSamples(), input$scale)
+      req(input$pcaSamples)
+      res.pca <- pcaCalc(pcaSelectedSamples(), input$scale)
       return(res.pca)
     }
   )
@@ -234,4 +227,121 @@ output$selectedSamples <- renderText({
       #datatable <- dataTable0()[[1]]
       textInput("selectedmarker", "Enter a marker ID")
     }) 
-}
+    
+    
+    # OPLS-DA
+    # -------
+    
+    # get list of all factors available in GroupID column of samplemetadata
+    
+    # OPLS-DA choose group 1 among list of GroupID
+    output$oplsGroup1 <- renderUI({
+      selectizeInput("oplsgroup1", "Select group 1:", 
+                     choices = unique(samplemetadata()[,GroupID]), 
+                     options = list(
+                       placeholder = 'Please select an option below',
+                       onInitialize = I('function() { this.setValue(""); }')
+                       )
+      )
+    })
+    # OPLS-DA choose group 2 among list of GroupID
+    output$oplsGroup2 <- renderUI({
+      selectizeInput("oplsgroup2", "Select group 2:", 
+                     choices = unique(samplemetadata()[,GroupID]), 
+                     options = list(
+                       placeholder = 'Please select an option below',
+                       onInitialize = I('function() { this.setValue(""); }')
+                     )
+      )
+    })
+    
+    #OPLS-DA sample choice
+    output$oplsGroupList1 <- renderUI({
+      #checkboxGroupInput("oplsSamples", "Select sample(s):", samplelist(), selected=samplelist())
+      selectizeInput(
+        'oplsgrouplist1', 'Select samples in group 1', choices = samplelist(), multiple = TRUE
+      )
+      })
+    output$oplsGroupList2 <- renderUI({
+      selectizeInput(
+        'oplsgrouplist2', 'Select samples in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    # todo: grouplist2 = samplelist() - selected samples in grouplist1
+    
+    #return data table with intensities for samples from the two selected groups
+   oplsSelectedSamples <- reactive({
+     if(input$oplsRadioGroups == 1) {
+       req(input$oplsgroup1)
+       req(input$oplsgroup2)
+       selectedgroups <- c(input$oplsgroup1, input$oplsgroup2)
+        samplenames <- samplemetadata()[samplemetadata()[,GroupID] %in% selectedgroups, SampleName]
+        oplsdt <- dataTable0()[[1]][, samplenames, with=F]
+        return(oplsdt)
+     }
+     if(input$oplsRadioGroups == 2) {
+       req(input$oplsgrouplist1)
+       req(input$oplsgrouplist2)
+       oplsdt <- dataTable0()[[1]][,c(input$oplsgrouplist1, input$oplsgrouplist2), with=F]
+       return(oplsdt)
+     }
+      
+    })
+    
+    selectedSampleNames <- reactive({
+      names(oplsSelectedSamples())
+    })
+    
+    variableMetadata <- reactive({
+      dataTable0()[[1]][,1:5]
+    }) 
+      
+    
+   
+    # observe changes in samples selection to update groups available in select input menus
+    groupIDs <- reactive({
+      if(input$oplsRadioGroups == 1) {
+        # get factor column from selected samples
+        groupIDs <- samplemetadata()[samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
+        groupIDs <- as.factor(groupIDs)
+        return(groupIDs)
+      }
+      if(input$oplsRadioGroups == 2) {
+        # create factor list from number of selected samples assigned to the two groups
+        groupIDs <- c(rep("Group1", length(input$oplsgrouplist1)), rep("Group2", length(input$oplsgrouplist2)))
+        groupIDs <- as.factor(groupIDs)
+        return(groupIDs)
+      }
+    })
+    output$selectedGroups <- renderText({
+      #names(oplsSelectedSamples())
+      groupIDs()
+    })
+
+    # pass data table with intensities for samples selected by user in statSamples input to opls function
+     
+    # try other opls package for faster calculation (based on data.table and not matrix?)
+    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Iris%20O-PLS-DA/O-PLS%20modeling%20of%20Iris%20data.md#prep
+    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Single%20and%20multiple%20Y%20O-PLS%20modeling/OPLS%20example.md
+    
+    res.opls <- eventReactive(input$oplscalcbutton,
+                              {
+                                res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs())
+                                return(res.opls)
+                              }
+    )
+    
+    # OPLS plots
+    output$oplsScorePlotly <- renderPlotly({
+      req(input$oplscalcbutton)
+      oplsScorePlot(res.opls(), selectedSampleNames(), groupIDs())
+    })
+    output$oplsSPlotly <- renderPlotly({
+      req(input$oplscalcbutton)
+      oplsSPlot(oplsSelectedSamples(), variableMetadata(), res.opls())
+    })
+    
+} #end of server function
+
+
+

@@ -11,6 +11,7 @@ library(shiny)
 library(shinydashboard)
 library(shinythemes)
 library(shinyjqui)
+library(shinycssloaders)
 library(plotly)
 library(DT)
 library(data.table)
@@ -23,6 +24,7 @@ source("markerSummaryPlot.R")
 source("statPlot.R")
 source("plotly3D.R")
 source("pca.R")
+source("oplsda.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -74,13 +76,15 @@ ui <- dashboardPage(skin = "blue",
 																		                 fileInput("file0", "Choose CSV File",
 																		                           accept = c("text/csv",
 																		                                      "text/comma-separated-values,text/plain",
-																		                                      ".csv"))),
+																		                                      ".csv"))
+																		                 ),
 																		conditionalPanel("input.dataType == 2",
 																		                 fileInput("file1", "Choose RDS File",
 																		                           accept = c("text/rds",
 																		                                      "text/rds",
 																		                                      ".rds"))
-																		)
+																		                  )
+																		
                                   ),
                                   box(
 																		title = "Information about imported marker table",
@@ -152,7 +156,7 @@ ui <- dashboardPage(skin = "blue",
 												          ),
 
 												          box(
-												            title = "Plot",
+												            title = "Markers plot",
 												            width = 9,
 												            height = "100%",
 												            status = "primary",
@@ -242,9 +246,9 @@ ui <- dashboardPage(skin = "blue",
                                       selectInput("scale", label = "Scaling data",
                                                   choices = list("Yes" = TRUE, "No" = FALSE),
                                                   selected = "Yes"),
-                                      uiOutput("statsampleList"),
+                                      uiOutput("pcasampleList"),
 												              hr(),
-												              actionButton("pcaplotbutton", "Calculate and plot")
+												              actionButton("pcacalcbutton", "Calculate and plot")
 												          ),
 
 
@@ -278,22 +282,41 @@ ui <- dashboardPage(skin = "blue",
 												              title = "Statistics: OPLS-DA",
 												              status = "primary",
 												              collapsible = TRUE,
-
-
-												              uiOutput("oplssampleList"),
-												              hr(),
-												              actionButton("oplsplotbutton", "Calculate and plot")
+												              radioButtons("oplsRadioGroups", label = h4("Choose between option 1 and 2"),
+												                           choices = list("1. Select two groups among available group IDs" = 1, "2. Make two groups from the list of samples" = 2), 
+												                           selected = 1),
+												              conditionalPanel("input.oplsRadioGroups == 1",
+												                  tags$b("Select two groups:"),
+												                  br(),br(),
+												                  uiOutput("oplsGroup1"),
+												                  uiOutput("oplsGroup2")             
+												              ),
+												              conditionalPanel("input.oplsRadioGroups == 2",
+	    											              tags$b("Make two groups from the list of samples (be careful not to include some samples in both groups):"),
+			    									              br(),br(),
+	    											              uiOutput("oplsGroupList1"),
+					    							              uiOutput("oplsGroupList2")
+												              ),
+												              
+												              #textOutput("selectedGroups"),
+												              actionButton("oplscalcbutton", "Calculate and plot")
 												          ),
 
 
 												          box(
+												            title = "Orthogonal Partial Least Square - Discriminant Analysis - Score plot",
+												            width = 9,
+												            status = "primary",
+												            jqui_resizable(withSpinner(plotlyOutput("oplsScorePlotly", height = "100%")))
+												          ),
+												          box(
 												            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
 												            width = 9,
 												            status = "primary",
-												            jqui_resizable(plotlyOutput("oplsPlotly", height = "100%"))
+												            jqui_resizable(withSpinner(plotlyOutput("oplsSPlotly", height = "100%")))
 												          )
 
-												        )
+												          ) # end FluidRow
 												        ) #end tabItem
 												) #end tabItems
                       ) #end dashboardBody
