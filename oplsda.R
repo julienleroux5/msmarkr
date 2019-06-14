@@ -77,7 +77,7 @@ return(res.opls)
     
     p <- plot_ly(splotdt, x = splotdt[,p1], y = splotdt[,pcorr1], 
                  text=splotdt$varnames,
-                 type= "scattergl", mode = "markers", marker = list(size = 3))
+                 type= "scattergl", mode = "markers", source = "oplsselect", marker = list(size = 3))
     return(p)
   }
   

@@ -246,7 +246,7 @@ output$rawPlotly3D <- renderPlotly({
     })
 
     output$pcaSelectedMarkerPlot <- renderPlotly({
-      event.data <- event_data("plotly_click", source = "select")
+      event.data <- event_data("plotly_click", source = "pcaselect")
       
       if(is.null(event.data) == T) return(NULL)
       
@@ -388,6 +388,27 @@ output$selectedSamples <- renderText({
     output$oplsSPlotly <- renderPlotly({
       req(input$oplscalcbutton)
       oplsSPlot(oplsSelectedSamples(), variableMetadata(), res.opls())
+    })
+    
+    output$oplsSelectedMarkerPlot <- renderPlotly({
+      event.data <- event_data("plotly_click", source = "oplsselect")
+      
+      if(is.null(event.data) == T) return(NULL)
+      
+      #print(event.data$pointNumber[1])
+      s <- as.numeric(event.data$pointNumber) + 1
+      
+      # à modifier pour n'avoir que la table des échantillons considérés pour le calcul (et donc affichés)
+      datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+      
+      pm <- melt(datamatrix, id = c("PrimaryId"))
+      
+      plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+        layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+               xaxis = list(title = ""),
+               yaxis = list(title = "Intensity"))
+      
+      
     })
     
 } #end of server function
