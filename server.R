@@ -73,7 +73,7 @@ server <- function(input, output, session) {
   options = list(scrollX = TRUE)
   )
   
-  output$x2 = renderPlotly({
+  output$selectedMarkerPlot = renderPlotly({
     req(input$datatable0_rows_selected)
     s = input$datatable0_rows_selected
     datamatrix <- cbind(dataTable0()[[1]][, 1], dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])])
@@ -95,6 +95,7 @@ server <- function(input, output, session) {
     }
   })
   
+  # needed to reset selection of rows
   proxy = dataTableProxy('datatable0')
   
   observeEvent(input$resetSelection, {
@@ -239,10 +240,24 @@ output$rawPlotly3D <- renderPlotly({
         screePlot(res.pca())
       })
     output$pcaVarPlotly <- renderPlotly({
-      pcaVarPlot(res.pca(), input$xdim, input$ydim)
+      pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim)
     })
 
+    output$pcaSelectedMarkerPlot <- renderPlotly({
+      event.data <- event_data("plotly_click", source = "select")
+      
+      if(is.null(event.data) == T) return(NULL)
+      
+      print(event.data$pointNumber[1])
+      s <- as.numeric(event.data$pointNumber) + 1
 
+      datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+      
+        pm <- melt(datamatrix, id = c("PrimaryId"))
+
+        pp <- plot_ly(data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
+          layout(barmode = 'group')
+    })
 
 output$selectedSamples <- renderText({
       input$Samples
