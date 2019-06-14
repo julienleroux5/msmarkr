@@ -103,7 +103,7 @@ ui <- dashboardPage(skin = "blue",
 																	box(title = "Selected marker",
 																	    width = 12,
 																	    p("Select rows in the table above"),
-																	    plotlyOutput("x2")
+																	    plotlyOutput("selectedMarkerPlot")
 																	      
 																	      )
                                 )
@@ -254,7 +254,7 @@ ui <- dashboardPage(skin = "blue",
                                                   choices = list("Yes" = TRUE, "No" = FALSE),
                                                   selected = "Yes"),
                                       uiOutput("pcasampleList"),
-												              hr(),
+												              
 												              actionButton("pcacalcbutton", "Calculate and plot")
 												          ),
 
@@ -276,6 +276,13 @@ ui <- dashboardPage(skin = "blue",
 												            width = 9,
 												            status = "primary",
 												            jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%"))
+												          ),
+												          box(
+												            title = "Selected marker summary plot",
+												            width = 9,
+												            status = "primary",
+												            jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot", height = "100%"))
+												            
 												          )
 
 												          )
