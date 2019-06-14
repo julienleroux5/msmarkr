@@ -263,25 +263,25 @@ ui <- dashboardPage(skin = "blue",
 												            title = "Principal Component Analysis - Samples plot",
 												            width = 9,
 												            status = "primary",
-												            jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%"))
+												            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%")))
                                   ),
                                   box(
                                     title = "Scree plot",
                                     width = 9,
                                     status = "primary",
-                                    jqui_resizable(plotlyOutput("screePlotly", height = "100%"))
+                                    withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
                                   ),
 												          box(
 												            title = "PCA - Markers plot",
 												            width = 9,
 												            status = "primary",
-												            jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%"))
+												            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
 												          ),
 												          box(
 												            title = "Selected marker summary plot",
 												            width = 9,
 												            status = "primary",
-												            jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot", height = "100%"))
+												            withSpinner(jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot", height = "100%")))
 												            
 												          )
 
