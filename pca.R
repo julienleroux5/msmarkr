@@ -44,15 +44,17 @@ screePlot <- function(res.pca){
 #              )
   return(p)
 }
-pcaVarPlot <- function(res.pca, xdim, ydim) {
+
+# variables plot (markers plot)
+pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim) {
   xdim <- as.numeric(xdim)
   ydim <- as.numeric(ydim)
   res.pca.var <- data.frame(res.pca$var)
-  
+  varnames = variablemetadata[,PrimaryId]
   xaxis <- paste("coord.Dim.",xdim,sep="")
   yaxis <- paste("coord.Dim.",ydim,sep="")
-  p <- plot_ly(res.pca.var, x = res.pca.var[[xaxis]], y = res.pca.var[[yaxis]], text=row.names(res.pca.var),
-               type= "scattergl", mode = "markers", marker = list(size = 3))
+  p <- plot_ly(res.pca.var, x = res.pca.var[[xaxis]], y = res.pca.var[[yaxis]], text=paste("Marker PrimaryID: ", varnames),
+               type= "scattergl", mode = "markers", source = "select", marker = list(size = 3))
 }
 #fviz_screeplot(res.pca, addlabels = TRUE, ylim = c(0, 50))
 #fviz_contrib(res.pca, choice = "var", axes = 1, top = 100)
