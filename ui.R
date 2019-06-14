@@ -329,6 +329,13 @@ ui <- dashboardPage(skin = "blue",
 												            width = 9,
 												            status = "primary",
 												            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
+												          ),
+												          box(
+												            title = "Selected marker summary plot",
+												            width = 12,
+												            status = "primary",
+												            plotlyOutput("oplsSelectedMarkerPlot")
+												            
 												          )
 
 												          ) # end FluidRow

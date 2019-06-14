@@ -54,7 +54,7 @@ pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim) {
   xaxis <- paste("coord.Dim.",xdim,sep="")
   yaxis <- paste("coord.Dim.",ydim,sep="")
   p <- plot_ly(res.pca.var, x = res.pca.var[[xaxis]], y = res.pca.var[[yaxis]], text=paste("Marker PrimaryID: ", varnames),
-               type= "scattergl", mode = "markers", source = "select", marker = list(size = 3))
+               type= "scattergl", mode = "markers", source = "pcaselect", marker = list(size = 3))
   }
 #fviz_screeplot(res.pca, addlabels = TRUE, ylim = c(0, 50))
 #fviz_contrib(res.pca, choice = "var", axes = 1, top = 100)
