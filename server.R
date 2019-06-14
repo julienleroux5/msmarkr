@@ -89,7 +89,9 @@ server <- function(input, output, session) {
           plot_ly()
         
         pp <- add_trace(pp, data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
-          layout(barmode = 'group')
+          layout(barmode = 'group', 
+                 xaxis = list(title = ""),
+                 yaxis = list(title = "Intensity"))
       #pp  
       #barplot(unlist(datamatrix[s, ]))
     }
@@ -248,16 +250,21 @@ output$rawPlotly3D <- renderPlotly({
       
       if(is.null(event.data) == T) return(NULL)
       
-      print(event.data$pointNumber[1])
+      #print(event.data$pointNumber[1])
       s <- as.numeric(event.data$pointNumber) + 1
 
       datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
       
         pm <- melt(datamatrix, id = c("PrimaryId"))
 
-        pp <- plot_ly(data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
-          layout(barmode = 'group')
-    })
+        plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+          layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+                 xaxis = list(title = ""),
+                 yaxis = list(title = "Intensity"))
+    
+
+      })
+
 
 output$selectedSamples <- renderText({
       input$Samples

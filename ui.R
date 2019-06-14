@@ -100,7 +100,7 @@ ui <- dashboardPage(skin = "blue",
                                     dataTableOutput("datatable0"),
                                     actionButton("resetSelection", "Reset selection")
                                   ),
-																	box(title = "Selected marker",
+																	box(title = "Selected marker(s)",
 																	    width = 12,
 																	    p("Select rows in the table above"),
 																	    plotlyOutput("selectedMarkerPlot")
@@ -279,9 +279,9 @@ ui <- dashboardPage(skin = "blue",
 												          ),
 												          box(
 												            title = "Selected marker summary plot",
-												            width = 9,
+												            width = 12,
 												            status = "primary",
-												            withSpinner(jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot", height = "100%")))
+												            plotlyOutput("pcaSelectedMarkerPlot")
 												            
 												          )
 
