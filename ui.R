@@ -33,6 +33,7 @@ source("oplsda.R")
 #source("pretraitement fonction.R")
 #source("sample comparison fonction.R")
 #source("basic stats fonction.R")
+source("summaryStats.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -51,7 +52,7 @@ ui <- dashboardPage(skin = "blue",
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart")),
 												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("bar-chart"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
-                        	menuSubItem("Basic stats", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
+                        	menuSubItem("Summary statistics", tabName = "summarystats", icon = icon("stats", lib = "glyphicon")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
   								        menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
                       )
@@ -204,7 +205,7 @@ ui <- dashboardPage(skin = "blue",
 												              selectInput("rawplottype", label = "Plot type",
 												                          choices = list("2D" = 1, "3D" = 2),
 												                          selected = 1),
-												              sliderInput("intensitythreshold", "Marker area threshold", min = 0, max = 10000,
+												              sliderInput("intensitythreshold", "Marker intensity threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
                                       sliderInput("bubblesize", "Sizes of markers", min = 0, max = 100,
             												                          value = c(1,50), step = 1, round = 0),
@@ -379,7 +380,7 @@ ui <- dashboardPage(skin = "blue",
 												          
 												        ),
 
-                        #Fifth tab-content: PCA
+                        #Sifth tab-content: PCA
 
 												tabItem(tabName = "pca",
 												        fluidRow(
@@ -431,7 +432,7 @@ ui <- dashboardPage(skin = "blue",
 												          )
 												        ),
 
-												#Sixth tab-content : OPLS
+												#7th tab-content : OPLS
 
 												tabItem(tabName = "opls",
 												        fluidRow(

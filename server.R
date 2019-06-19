@@ -35,7 +35,6 @@ server <- function(input, output, session) {
       return(dt)
     }
   )
-
   samplemetadata <- reactive(
     {
       if (!is.null(dataTable0())) return(dataTable0()[[2]])
@@ -329,7 +328,6 @@ output$rawPlotly3D <- renderPlotly({
   })
 
   #Choose sample
-
   selectedSample <- eventReactive(input$calculbutton, {
     df <- kendrickResults()[which(kendrickResults()$sample==input$Samples) & kendrickResults()$value != 0,]
     return(df)
@@ -552,7 +550,6 @@ output$selectedSamples <- renderText({
         layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
                xaxis = list(title = ""),
                yaxis = list(title = "Intensity"))
-
 
     })
 
