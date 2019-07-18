@@ -211,3 +211,98 @@ system.time(mapply(tdfsubsample1, f))
 plot3d(tdfsubsamplecut1, type="s", radius = ss(tdfsubsamplecut1[,4])*50)
 plot3d(tdfsubsamplecut2, type="s", radius = ss(tdfsubsamplecut2[,4])*50, col="red",add=T)
 
+# travail sur échantillons PFA SIAAP
+
+tdtlab <- tdt
+tdtlab[,`V3-S_replicate_1`:=NULL]
+tdtlabmatrix <- tdtlab[,7:12]
+samplemetadatalab <- samplemetadatalab[(2:7),]
+
+tdtindus <- tdt
+tdtindus[, `pool_replicate_1`:=NULL]
+
+library(data.table)  
+fGroups3 <- readRDS("fGroups3.rds")
+tdtmatrix <- tdt[,-(1:5)]
+fGroups3PFAneg@groups <- transpose(dtstackfiltereddcast)
+samplemetadatalab$path <- rep("path")
+fGroups3PFAneg@analysisInfo$group <- c(rep("blanc", 3), rep("V0.3",3), rep("V0.2-d", 3), 
+                                       rep("V3", 3), rep("V0.1", 3), rep("V0.4-d2", 3), 
+                                       rep("V2", 3), rep("Sc1", 3), rep("V3-d", 3), 
+                                       rep("V0.2", 3), "blanc", rep("V0.4-d1", 3), rep("Sc2", 3),
+                                       rep("V2-d", 3), rep("Sc2-d", 3), rep("V0.3-d", 3), 
+                                       rep("V4-d1", 3), rep("Sc1-d", 3), rep("V4-d2", 3), 
+                                       rep("V1", 3), rep("V0.1-d", 3), rep("V1-d", 3), 
+                                       rep("blanc",4), rep("pool", 3), "blanc", rep("EI", 6))
+test <- tdtlabmatrix
+test[] <- replace(row.names(test)[row(test)], !test, 0)
+View(test)
+
+fGroups3@ftindex <- transpose(test)
+
+fGroups3PFApos <- fGroups3PFAneg
+fGroups3PFApos@groups <- transpose(dtstackfiltereddcast)
+
+fGroups3PFApos@analysisInfo$analysis <- NULL 
+fGroups3PFApos@analysisInfo$group <- NULL
+fGroups3PFApos@analysisInfo$ref <- NULL
+fGroups3PFApos@analysisInfo$path <- NULL
+fGroups3PFApos@analysisInfo <- data.frame(path=rep("path", 67),
+                                    analysis=samplemetadata$SampleName,
+                                    group=samplemetadata$GroupID, 
+                                    ref=rep("blanc", 67), 
+                                    stringsAsFactors=FALSE) 
+
+fGroups3PFApos@analysisInfo$group <- c("blanc", rep("V0.3", 3), rep("V0.3-d",3), rep("V0.1", 3), 
+                                       rep("V0.1-d", 3), rep("Sc1", 3), rep("Sc1-d", 3), 
+                                       rep("V0.2", 3), rep("V0.2-d", 3), "blanc", rep("V2", 3), 
+                                       rep("V2-d", 2), rep("Sc2", 3), rep("Sc2-d", 3),
+                                       rep("V3", 3), rep("V3-d", 3), rep("V0.4-d1", 3), 
+                                       rep("V0.4-d2", 3), rep("V4-d1", 3), rep("V4-d2", 3), 
+                                       rep("V1", 3), rep("V1-d", 3), 
+                                       rep("blanc",3), rep("pool", 3))
+library(data.table)
+test <- as.data.frame(dtstackfiltereddcast)
+test[] <- replace(row.names(test)[row(test)], !test, 0)
+View(test)
+test <- as.data.table(test)
+
+fGroups3PFApos@ftindex <- transpose(test)
+saveRDS(fGroups3, "fGroups3PFAneg.rds")
+
+
+plotVenn(fGroups3PFAneg, which = c("V0.3","V0.3-d"))
+plotVenn(fGroups3PFApos, which = c("V0.3","V0.3-d"))
+# avec cette méthode par patroon qui prend en compte les triplicats, on obtient : 
+# ech V0.1 mode neg 207/443/50
+# ech V0.1 mode pos 8051/4575/733
+# ech V0.3 mode neg 418/460/48
+# ech V0.3 mode pos 7804/4136/833
+
+V01 <- cbind(tdtlab[,13],tdtlab[,16])
+
+
+
+# number of peaks with intensity > threshold
+dtstackfiltereddcast <- dcast(dtstackfiltered, PrimaryId ~ variable, fill=0)
+dtstackfiltereddcast <- dtstackfiltereddcast[,-1]
+
+
+# utilisé pour le rapport SIAAP et l'ouvrage IWA (pas de prise en compte des triplicats)
+library(limma)
+
+venncount <- vennCounts(dtstackfiltereddcast[,c(4,44)])
+venncount
+
+# ech V0.1 rep1 pos 5887/3798/640
+# ech V0.3 rep1 pos 6618/3350/719
+# ech V0.1 rep1 neg 175/418/50
+# ech V0.3 rep2 neg 357/385/35
+# ech V0.3 rep1 neg 366/392/45
+
+vennDiagram(venncount)
+
+#diagramme d'Euler (sans les nombres de valeurs)
+library(venneuler)
+ve <- venneuler(venncount)
+plot(ve)
