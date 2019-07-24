@@ -1,6 +1,6 @@
 # Define server logic
 server <- function(input, output, session) {
-  options(shiny.maxRequestSize=100*1024^2)
+  options(shiny.maxRequestSize=200*1024^2)
 
 # First panel content : file selection. Calling markertablePrep function from load-data.R
 # =======================
