@@ -24,13 +24,13 @@ tdtclichystack <- melt(tdtclichy)
 threshold <- 10
 dtstackfiltered <- tdtclichystack
 # number of peaks with intensity > threshold
-dtstackfiltered <- tdtclichystack[value>threshold,]
+dtstackfiltered <- tdtclichystack[value>threshold]
 
 
 plot_ly(data = dtstackfiltered, x= ~variable, y = ~value, type = "box", boxpoints="all", jitter = 0.3)
 
-tdtclichysum <- dtstackfiltered[, lapply(.SD, sum), by = variable]
-tdtclichymean <- dtstackfiltered[, lapply(.SD, mean), by = variable]
+tdtclichysum <- dtstackfiltered[, lapply(.SD, sum), by = variable, .SDcols = "value"]
+tdtclichymean <- dtstackfiltered[, lapply(.SD, mean), by = variable, .SDcols = "value"]
 
 tdtclichymedian <- dtstackfiltered[, lapply(.SD, median), by = variable]
 

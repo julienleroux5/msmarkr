@@ -348,6 +348,31 @@ output$rawPlotly3D <- renderPlotly({
 # Stats panel
 # ===========
 
+# Summary statistics
+# ---    
+    
+    filteredData <- reactive({
+      datamatrix <- dataTable0()[[1]]
+      dtfiltered <- dtfilter(datamatrix, input$threshold)
+      return(dtfiltered)
+    })
+    
+    # Render the filtered data table to display it on the first panel
+    output$filtereddata <- renderDT(
+      filteredData(),
+      style = "bootstrap",
+      filter = "top",
+      options = list(scrollX = TRUE)
+    )
+    
+    # Summary boxplots
+    output$summaryBoxplots <- renderPlotly({
+      if (!is.null(filteredData()))
+      summaryBoxplots(filteredData(), session)
+    })
+    
+    
+    
 # PCA
 # ---
 
