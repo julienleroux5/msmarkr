@@ -12,6 +12,7 @@ server <- function(input, output, session) {
 #    return(datatype)
 #  })
   
+
    dataTable0 <- reactive(
     {
       if (input$dataType == 1) {
@@ -39,6 +40,18 @@ server <- function(input, output, session) {
     }
   )
 
+
+   # intiialize the reactiveValue
+   dataTable1 <- reactiveValues(df = NULL)
+   observeEvent(input$file1, {
+     dataTable1$df <- dataTable0()
+   })
+   observeEvent(input$file0, {
+     dataTable1$df <- dataTable0()
+   })
+
+   
+   
   samplemetadata <- reactive(
     {
       if (!is.null(dataTable0())) return(dataTable0()[[2]])
@@ -70,8 +83,8 @@ server <- function(input, output, session) {
   )
 
   # Render the raw data table to display it on the first panel
-  output$datatable0 <- renderDT(
-        dataTable0()[[1]],
+  output$datatable1 <- renderDT(
+        dataTable1$df[[1]],
   style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
@@ -133,6 +146,53 @@ server <- function(input, output, session) {
 
 # Preprocess panel
 # ================
+  
+
+  
+  observeEvent(input$missingvaluesbutton,
+                           {
+
+                             datamatrix <- dataTable1$df[[1]]
+                             variablemetadata <- datamatrix[,1:5]
+                             datamatrix <- datamatrix[,-(1:5)]
+                             # define GroupIDs as factors
+                             group <- as.factor(samplemetadata()$GroupID)
+
+                             # goal: from replicates, if zero values present in at least one replicate, make all values = 0
+                             # for loop: for each group of samples (grouped by GroupID), 
+                             # get names of samples to define a subset, 
+                             # check (rowSums) the number of non-zero values (stored in test vector),
+                             # replace non-zero values when at least one is zero, at each line
+                             # group all subsets in result dataframe
+                             # other potential approach: if zero values in at least 50% of replicates, make all zero, else take average of non-zero values 
+                             tdt0 <- data.table(NULL)
+                             for(i in 1:nlevels(group)) {
+                               samplenames <- samplemetadata()[samplemetadata()[,GroupID %in% levels(group)[i]], SampleName]
+                               tdti <- datamatrix[, names(datamatrix)[names(datamatrix) %in% samplenames], with=F]
+                               test <- rowSums(tdti>0)
+                               tdti[test<ncol(tdti)] <- 0
+                               colSums(tdti > 0)
+                               tdt0 <- cbind(tdt0, tdti)
+                             }
+                             
+                             # add variablemetadata columns back
+                             tdt0 <- cbind(variablemetadata, tdt0)
+                            
+                             # goal: replace all zero values by min value (~ LD of a marker)
+                             # delete lines with only 0 values
+                             tdt0<-tdt0[,-(2:5)]%>%filter_if(is.numeric, any_vars(.>0))
+                             # get min value of each line (but > 0)
+                             min<-apply(tdt0[,2:length(tdt0)], 1, FUN = function(x) {min(x[x > 0])/2})
+                             
+                             # for each column, replace 0 values by min value of the line
+                             for(j in 2:length(tdt0)) {
+                               i1 <- tdt0[[j]]==0
+                               set(tdt0, i=which(i1), j=j, value = min[i1])
+                             }
+                             
+                             dataTable1$df[[1]] <- merge(variablemetadata, tdt0, by="PrimaryId")
+                           }
+  )
 
 # Plots panel
 # ===========
@@ -226,7 +286,7 @@ output$rawPlotly3D <- renderPlotly({
   })
   #return data table with intensities for samples selected by user in statSamples input
   pcaSelectedSamples <- eventReactive(input$pcaSamples, {
-    statdt <- dataTable0()[[1]][,input$pcaSamples, with=F]
+    statdt <- dataTable1$df[[1]][,input$pcaSamples, with=F]
     return(statdt)
   })
 

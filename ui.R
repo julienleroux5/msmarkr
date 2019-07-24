@@ -33,7 +33,9 @@ ui <- dashboardPage(skin = "blue",
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs"),
+												  menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
+												         ),
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
 												  menuSubItem("Marker Summary Plot", tabName = "summaryplot", icon = icon("bar-chart")),
@@ -97,7 +99,7 @@ ui <- dashboardPage(skin = "blue",
                                   box(
                                     title = "Imported table",
                                     width = 12,
-                                    dataTableOutput("datatable0"),
+                                    dataTableOutput("datatable1"),
                                     actionButton("resetSelection", "Reset selection")
                                   ),
 																	box(title = "Selected marker(s)",
@@ -124,7 +126,7 @@ ui <- dashboardPage(skin = "blue",
 															)
 														)
 												),
-
+												#Third tab-content: preprocess
 												tabItem(tabName = "preprocess",
 												        fluidRow(
 												          box(width = 12,
@@ -134,8 +136,18 @@ ui <- dashboardPage(skin = "blue",
 												          )
 												        )
 												),
-												#Third tab-content:
-
+												tabItem(tabName = "missingvalues",
+												        fluidRow(
+												          box(width = 12,
+												              title = "Fill missing values",
+												              status = "primary",
+												              p("Make triplicates to zero when at least one zero among triplicates"),
+												              p("For each marker, fill all zero values with the minimum value of the marker"),
+												              actionButton("missingvaluesbutton", "Process")
+												          )
+												        )
+												),
+												
 												tabItem(tabName = "rawplot",
 												        fluidRow(
 												          box(width = 3,

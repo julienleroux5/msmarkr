@@ -29,7 +29,7 @@ markertablePrep <- function(dt){
 #library(data.table)
 
 markertablePrepRds <- function(rdsfile){
-  #rdsfile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
+  #rdsfile <- readRDS("/media/data/julien/marker-table/fGroupsTestCaroopenms.rds")
   dtrows <- names(rdsfile@groups)
   dt <- rdsfile@groups
   tdt <- transpose(dt)
