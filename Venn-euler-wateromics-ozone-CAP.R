@@ -283,7 +283,7 @@ V01 <- cbind(tdtlab[,13],tdtlab[,16])
 
 
 
-# number of peaks with intensity > threshold
+# number of peaks with intensity > threshold in at least one sample
 dtstackfiltereddcast <- dcast(dtstackfiltered, PrimaryId ~ variable, fill=0)
 dtstackfiltereddcast <- dtstackfiltereddcast[,-1]
 
@@ -301,8 +301,20 @@ venncount
 # ech V0.3 rep1 neg 366/392/45
 
 vennDiagram(venncount)
-
 #diagramme d'Euler (sans les nombres de valeurs)
 library(venneuler)
 ve <- venneuler(venncount)
 plot(ve)
+
+V03 <- dtstackfiltereddcast[,c("PrimaryId",'V0.3-S_replicate_1', 'V0.3-d-S_replicate_1','V0.3-S_replicate_2', 'V0.3-d-S_replicate_2','V0.3-S_replicate_3', 'V0.3-d-S_replicate_3'), with=F]
+
+V03dunique <- V03[`V0.3-d-S_replicate_3` != 0 & `V0.3-d-S_replicate_2` != 0 & `V0.3-d-S_replicate_1` != 0 & `V0.3-S_replicate_3` == 0 & `V0.3-S_replicate_2` == 0 & `V0.3-S_replicate_1` == 0]
+V03unique <- V03[`V0.3-S_replicate_3` != 0 & `V0.3-S_replicate_2` != 0 & `V0.3-S_replicate_1` != 0 & `V0.3-d-S_replicate_3` == 0 & `V0.3-d-S_replicate_2` == 0 & `V0.3-d-S_replicate_1` == 0]
+
+plot(V03unique[,1]~tdfsubsample1[,2],pch=20)
+points(tdfsubsample2[,1]~tdfsubsample2[,2],col='red', pch=20)
+#or :
+symbols(x=tdfsubsample1[,1], y=tdfsubsample1[,2], circles=tdfsubsample1[,4], inches=1/5, bg="steelblue2", fg=NULL)
+symbols(x=tdfsubsample2[,1], y=tdfsubsample2[,2], circles=tdfsubsample2[,4], inches=1/5, bg="tomato", fg=NULL, add=T)
+
+
