@@ -33,7 +33,7 @@ plotly2Dscattergl <- function(sample, selectedsample, selectedxaxis, selectedyax
                               
               )
         )
-  p <- layout(p, xaxis=list(title=xaxistitle), yaxis = list(title=yaxistitle), legend = list(x=0, y=-0.3))
+  p <- layout(p, xaxis=list(title=xaxistitle), yaxis = list(title=yaxistitle), legend = list(x=0, y=-0.3, orientation = 'h'))
 
   return(p)
 }
