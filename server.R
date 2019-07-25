@@ -379,6 +379,12 @@ output$selectedSamples <- renderText({
                                 return(res.opls)
                               }
     )
+    splotdt <- reactive(
+      {
+        splotdt <- oplsSPlotCalc(oplsSelectedSamples(), variableMetadata(), res.opls())
+        return(splotdt)
+      }
+    )
     
     # OPLS plots
     output$oplsScorePlotly <- renderPlotly({
@@ -387,7 +393,7 @@ output$selectedSamples <- renderText({
     })
     output$oplsSPlotly <- renderPlotly({
       req(input$oplscalcbutton)
-      oplsSPlot(oplsSelectedSamples(), variableMetadata(), res.opls())
+      oplsSPlot(splotdt())
     })
     
     output$oplsSelectedMarkerPlot <- renderPlotly({
@@ -397,9 +403,10 @@ output$selectedSamples <- renderText({
       
       #print(event.data$pointNumber[1])
       s <- as.numeric(event.data$pointNumber) + 1
-      
+      #print(s)
       # à modifier pour n'avoir que la table des échantillons considérés pour le calcul (et donc affichés)
-      datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+      #datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+      datamatrix <- merge(splotdt()[s, 1], dataTable0()[[1]][, -(2:5)], by = "PrimaryId")
       
       pm <- melt(datamatrix, id = c("PrimaryId"))
       
