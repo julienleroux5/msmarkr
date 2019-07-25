@@ -51,7 +51,7 @@ return(res.opls)
   }
   
   # S-plot
-  oplsSPlot <- function(dt, variablemetadata, res.opls) {
+  oplsSPlotCalc <- function(dt, variablemetadata, res.opls) {
     
     s <- transpose(dt)
     T <- res.opls@scoreMN
@@ -70,13 +70,17 @@ return(res.opls)
     
     splotdt <- data.table(
       #varnames = names(covresult),
-      varnames = variablemetadata[,PrimaryId],
+      PrimaryId = variablemetadata[,PrimaryId],
       p1 = covresult,
       "pcorr1" = pcorr1 
     )
-    
+    # manage NA values to get same row number than pointNumber selected from plot
+    splotdt[is.na(splotdt)] <- 0
+    return(splotdt)
+  }
+  oplsSPlot <- function(splotdt) {
     p <- plot_ly(splotdt, x = splotdt[,p1], y = splotdt[,pcorr1], 
-                 text=splotdt$varnames,
+                 text=splotdt$PrimaryId,
                  type= "scattergl", mode = "markers", source = "oplsselect", marker = list(size = 3))
     return(p)
   }
