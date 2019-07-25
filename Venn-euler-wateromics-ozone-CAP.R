@@ -11,14 +11,14 @@
 
 
 #plot marker if intensity higher than defined threshold in any sample
-threshold <- 30000
+threshold <- 100000
 sel_markers <- tdt[apply(tdt[, 6:ncol(tdt)], MARGIN = 1, function(x) any(x > threshold)), ]
 sel_markers[,.(plot(RetentionTime,`m/z`))]
-
-
+typeof(tdt$`Blanc EUP 2 POS_replicate_1`)
+str(tdt)
 #Select one sample
 sample1 <- "SIAAP 0gO3 POS_replicate_1"
-dtsample1 <- sel_markers[,.(RetentionTime,`m/z`, intensity=get(sample1))]
+dtsample1 <- sel_markers[,.(RetentionTime,`m/z`, intensity=as.numeric(get(sample1)))]
 #Create a function to generate a continuous color palette
 rbPal <- colorRampPalette(c('red','blue'))
 typeof(dtsample1[,.(intensity)])
@@ -94,7 +94,7 @@ tdfsample1 <- as.data.frame(tdfsubsample1)
 tdfsample2 <- as.data.frame(tdfsubsample2)
 
 plotly3Dscatter(tdfsample1, tdfsample2)
-plotly2Dscattergl(tdfsample1)
+plotly2Dscattergl(dtsample1)
 
 #répartition des masses
 hist(tdfsubsample1[,1],breaks=20, col=rgb(0, 0, 1, 1), xlim=c(0,1000))

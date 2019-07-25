@@ -1,27 +1,49 @@
+# Define server logic
+server <- function(input, output, session) {
+  options(shiny.maxRequestSize=200*1024^2)
 
-# Define server logic required to draw a histogram
-server <- function(input, output) {
-  # First tab content : file selection. Calling markertableImport function from load-data.R
-  dataTable0 <- reactive(
+# First panel content : file selection. Calling markertablePrep function from load-data.R
+# =======================
+ 
+  # dropdown menu for plot type
+#  dataType <- reactive({
+#    if(input$datatype == 1) {datatype <- "csv"}
+#    else {datatype <- "rds"}
+#    return(datatype)
+#  })
+  
+   dataTable0 <- reactive(
     {
-      #inFile <- input$file0
-      #if (is.null(inFile)) return(NULL)
-      #df <- compoundChoice(inFile$datapath)
+      if (input$dataType == 1) {
+        inFile <- input$file0
+        if (is.null(inFile)) return(NULL)
+        datafile <- fread(inFile$datapath)
+        #datafile <- fread("MarkerTable-ozone-pos.csv")
+        dt <- markertablePrep(datafile)
+      }
+      else {
+        inFile <- input$file1
+        if (is.null(inFile)) return(NULL)
+        datafile <- readRDS(inFile$datapath)
+        #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
+        dt <- markertablePrepRds(datafile)
+      }
+      
 
-      datafile <- fread("MarkerTable-ozone-pos.csv")
-      dt <- markertablePrep(datafile)
+      
       return(dt)
     }
   )
+
   samplemetadata <- reactive(
     {
-      return(dataTable0()[[2]])
+      if (!is.null(dataTable0())) return(dataTable0()[[2]])
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )
   # render number of markers
   output$markernumber <- renderText({
-    nrow(dataTable0()[[1]])
+    dataTable0()[[1]][,.N]
   })
   # render number of samples
   output$samplenumber <- renderText({
@@ -31,86 +53,112 @@ server <- function(input, output) {
  # output$samplelist <- renderText({
 #    paste(samplelist(),"; ")
  # })
-  # Render the raw data table to display it on the first panel
-  output$samplemetadata <- renderTable({
+  # Render the sample metadata table to display it on the first panel
+  output$samplemetadata <- renderTable(
     samplemetadata()
-  },
-  style = "bootstrap",
-  filter = "top",
-  options = list(scrollX = TRUE)
   )
-# render select dropdown input with detected samples from the raw dataframe
-output$sampleList <- renderUI({
-#selectInput("Samples", "Select sample:", samplelist())
-checkboxGroupInput("Samples", "Select sample:", samplelist()
-                   #,selected=samplelist()[1]
-                   )
 
-})
+  samplelist <- reactive(
+    {
+      return(dataTable0()[[2]][[1]])
+      #colnames(dataTable0())[6:ncol(dataTable0())]
+    }
+  )
 
   # Render the raw data table to display it on the first panel
-  output$datatable0 <- renderDataTable({
-    dataTable0()[[1]]
-  },
+  output$datatable0 <- renderDT(
+        dataTable0()[[1]],
   style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
   )
-
-
-    #stat sample choice
-  output$statsampleList <- renderUI({
-    #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("statSamples", "Select sample:", samplemetadata()[,1])
+  
+  output$selectedMarkerPlot = renderPlotly({
+    req(input$datatable0_rows_selected)
+    s = input$datatable0_rows_selected
+    datamatrix <- cbind(dataTable0()[[1]][, 1], dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])])
+    #datamatrix <- dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])]
+    
+    if(length(s)) {
+      
+      #s <- c(1,2,3)
+        p <- datamatrix[s, , drop = F]
+        #p$id = row.names(p)
+        pm <- melt(p, id = c("PrimaryId"))
+        pp <- pm %>%
+          plot_ly()
+        
+        pp <- add_trace(pp, data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
+          layout(barmode = 'group', 
+                 xaxis = list(title = ""),
+                 yaxis = list(title = "Intensity"))
+      #pp  
+      #barplot(unlist(datamatrix[s, ]))
+    }
   })
-  statselectedSample <- eventReactive(input$statSamples, {
-    statdf <- dataTable0()[which(dataTable0()$sample==input$statSamples) & dataTable0()$value != 0,]
-    return(statdf)
+  
+  # needed to reset selection of rows
+  proxy = dataTableProxy('datatable0')
+  
+  observeEvent(input$resetSelection, {
+    proxy %>% selectRows("")
   })
 
-  #stat plot
+# 2nd panel - W4M files download
+# ==============================
+  # export files ready for Workflow4metabolomics: 3 files datamatrix.tsv, variablemetadata.tsv, samplemetadata.tsv
+  # The 3 tsv files are zipped into one archive using zip package
+  # function to download data matrix as a tsv file when clicking the button:
+  output$downloadW4MDatamatrix <- downloadHandler(
 
-  output$statplot <- renderPlot({
-    StatPlot(statselectedSample(), type=statplotType())
-  })
-  output$rawPlotly <- renderPlotly({
-    StatPlot(statselectedSample(), type=statplotType())
-  })
+    filename = "W4Mfiles.zip",
+    content = function(file) {
+      library(zip)
+      datamatrix <- dataTable0()[[1]]
+      variablemetadata <- datamatrix[,1:5]
+      datamatrix <- datamatrix[,-(2:5)]
 
-  #raw plot
+      fwrite(datamatrix, "datamatrix.tsv", sep="\t")
+      fwrite(dataTable0()[[2]], "samplemetadata.tsv", sep="\t")
+      fwrite(variablemetadata, "variablemetadata.tsv", sep="\t")
+
+      Zip_Files <- list.files(path = getwd(), pattern = ".tsv$")
+      zip::zip(zipfile = file, files = Zip_Files)
+    }
+  )
+
+# Preprocess panel
+# ================
+
+# Plots panel
+# ===========
+
+# raw plot
+# --------
 
   output$rawsampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("rawSamples", "Select sample:", samplelist())
-
+    checkboxGroupInput("Samples", "Select sample(s)", (samplelist())
+                       ,selected=samplelist()[1]
+    )
   })
 
-  rawselectedSample <- eventReactive(input$rawSamples, {
-    rawdf <- dataTable0()[which(dataTable0()$sample==input$rawSamples) & dataTable0()$value != 0,]
-    return(rawdf)
+  rawselectedSample <- eventReactive(input$rawsampleList, {
+    intens <- dataTable0()[,.input$Samples]
+    return(intens)
+  })
+  selecteddata <- reactive({
+    datamatrix <- dataTable0()[[1]]
+    datamatrix[,input$Samples, with=F]
   })
 
-  rawplotType <- reactive({
-    if(input$rawplottype == 1) {pt <- "classic"}
-    else {pt <- "plotly"}
-    return(pt)
-  })
-
-  selectedxaxis <- reactive({
-    xaxis <- input$xaxis
-    return(xaxis)
-  })
-  selectedyaxis <- reactive({
-    yaxis <- input$yaxis
-    return(yaxis)
-  })
-
-
-  output$rawplot <- renderPlot({
-    RawPlot(rawselectedSample(), selectedxaxis, selectedyaxis, type=rawplotType())
+output$rawPlotly3D <- renderPlotly({
+    req(input$Samples)
+    plotly3Dscatter(dataTable0()[[1]], input$Samples, input$intensitythreshold, input$bubblesize, session)
   })
   output$rawPlotly <- renderPlotly({
-    RawPlot(rawselectedSample(), selectedxaxis, selectedyaxis, type=rawplotType())
+    req(input$Samples)
+    plotly2Dscattergl(dataTable0()[[1]], input$Samples, input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
   })
 
 
@@ -129,6 +177,13 @@ checkboxGroupInput("Samples", "Select sample:", samplelist()
     })
 
 
+    # render select checkbox input with detected samples from the raw dataframe
+    output$kendricksampleList <- renderUI({
+    #selectInput("Samples", "Select sample:", samplelist())
+    checkboxGroupInput("Samples", "Select sample:", (samplelist())
+                       ,selected=samplelist()[1]
+                       )
+    })
 
 
   #Choose sample
@@ -146,11 +201,224 @@ checkboxGroupInput("Samples", "Select sample:", samplelist()
 
     # render classic Kendrick plot
     output$kendrickPlot <- renderPlot({
-      RawKendrickPlot(selectedSample(), type=plotType())
+      RawKendrickPlot(selectedSample(), "RetentionTime", "m/z", type=plotType())
   })
     # render plotly Kendrick plot
     output$kendrickPlotly <- renderPlotly({
       RawKendrickPlot(selectedSample(), type=plotType())
     })
 
-}
+
+# Stats panel
+# ===========
+
+# PCA
+# ---
+
+    #PCA sample choice
+  output$pcasampleList <- renderUI({
+    #selectInput("Samples", "Select sample:", samplelist())
+    checkboxGroupInput("pcaSamples", "Select sample(s):", samplelist(), selected=samplelist())
+  })
+  #return data table with intensities for samples selected by user in statSamples input
+  pcaSelectedSamples <- eventReactive(input$pcaSamples, {
+    statdt <- dataTable0()[[1]][,input$pcaSamples, with=F]
+    return(statdt)
+  })
+
+  res.pca <- eventReactive(input$pcacalcbutton,
+    {
+      req(input$pcaSamples)
+      res.pca <- pcaCalc(pcaSelectedSamples(), input$scale)
+      return(res.pca)
+    }
+  )
+
+    #PCA plot
+  output$pcaIndPlotly <- renderPlotly({
+      pcaIndPlot(res.pca(), input$xdim, input$ydim, samplemetadata())
+    })
+    output$screePlotly <- renderPlotly({
+        screePlot(res.pca())
+      })
+    output$pcaVarPlotly <- renderPlotly({
+      pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim)
+    })
+
+    output$pcaSelectedMarkerPlot <- renderPlotly({
+      event.data <- event_data("plotly_click", source = "pcaselect")
+      
+      if(is.null(event.data) == T) return(NULL)
+      
+      #print(event.data$pointNumber[1])
+      s <- as.numeric(event.data$pointNumber) + 1
+
+      datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+      
+        pm <- melt(datamatrix, id = c("PrimaryId"))
+
+        plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+          layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+                 xaxis = list(title = ""),
+                 yaxis = list(title = "Intensity"))
+    
+
+      })
+
+
+output$selectedSamples <- renderText({
+      input$Samples
+    })
+    output$markerSummaryPlotly <- renderPlotly({
+      markerSummaryPlot(dataTable0()[[1]], input$selectedmarker)
+    })
+    output$selectedmarker <- renderUI({
+      #datatable <- dataTable0()[[1]]
+      textInput("selectedmarker", "Enter a marker ID")
+    }) 
+    
+    
+    # OPLS-DA
+    # -------
+    
+    # get list of all factors available in GroupID column of samplemetadata
+    
+    # OPLS-DA choose group 1 among list of GroupID
+    output$oplsGroup1 <- renderUI({
+      selectizeInput("oplsgroup1", "Select group 1:", 
+                     choices = unique(samplemetadata()[,GroupID]), 
+                     options = list(
+                       placeholder = 'Please select an option below',
+                       onInitialize = I('function() { this.setValue(""); }')
+                       )
+      )
+    })
+    # OPLS-DA choose group 2 among list of GroupID
+    output$oplsGroup2 <- renderUI({
+      selectizeInput("oplsgroup2", "Select group 2:", 
+                     choices = unique(samplemetadata()[,GroupID]), 
+                     options = list(
+                       placeholder = 'Please select an option below',
+                       onInitialize = I('function() { this.setValue(""); }')
+                     )
+      )
+    })
+    
+    #OPLS-DA sample choice
+    output$oplsGroupList1 <- renderUI({
+      #checkboxGroupInput("oplsSamples", "Select sample(s):", samplelist(), selected=samplelist())
+      selectizeInput(
+        'oplsgrouplist1', 'Select samples in group 1', choices = samplelist(), multiple = TRUE
+      )
+      })
+    output$oplsGroupList2 <- renderUI({
+      selectizeInput(
+        'oplsgrouplist2', 'Select samples in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    # todo: grouplist2 = samplelist() - selected samples in grouplist1
+    
+    #return data table with intensities for samples from the two selected groups
+   oplsSelectedSamples <- reactive({
+     if(input$oplsRadioGroups == 1) {
+       req(input$oplsgroup1)
+       req(input$oplsgroup2)
+       selectedgroups <- c(input$oplsgroup1, input$oplsgroup2)
+        samplenames <- samplemetadata()[samplemetadata()[,GroupID] %in% selectedgroups, SampleName]
+        oplsdt <- dataTable0()[[1]][, samplenames, with=F]
+        return(oplsdt)
+     }
+     if(input$oplsRadioGroups == 2) {
+       req(input$oplsgrouplist1)
+       req(input$oplsgrouplist2)
+       oplsdt <- dataTable0()[[1]][,c(input$oplsgrouplist1, input$oplsgrouplist2), with=F]
+       return(oplsdt)
+     }
+      
+    })
+    
+    selectedSampleNames <- reactive({
+      names(oplsSelectedSamples())
+    })
+    
+    variableMetadata <- reactive({
+      dataTable0()[[1]][,1:5]
+    }) 
+      
+    
+   
+    # observe changes in samples selection to update groups available in select input menus
+    groupIDs <- reactive({
+      if(input$oplsRadioGroups == 1) {
+        # get factor column from selected samples
+        groupIDs <- samplemetadata()[samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
+        groupIDs <- as.factor(groupIDs)
+        return(groupIDs)
+      }
+      if(input$oplsRadioGroups == 2) {
+        # create factor list from number of selected samples assigned to the two groups
+        groupIDs <- c(rep("Group1", length(input$oplsgrouplist1)), rep("Group2", length(input$oplsgrouplist2)))
+        groupIDs <- as.factor(groupIDs)
+        return(groupIDs)
+      }
+    })
+    output$selectedGroups <- renderText({
+      #names(oplsSelectedSamples())
+      groupIDs()
+    })
+
+    # pass data table with intensities for samples selected by user in statSamples input to opls function
+     
+    # try other opls package for faster calculation (based on data.table and not matrix?)
+    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Iris%20O-PLS-DA/O-PLS%20modeling%20of%20Iris%20data.md#prep
+    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Single%20and%20multiple%20Y%20O-PLS%20modeling/OPLS%20example.md
+    
+    res.opls <- eventReactive(input$oplscalcbutton,
+                              {
+                                res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs())
+                                return(res.opls)
+                              }
+    )
+    splotdt <- reactive(
+      {
+        splotdt <- oplsSPlotCalc(oplsSelectedSamples(), variableMetadata(), res.opls())
+        return(splotdt)
+      }
+    )
+    
+    # OPLS plots
+    output$oplsScorePlotly <- renderPlotly({
+      req(input$oplscalcbutton)
+      oplsScorePlot(res.opls(), selectedSampleNames(), groupIDs())
+    })
+    output$oplsSPlotly <- renderPlotly({
+      req(input$oplscalcbutton)
+      oplsSPlot(splotdt())
+    })
+    
+    output$oplsSelectedMarkerPlot <- renderPlotly({
+      event.data <- event_data("plotly_click", source = "oplsselect")
+      
+      if(is.null(event.data) == T) return(NULL)
+      
+      #print(event.data$pointNumber[1])
+      s <- as.numeric(event.data$pointNumber) + 1
+      #print(s)
+      # à modifier pour n'avoir que la table des échantillons considérés pour le calcul (et donc affichés)
+      #datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+      datamatrix <- merge(splotdt()[s, 1], dataTable0()[[1]][, -(2:5)], by = "PrimaryId")
+      
+      pm <- melt(datamatrix, id = c("PrimaryId"))
+      
+      plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+        layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+               xaxis = list(title = ""),
+               yaxis = list(title = "Intensity"))
+      
+      
+    })
+    
+} #end of server function
+
+
+
