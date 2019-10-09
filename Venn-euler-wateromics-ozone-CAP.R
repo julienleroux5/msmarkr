@@ -281,11 +281,11 @@ plotVenn(fGroups3PFApos, which = c("V0.3","V0.3-d"))
 
 V01 <- cbind(tdtlab[,13],tdtlab[,16])
 
-
-
+library(dplyr)
+dtstackfiltered <- tdtstack[value>10000]
 # number of peaks with intensity > threshold in at least one sample
-dtstackfiltereddcast <- dcast(dtstackfiltered, PrimaryId ~ variable, fill=0)
-dtstackfiltereddcast <- dtstackfiltereddcast[,-1]
+dtstackfiltereddcast <- dcast(dtstackfiltered, PrimaryId ~ sample, fill=0)
+ #dtstackfiltereddcast <- dtstackfiltereddcast[,-1]
 
 
 # utilisé pour le rapport SIAAP et l'ouvrage IWA (pas de prise en compte des triplicats)
@@ -306,13 +306,98 @@ library(venneuler)
 ve <- venneuler(venncount)
 plot(ve)
 
+meanmz <- dtstackfiltered[,mean(`m/z`), by = sample]
+meanrt <- dtstackfiltered[,mean(RetentionTime), by = sample]
+
+# reorganiser toute cette partie suivante, pour faire les choses par duo d'échantillon avant/après
+# pour pouvoir par exemple compter le nombre de markers (nrow) uniques avant/après
+# et ensuite tracer un barchart avec les valeurs +/- sd sur 3 réplicats (même graph que publi IWA mais avec pics uniques)
+# pour l'appli: set reference, donner possibilité de montrer différences avec plusieurs échantillons à la fois (marqueurs qui apparaissent dans chaque échantillon)
 V03 <- dtstackfiltereddcast[,c("PrimaryId",'V0.3-S_replicate_1', 'V0.3-d-S_replicate_1','V0.3-S_replicate_2', 'V0.3-d-S_replicate_2','V0.3-S_replicate_3', 'V0.3-d-S_replicate_3'), with=F]
+V01 <- dtstackfiltereddcast[,c("PrimaryId",'V0.1-S_replicate_1', 'V0.1-d-S_replicate_1','V0.1-S_replicate_2', 'V0.1-d-S_replicate_2','V0.1-S_replicate_3', 'V0.1-d-S_replicate_3'), with=F]
+V02 <- dtstackfiltereddcast[,c("PrimaryId",'V0.2-S_replicate_1', 'V0.2-d-S_replicate_1','V0.2-S_replicate_2', 'V0.2-d-S_replicate_2','V0.2-S_replicate_3', 'V0.2-d-S_replicate_3'), with=F]
+V1 <- dtstackfiltereddcast[,c("PrimaryId",'V1-S_replicate_1', 'V1-d-S_replicate_1','V1-S_replicate_2', 'V1-d-S_replicate_2','V1-S_replicate_3', 'V1-d-S_replicate_3'), with=F]
+V2 <- dtstackfiltereddcast[,c("PrimaryId",'V2-S_replicate_1', 'V2-d-S_replicate_1','V2-S_replicate_2', 'V2-S_replicate_3', 'V2-d-S_replicate_3'), with=F]
+V3 <- dtstackfiltereddcast[,c("PrimaryId",'V3-S_replicate_1', 'V3-d-S_replicate_1','V3-S_replicate_2', 'V3-d-S_replicate_2','V3-S_replicate_3', 'V3-d-S_replicate_3'), with=F]
+
 
 V03dunique <- V03[`V0.3-d-S_replicate_3` != 0 & `V0.3-d-S_replicate_2` != 0 & `V0.3-d-S_replicate_1` != 0 & `V0.3-S_replicate_3` == 0 & `V0.3-S_replicate_2` == 0 & `V0.3-S_replicate_1` == 0]
 V03unique <- V03[`V0.3-S_replicate_3` != 0 & `V0.3-S_replicate_2` != 0 & `V0.3-S_replicate_1` != 0 & `V0.3-d-S_replicate_3` == 0 & `V0.3-d-S_replicate_2` == 0 & `V0.3-d-S_replicate_1` == 0]
+V01dunique <- V01[`V0.1-d-S_replicate_3` != 0 & `V0.1-d-S_replicate_2` != 0 & `V0.1-d-S_replicate_1` != 0 & `V0.1-S_replicate_3` == 0 & `V0.1-S_replicate_2` == 0 & `V0.1-S_replicate_1` == 0]
+V01unique <- V01[`V0.1-S_replicate_3` != 0 & `V0.1-S_replicate_2` != 0 & `V0.1-S_replicate_1` != 0 & `V0.1-d-S_replicate_3` == 0 & `V0.1-d-S_replicate_2` == 0 & `V0.1-d-S_replicate_1` == 0]
+V02dunique <- V02[`V0.2-d-S_replicate_3` != 0 & `V0.2-d-S_replicate_2` != 0 & `V0.2-d-S_replicate_1` != 0 & `V0.2-S_replicate_3` == 0 & `V0.2-S_replicate_2` == 0 & `V0.2-S_replicate_1` == 0]
+V02unique <- V02[`V0.2-S_replicate_3` != 0 & `V0.2-S_replicate_2` != 0 & `V0.2-S_replicate_1` != 0 & `V0.2-d-S_replicate_3` == 0 & `V0.2-d-S_replicate_2` == 0 & `V0.2-d-S_replicate_1` == 0]
+V1dunique <- V1[`V1-d-S_replicate_3` != 0 & `V1-d-S_replicate_2` != 0 & `V1-d-S_replicate_1` != 0 & `V1-S_replicate_3` == 0 & `V1-S_replicate_2` == 0 & `V1-S_replicate_1` == 0]
+V1unique <- V1[`V1-S_replicate_3` != 0 & `V1-S_replicate_2` != 0 & `V1-S_replicate_1` != 0 & `V1-d-S_replicate_3` == 0 & `V1-d-S_replicate_2` == 0 & `V1-d-S_replicate_1` == 0]
+V2dunique <- V2[`V2-d-S_replicate_3` != 0 & `V2-d-S_replicate_1` != 0 & `V2-S_replicate_3` == 0 & `V2-S_replicate_2` == 0 & `V2-S_replicate_1` == 0]
+V2unique <- V2[`V2-S_replicate_3` != 0 & `V2-S_replicate_2` != 0 & `V2-S_replicate_1` != 0 & `V2-d-S_replicate_3` == 0 & `V2-d-S_replicate_1` == 0]
+V3dunique <- V3[`V3-d-S_replicate_3` != 0 & `V3-d-S_replicate_2` != 0 & `V3-d-S_replicate_1` != 0 & `V3-S_replicate_3` == 0 & `V3-S_replicate_2` == 0 & `V3-S_replicate_1` == 0]
+V3unique <- V3[`V3-S_replicate_3` != 0 & `V3-S_replicate_2` != 0 & `V3-S_replicate_1` != 0 & `V3-d-S_replicate_3` == 0 & `V3-d-S_replicate_2` == 0 & `V3-d-S_replicate_1` == 0]
 
-plot(V03unique[,1]~tdfsubsample1[,2],pch=20)
-points(tdfsubsample2[,1]~tdfsubsample2[,2],col='red', pch=20)
+library(dplyr)
+V03duniquevarmeta <- inner_join(tdt[,1:4], V03dunique[,1])
+V03uniquevarmeta <- inner_join(tdt[,1:4], V03unique[,1])
+V01duniquevarmeta <- inner_join(tdt[,1:4], V01dunique[,1])
+V01uniquevarmeta <- inner_join(tdt[,1:4], V01unique[,1])
+V02duniquevarmeta <- inner_join(tdt[,1:4], V02dunique[,1])
+V02uniquevarmeta <- inner_join(tdt[,1:4], V02unique[,1])
+V1duniquevarmeta <- inner_join(tdt[,1:4], V1dunique[,1])
+V1uniquevarmeta <- inner_join(tdt[,1:4], V1unique[,1])
+V2duniquevarmeta <- inner_join(tdt[,1:4], V2dunique[,1])
+V2uniquevarmeta <- inner_join(tdt[,1:4], V2unique[,1])
+V3duniquevarmeta <- inner_join(tdt[,1:4], V3dunique[,1])
+V3uniquevarmeta <- inner_join(tdt[,1:4], V3unique[,1])
+
+uniquemeansbef <- as.data.frame.list(colMeans(V01uniquevarmeta[,2:4]))
+uniquemeansbef <- rbind(uniquemeansbef, colMeans(V02uniquevarmeta[,2:4]))
+uniquemeansbef <- rbind(uniquemeansbef, colMeans(V03uniquevarmeta[,2:4]))
+uniquemeansbef <- rbind(uniquemeansbef, colMeans(V1uniquevarmeta[,2:4]))
+uniquemeansbef <- rbind(uniquemeansbef, colMeans(V2uniquevarmeta[,2:4]))
+uniquemeansbef <- rbind(uniquemeansbef, colMeans(V3uniquevarmeta[,2:4]))
+colMeans(uniquemeansbef)
+
+uniquemeans <- as.data.frame.list(colMeans(V01duniquevarmeta[,2:4]))
+uniquemeans <- rbind(uniquemeans, colMeans(V02duniquevarmeta[,2:4]))
+uniquemeans <- rbind(uniquemeans, colMeans(V03duniquevarmeta[,2:4]))
+uniquemeans <- rbind(uniquemeans, colMeans(V1duniquevarmeta[,2:4]))
+uniquemeans <- rbind(uniquemeans, colMeans(V2duniquevarmeta[,2:4]))
+uniquemeans <- rbind(uniquemeans, colMeans(V3duniquevarmeta[,2:4]))
+colMeans(uniquemeans)
+
+nmarkersbef <- as.data.frame(nrow(V01unique))
+nmarkersbef <- rbind(nmarkersbef, nrow(V02unique)) 
+nmarkersbef <- rbind(nmarkersbef, nrow(V03unique)) 
+nmarkersbef <- rbind(nmarkersbef, nrow(V1unique)) 
+nmarkersbef <- rbind(nmarkersbef, nrow(V2unique)) 
+nmarkersbef <- rbind(nmarkersbef, nrow(V3unique)) 
+colMeans(nmarkersbef)
+
+imarkersbef <- as.data.frame(mean(colSums(V01unique[,c(2,4,6)])))
+imarkersbef <- rbind(imarkersbef, mean(colSums(V02unique[,c(2,4,6)]))) 
+imarkersbef <- rbind(imarkersbef, mean(colSums(V03unique[,c(2,4,6)]))) 
+imarkersbef <- rbind(imarkersbef, mean(colSums(V1unique[,c(2,4,6)]))) 
+imarkersbef <- rbind(imarkersbef, mean(colSums(V2unique[,c(2,4,6)]))) 
+imarkersbef <- rbind(imarkersbef, mean(colSums(V3unique[,c(2,4,6)]))) 
+colMeans(imarkersbef)
+
+nmarkers <- as.data.frame(nrow(V01dunique))
+nmarkers <- rbind(nmarkers, nrow(V02dunique)) 
+nmarkers <- rbind(nmarkers, nrow(V03dunique)) 
+nmarkers <- rbind(nmarkers, nrow(V1dunique))
+nmarkers <- rbind(nmarkers, nrow(V2dunique)) 
+nmarkers <- rbind(nmarkers, nrow(V3dunique)) 
+colMeans(nmarkers)
+
+
+imarkers <- as.data.frame(mean(colSums(V01dunique[,c(3,5,7)])))
+imarkers <- rbind(imarkers, mean(colSums(V02dunique[,c(3,5,7)]))) 
+imarkers <- rbind(imarkers, mean(colSums(V03dunique[,c(3,5,7)]))) 
+imarkers <- rbind(imarkers, mean(colSums(V1dunique[,c(3,5,7)]))) 
+imarkers <- rbind(imarkers, mean(colSums(V2dunique[,c(3,5)]))) 
+imarkers <- rbind(imarkers, mean(colSums(V3dunique[,c(3,5,7)]))) 
+colMeans(imarkers)
+plot(V02uniquevarmeta[,2]~V02uniquevarmeta[,3],pch=20)
+points(V02duniquevarmeta[,2]~V02duniquevarmeta[,3],col='red', pch=20)
 #or :
 symbols(x=tdfsubsample1[,1], y=tdfsubsample1[,2], circles=tdfsubsample1[,4], inches=1/5, bg="steelblue2", fg=NULL)
 symbols(x=tdfsubsample2[,1], y=tdfsubsample2[,2], circles=tdfsubsample2[,4], inches=1/5, bg="tomato", fg=NULL, add=T)
