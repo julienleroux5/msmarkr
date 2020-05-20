@@ -21,12 +21,16 @@ server <- function(input, output, session) {
         #datafile <- fread("MarkerTable-ozone-pos.csv")
         dt <- markertablePrep(datafile)
       }
-      else {
+      else if (input$dataType == 2) {
         inFile <- input$file1
         if (is.null(inFile)) return(NULL)
         datafile <- readRDS(inFile$datapath)
         #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
         dt <- markertablePrepRds(datafile)
+      }
+      else {
+        datafile <- fread("PFApos.csv")
+        dt <- markertablePrep(datafile)
       }
       
 
