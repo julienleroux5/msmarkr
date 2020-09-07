@@ -129,9 +129,49 @@ server <- function(input, output, session) {
 
 # Preprocess panel
 # ================
-  
+# Nina code
 
+  # Filtration on replicate : remove all markers that are not present in all replicate of a given sample (defined by GroupID)
+  # Give the number of total markers before and after the filtration
+  # Fill in missing value depending on the user's choice : with 0, with LD = min value of marker, with a given threshold
+  output$markernumberbefore <- renderText({
+    dataTable0()[[1]][,.N]
+  })
   
+  
+  dataTable1 <- reactive(
+    {
+      datamatrix <- dataTable0()[[1]]
+      samplemetadata <- dataTable0()[[2]]
+      variablemetadata <- datamatrix[,1:5]
+      datamatrix <- datamatrix[,-(2:5)]
+      dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+      
+      if (input$Missingvaluetype == 1) {
+        return(dt)
+      }
+      if (input$Missingvaluetype == 2) {
+        min<-apply(dt[,2:length(dt)], 1, FUN = function(x) {min(x[x > 0])})
+        for(j in 2:length(dt)) {
+          i1 <- dt[[j]]==0
+          set(dt, i=which(i1), j=j, value = min[i1])
+        }
+        return(dt)
+      }
+      if (input$Missingvaluetype == 3) {
+        value<-input$threshold
+        dt[dt == 0] <- value
+        return(dt)
+      }
+  
+    }
+  )
+  
+  output$markernumberafter <- renderText({
+    nrow(dataTable1())
+  })
+
+  #my code ? if need to keep, modify dataTable1$df by mt_dataTable
   observeEvent(input$missingvaluesbutton,
                            {
 
@@ -302,6 +342,7 @@ output$rawPlotly3D <- renderPlotly({
   })
 
 
+<<<<<<< HEAD
 #    df <- mt_dataTable()
  #   ratiogroup <- input$ratiogroup
  #   calculKendrick(df, ratiogroup)
@@ -370,8 +411,168 @@ output$rawPlotly3D <- renderPlotly({
       if (!is.null(filteredData()))
       summaryBoxplots(filteredData(), session)
     })
+
+# Basic stats
+# ---
+    output$MarkersbySample <- renderPlotly({
+      NbMarker(dataTable0()[[1]], dataTable0()[[2]])
+    })
+    
+    output$sampleListchoice <- renderUI({
+      checkboxGroupInput("SamplesStats", "Select sample(s)", (samplelist())
+                         ,selected=samplelist()[1]
+      )
+    })
+    
+    output$average<- renderTable({
+      Propaverage(dataTable0()[[1]], input$SamplesStats)
+    })
+    
+    output$distribution<- renderPlotly({
+      distribution(dataTable0()[[1]], input$SamplesStats, input$distributionaxis)
+    })
     
     
+# Group comparison
+# ---
+    output$`2compGroupList1`<- renderUI({
+      selectizeInput(
+        '2compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`2compGroupList2` <- renderUI({
+      selectizeInput(
+        '2compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`3compGroupList1` <- renderUI({
+      selectizeInput(
+        '3compgrouplist1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`3compGroupList2` <- renderUI({
+      selectizeInput(
+        '3compgrouplist2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`3compGroupList3` <- renderUI({
+      selectizeInput(
+        '3compgrouplist3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList1` <- renderUI({
+      selectizeInput(
+        '4compgrouplist1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList2` <- renderUI({
+      selectizeInput(
+        '4compgrouplist2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList3` <- renderUI({
+      selectizeInput(
+        '4compgrouplist3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList4` <- renderUI({
+      selectizeInput(
+        '4compgrouplist4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList1 <- renderUI({
+      selectizeInput(
+        'compgrouplist1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList2 <- renderUI({
+      selectizeInput(
+        'compgrouplist2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList3 <- renderUI({
+      selectizeInput(
+        'compgrouplist3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList4 <- renderUI({
+      selectizeInput(
+        'compgrouplist4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList5 <- renderUI({
+      selectizeInput(
+        'compgrouplist5', 'Select sample(s) in group 5', choices = samplelist(), multiple = TRUE
+      )
+    })
+    
+    compgroupsamples <- reactive({
+      samplemetadata<-dataTable0()[[2]]
+      
+      if(input$Nbgroups == 2) {
+        req(input$`2compGroupList1`)
+        req(input$`2compGroupList2`)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`2compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`2compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        dt<-rbind(t1,t2)
+      }
+      
+      if(input$Nbgroups == 3) {
+        req(input$`3compGroupList1`)
+        req(input$`3compGroupList2`)
+        req(input$`3compGroupList3`)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`3compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`3compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        t3<-samplemetadata[samplemetadata$SampleName %in% input$`3compGroupList3` ,]
+        t3$Compgroup<-"Group3"
+        dt<-rbind(t1,t2,t3)
+      }
+      
+      if(input$Nbgroups == 4) {
+        req(input$`4compGroupList1`)
+        req(input$`4compGroupList2`)
+        req(input$`4compGroupList3`)
+        req(input$`4compGroupList4`)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        t3<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList3` ,]
+        t3$Compgroup<-"Group3"
+        t4<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList4` ,]
+        t4$Compgroup<-"Group4"
+        dt<-rbind(t1,t2,t3, t4)
+      }
+      
+      if(input$Nbgroups == 5) {
+        req(input$compGroupList1)
+        req(input$compGroupList2)
+        req(input$compGroupList3)
+        req(input$compGroupList4)
+        req(input$compGroupList5)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        t3<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList3` ,]
+        t3$Compgroup<-"Group3"
+        t4<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList4` ,]
+        t4$Compgroup<-"Group4"
+        t5<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList5` ,]
+        t5$Compgroup<-"Group5"
+        dt<-rbind(t1,t2,t3, t4,t5)
+      }
+      return(dt)
+    })
+    
+    
+    output$comparisonplot <- renderPlot({
+      Grpcomp(dataTable0()[[1]], compgroupsamples(), input$Graphtype)
+    })
     
 # PCA
 # ---

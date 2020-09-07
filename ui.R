@@ -53,6 +53,7 @@ ui <- dashboardPage(skin = "blue",
 												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("bar-chart"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Summary statistics", tabName = "summarystats", icon = icon("stats", lib = "glyphicon")),
+						    menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
   								        menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
                       )
@@ -145,10 +146,29 @@ ui <- dashboardPage(skin = "blue",
 												tabItem(tabName = "preprocess",
 												        fluidRow(
 												          box(width = 12,
-												              title = "Preprocess marker table",
+												              title = "Replicate filtration",
 												              status = "primary",
-												              p("preprocess, substract samples (e.g blank)")
+												              p("Markers that are not present in all replicates of the considered sample (defined by GroupID) are supressed by the replicate filtration"),
+												              p("For those markers that are not present in one of the sample, the missing value can be replaced by 0 (NULL), by an equivalent to the limit of detection (Min value (LD)) or by a defined area threshold (Area threshold)"),
+												              selectInput("Missingvaluetype", label = "Missing value type",
+												                          choices = list("NULL" = 1, "Min value (LD)" = 2, "Area threshold" = 3),
+												                          selected = 1),
+												              conditionalPanel("input.Missingvaluetype==3",
+												                               numericInput("threshold", "Enter threshold value",50)),
+												              p("Number of markers before filtration:", textOutput("markernumberbefore")),
+												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
+												              #pas encore fait
+												              downloadButton("Download filtered matrix","Download as csv file"),
+												              actionButton("update", "Update table")
+												          ),
+												          box(width = 12,
+												              title = "Blank substraction",
+												              status = "primary",
+												              p("Blank substraction by removing all markers present in blank samples"),
+												              downloadButton("Download substracted matrix", "Dowload as csv file"),
+												              actionButton("update", "Update table")
 												          )
+												          
 												        )
 												),
 												tabItem(tabName = "missingvalues",
@@ -287,10 +307,32 @@ ui <- dashboardPage(skin = "blue",
                                     width = 9,
                                     status = "primary",
                                     plotlyOutput("kendrickPlot", height = 500)
-                                    )
+                                  )
 
                                 )
                         ),
+
+												
+												tabItem(tabName = "vankrevelenplot",
+												        fluidRow(
+												          box(width=3,
+												              title = "Van Krevelen plot",
+												              status = "primary",
+												              selectInput("xratio", label = "Ratio for x axis",
+												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+												                          selected = 1),
+												              selectInput("yratio", label = "Ratio for y axis",
+												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+												                          selected = 2),
+												              p("samplelist")),
+												          box(width=9,
+												              title = "Plot",
+												              status= "primary",
+												              collapsible = T)
+												        )
+												        ),
+																								# Fifth tab content: summary statistics
+>>>>>>> 04be1b2... Create basic stats, comparison and preprocess panel - cherry pick commits from Nina
 												
 												tabItem(tabName = "vankrevelenplot",
 												        fluidRow(
@@ -376,6 +418,73 @@ ui <- dashboardPage(skin = "blue",
 												              title = "Comparison plot",
 												              plotOutput("comparisonplot", height = 500),
 												              )
+												              )
+												          
+												        ),
+
+												tabItem(tabName = "basicstats",
+												        fluidRow(
+												          box(width=3,
+												              title = "Basic stats",
+												              status="primary",
+												              uiOutput("sampleListchoice")
+												          ),
+												          box(width = 9,
+												              title = "Number of marker per sample",
+												              status = "primary",
+												              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
+												              collapsible = T,
+												              plotlyOutput("MarkersbySample", height = 500)
+												          ),
+												          box(width = 9,
+												              title = "Properties of markers - Average table",
+												              status = "primary",
+												              collapsible = T,
+												              tableOutput("average")
+												          ),
+												          box(width = 9,
+												              title = "Properties of markers - Distribution",
+												              status = "primary",
+												              collapsible = T,
+												              selectInput("distributionaxis", label = "Distribution type",
+												                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
+												                          selected = 1),
+												              plotlyOutput("distribution", height = 500)
+												              )
+												          )
+												        ),
+												
+												tabItem(tabName = "comparison",
+												        fluidRow(
+												          box(width=3,
+												              title = "Group Comparison",
+												              selectInput("Graphtype", label = "Comparison plot type",
+												                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
+												                          selected = 1),
+												              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+												                           min=2, max=5, step=1),
+												              conditionalPanel("input.Nbgroups==2",
+												                               uiOutput("2compGroupList1"),
+												                               uiOutput("2compGroupList2")),
+												              conditionalPanel("input.Nbgroups==3",
+												                               uiOutput("3compGroupList1"),
+												                               uiOutput("3compGroupList2"),
+												                               uiOutput("3compGroupList3")),
+												              conditionalPanel("input.Nbgroups==4",
+												                               uiOutput("4compGroupList1"),
+												                               uiOutput("4compGroupList2"),
+												                               uiOutput("4compGroupList3"),
+												                               uiOutput("4compGroupList4")),
+												              conditionalPanel("input.Nbgroups==5",
+												                               uiOutput("compGroupList1"),
+												                               uiOutput("compGroupList2"),
+												                               uiOutput("compGroupList3"),
+												                               uiOutput("compGroupList4"),
+												                               uiOutput("compGroupList5"))
+												              ),
+												          box(width = 9,
+												              title = "Comparison plot",
+												              plotOutput("comparisonplot", height = 500))
 												              )
 												          
 												        ),
