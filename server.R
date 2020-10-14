@@ -146,7 +146,7 @@ server <- function(input, output, session) {
       variablemetadata <- datamatrix[,1:5]
       datamatrix <- datamatrix[,-(2:5)]
       dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
-      
+
       if (input$Missingvaluetype == 1) {
         return(dt)
       }
@@ -163,10 +163,10 @@ server <- function(input, output, session) {
         dt[dt == 0] <- value
         return(dt)
       }
-  
+
     }
   )
-  
+
   output$markernumberafter <- renderText({
     nrow(dataTable1())
   })
@@ -341,8 +341,6 @@ output$rawPlotly3D <- renderPlotly({
     plotly2Dscattergl(mt_dataTable()[[1]], input$Samples, input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
   })
 
-
-<<<<<<< HEAD
 #    df <- mt_dataTable()
  #   ratiogroup <- input$ratiogroup
  #   calculKendrick(df, ratiogroup)
@@ -390,14 +388,14 @@ output$rawPlotly3D <- renderPlotly({
 # ===========
 
 # Summary statistics
-# ---    
-    
+# ---
+
     filteredData <- reactive({
       datamatrix <- dataTable0()[[1]]
       dtfiltered <- dtfilter(datamatrix, input$threshold)
       return(dtfiltered)
     })
-    
+
     # Render the filtered data table to display it on the first panel
     output$filtereddata <- renderDT(
       filteredData(),
@@ -405,7 +403,7 @@ output$rawPlotly3D <- renderPlotly({
       filter = "top",
       options = list(scrollX = TRUE)
     )
-    
+
     # Summary boxplots
     output$summaryBoxplots <- renderPlotly({
       if (!is.null(filteredData()))
@@ -417,22 +415,22 @@ output$rawPlotly3D <- renderPlotly({
     output$MarkersbySample <- renderPlotly({
       NbMarker(dataTable0()[[1]], dataTable0()[[2]])
     })
-    
+
     output$sampleListchoice <- renderUI({
       checkboxGroupInput("SamplesStats", "Select sample(s)", (samplelist())
                          ,selected=samplelist()[1]
       )
     })
-    
+
     output$average<- renderTable({
       Propaverage(dataTable0()[[1]], input$SamplesStats)
     })
-    
+
     output$distribution<- renderPlotly({
       distribution(dataTable0()[[1]], input$SamplesStats, input$distributionaxis)
     })
-    
-    
+
+
 # Group comparison
 # ---
     output$`2compGroupList1`<- renderUI({
@@ -505,10 +503,10 @@ output$rawPlotly3D <- renderPlotly({
         'compgrouplist5', 'Select sample(s) in group 5', choices = samplelist(), multiple = TRUE
       )
     })
-    
+
     compgroupsamples <- reactive({
       samplemetadata<-dataTable0()[[2]]
-      
+
       if(input$Nbgroups == 2) {
         req(input$`2compGroupList1`)
         req(input$`2compGroupList2`)
@@ -518,7 +516,7 @@ output$rawPlotly3D <- renderPlotly({
         t2$Compgroup<-"Group2"
         dt<-rbind(t1,t2)
       }
-      
+
       if(input$Nbgroups == 3) {
         req(input$`3compGroupList1`)
         req(input$`3compGroupList2`)
@@ -531,7 +529,7 @@ output$rawPlotly3D <- renderPlotly({
         t3$Compgroup<-"Group3"
         dt<-rbind(t1,t2,t3)
       }
-      
+
       if(input$Nbgroups == 4) {
         req(input$`4compGroupList1`)
         req(input$`4compGroupList2`)
@@ -547,7 +545,7 @@ output$rawPlotly3D <- renderPlotly({
         t4$Compgroup<-"Group4"
         dt<-rbind(t1,t2,t3, t4)
       }
-      
+
       if(input$Nbgroups == 5) {
         req(input$compGroupList1)
         req(input$compGroupList2)
@@ -568,12 +566,12 @@ output$rawPlotly3D <- renderPlotly({
       }
       return(dt)
     })
-    
-    
+
+
     output$comparisonplot <- renderPlot({
       Grpcomp(dataTable0()[[1]], compgroupsamples(), input$Graphtype)
     })
-    
+
 # PCA
 # ---
 
