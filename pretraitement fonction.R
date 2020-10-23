@@ -1,9 +1,9 @@
 #dt<-fread("C:/Users/167160/CloudStation/Code/markertable from UNIFI/markertable-lubrizol-eau-c18pos.csv")
 
-datamatrix<-dataTable0[[1]]
-variablemetadata <- datamatrix[,1:5]
-datamatrix<-datamatrix[,-(2:5)]
-samplemetadata<-dataTable0[[2]]
+#datamatrix<-dataTable0()[[1]]
+#variablemetadata <- datamatrix[,1:5]
+#datamatrix<-datamatrix[,-(2:5)]
+#samplemetadata<-dataTable0()[[2]]
 
 #dt<-fread("datamatrix.tsv")
 #variablemetadata<-fread("variablemetadata.tsv")
@@ -45,11 +45,11 @@ substractblank<-function(dt, samplemetadata){
 
 
 
-
-#replace all zero values by min value (~ LD of a marker)
-min<-apply(tdtfiltered[,2:length(tdtfiltered)], 1, FUN = function(x) {min(x[x > 0])})
-#for each column, replace 0 values by min value of the line
-for(j in 2:length(tdtfiltered)) {
-  i1 <- tdtfiltered[[j]]==0
-  set(tdtfiltered, i=which(i1), j=j, value = min[i1])
-}
+# 
+# #replace all zero values by min value (~ LD of a marker)
+# min<-apply(tdtfiltered[,2:length(tdtfiltered)], 1, FUN = function(x) {min(x[x > 0])})
+# #for each column, replace 0 values by min value of the line
+# for(j in 2:length(tdtfiltered)) {
+#   i1 <- tdtfiltered[[j]]==0
+#   set(tdtfiltered, i=which(i1), j=j, value = min[i1])
+# }

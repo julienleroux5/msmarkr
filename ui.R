@@ -25,15 +25,15 @@ source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
 source("rawPlot.R")
-source("markerSummaryPlot.R")
+# source("markerSummaryPlot.R")
 source("statPlot.R")
 source("plotly3D.R")
 source("pca.R")
 source("oplsda.R")
-#source("pretraitement fonction.R")
-#source("sample comparison fonction.R")
-#source("basic stats fonction.R")
 source("summaryStats.R")
+source("pretraitement fonction.R")
+source("sample comparison fonction.R")
+#source("basic stats fonction.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -168,7 +168,7 @@ ui <- dashboardPage(skin = "blue",
 												              downloadButton("Download substracted matrix", "Dowload as csv file"),
 												              actionButton("update", "Update table")
 												          )
-												          
+
 												        )
 												),
 												tabItem(tabName = "missingvalues",
@@ -312,7 +312,7 @@ ui <- dashboardPage(skin = "blue",
                                 )
                         ),
 
-												
+
 												tabItem(tabName = "vankrevelenplot",
 												        fluidRow(
 												          box(width=3,
@@ -332,9 +332,7 @@ ui <- dashboardPage(skin = "blue",
 												        )
 												        ),
 																								# Fifth tab content: summary statistics
->>>>>>> 04be1b2... Create basic stats, comparison and preprocess panel - cherry pick commits from Nina
-												
-												tabItem(tabName = "vankrevelenplot",
+													tabItem(tabName = "vankrevelenplot",
 												        fluidRow(
 												          box(width=3,
 												              title = "Van Krevelen plot",
@@ -421,6 +419,39 @@ ui <- dashboardPage(skin = "blue",
 												              )
 												          
 												        ),
+=======
+												              collapsible = TRUE,
+												              #textInput("threshold", label = "Value of threshold used to filter lowest peaks", value = "Enter threshold value"),
+												              sliderInput("threshold", "Value of threshold used to filter lowest peaks", min = 0, max = 100000,
+												                          value = 0, step = 0.1, round = 0),
+
+												              selectInput("xaxis", label = h4("X axis"),
+												                          choices = list("m/z", "RetentionTime", "DriftTime"),
+												                          selected = "RetentionTime"),
+												              selectInput("yaxis", label = h4("Y axis"),
+												                          choices = list("m/z", "RetentionTime", "DriftTime"),
+												                          selected = "m/z"),
+												              uiOutput("statsampleList"),
+												              hr(),
+												              actionButton("statplot", "New plot")
+												          ),
+
+
+												          box(
+												            title = "Imported table",
+												            width = 12,
+												            dataTableOutput("filtereddata")
+												          ),
+												          box(
+												            title = "Summary boxplots",
+												            width = 9,
+												            status = "primary",
+												            plotlyOutput("summaryBoxplots")
+
+												          )  # end box
+												        )
+												), #end tabItem
+>>>>>>> 966321d... few modifications to enable Nina modifications
 
 												tabItem(tabName = "basicstats",
 												        fluidRow(
@@ -453,7 +484,7 @@ ui <- dashboardPage(skin = "blue",
 												              )
 												          )
 												        ),
-												
+
 												tabItem(tabName = "comparison",
 												        fluidRow(
 												          box(width=3,
@@ -486,7 +517,7 @@ ui <- dashboardPage(skin = "blue",
 												              title = "Comparison plot",
 												              plotOutput("comparisonplot", height = 500))
 												              )
-												          
+
 												        ),
 
                         #Sifth tab-content: PCA
