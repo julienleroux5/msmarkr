@@ -36,6 +36,7 @@ ui <- dashboardPage(skin = "blue",
 												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs"),
 												  menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												         ),
+												menuItem("Available marker tables", tabName = "markertables", icon = icon("list")),
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
 												  menuSubItem("Marker Summary Plot", tabName = "summaryplot", icon = icon("bar-chart")),
@@ -86,7 +87,7 @@ ui <- dashboardPage(skin = "blue",
 																		                                      "text/rds",
 																		                                      ".rds"))
 																		                  )
-																		
+
                                   ),
                                   box(
 																		title = "Information about imported marker table",
@@ -106,7 +107,7 @@ ui <- dashboardPage(skin = "blue",
 																	    width = 12,
 																	    p("Select rows in the table above"),
 																	    plotlyOutput("selectedMarkerPlot")
-																	      
+
 																	      )
                                 )
                         ),
@@ -147,7 +148,40 @@ ui <- dashboardPage(skin = "blue",
 												          )
 												        )
 												),
-												
+                                                                                                                                                                                                                                          tabItem(tabName = "markertables",
+                                                                                                                                                                                                                                                            fluidRow(
+                                                      box(width = 3,
+                                                                        title = "Marker tables available in memory",
+                                                                        status = "primary",
+                                                                        "Please select a marker table to be used in all following steps :",
+                                                                        selectInput("availablemarkertables", label = "Available Marker Tables",
+                                                                        choices = NULL
+                                                                        )
+
+                                                      ),
+                                                      box(width = 9,
+                                                                        title = "Information about the selected marker table",
+                                                                        status = "primary",
+                                                                        collapsible = T,
+                                                                        "Number of markers:", textOutput("mt_markernumber"),
+                                                                        "Number of samples:", textOutput("mt_samplenumber"),
+                                                                        "Sample metadata:", tableOutput("mt_samplemetadata")
+                                                      ),
+                                                      box(width = 12,
+                                                                        title = "Marker table",
+                                                                        dataTableOutput("mt_datatable"),
+                                                                        actionButton("mt_resetSelection", "Reset selection")
+                                                                        ),
+                                                      box(width = 12,
+                                                                        title = "Selected marker(s)",
+                                                                        p("Select rows in the table above"),
+                                                                        plotlyOutput("mt_selectedMarkerPlot")
+                                                           )
+                                                                                                                                                                                                                                                            )
+
+                                                                                                                                                                                                                                          ),
+												#Third tab-content:
+
 												tabItem(tabName = "rawplot",
 												        fluidRow(
 												          box(width = 3,
@@ -199,12 +233,12 @@ ui <- dashboardPage(skin = "blue",
 												              selectInput("selecttable", label = "Select Table",
 												                          choices = c("test","test2"),
 												                          selected = 1),
-												              
+
 												              uiOutput("selectedmarker"),
-												            
+
 												              hr()
 												          ),
-												          
+
 												          box(
 												            title = "Marker Summary Plot",
 												            width = 9,
@@ -266,7 +300,7 @@ ui <- dashboardPage(skin = "blue",
                                                   choices = list("Yes" = TRUE, "No" = FALSE),
                                                   selected = "Yes"),
                                       uiOutput("pcasampleList"),
-												              
+
 												              actionButton("pcacalcbutton", "Calculate and plot")
 												          ),
 
@@ -294,7 +328,7 @@ ui <- dashboardPage(skin = "blue",
 												            width = 12,
 												            status = "primary",
 												            plotlyOutput("pcaSelectedMarkerPlot")
-												            
+
 												          )
 
 												          )
@@ -309,14 +343,14 @@ ui <- dashboardPage(skin = "blue",
 												              status = "primary",
 												              collapsible = TRUE,
 												              radioButtons("oplsRadioGroups", label = h4("Choose between option 1 and 2"),
-												                           choices = list("1. Select two groups among available group IDs" = 1, "2. Make two groups from the list of samples" = 2), 
+												                           choices = list("1. Select two groups among available group IDs" = 1, "2. Make two groups from the list of samples" = 2),
 												                           selected = 1),
 												              hr(),
 												              conditionalPanel("input.oplsRadioGroups == 1",
 												                  tags$b("Select two groups:"),
 												                  br(),br(),
 												                  uiOutput("oplsGroup1"),
-												                  uiOutput("oplsGroup2")             
+												                  uiOutput("oplsGroup2")
 												              ),
 												              conditionalPanel("input.oplsRadioGroups == 2",
 	    											              tags$b("Make two groups from the list of samples (be careful not to include some samples in both groups):"),
@@ -324,7 +358,7 @@ ui <- dashboardPage(skin = "blue",
 	    											              uiOutput("oplsGroupList1"),
 					    							              uiOutput("oplsGroupList2")
 												              ),
-												              
+
 												              #textOutput("selectedGroups"),
 												              actionButton("oplscalcbutton", "Calculate and plot")
 												          ),
@@ -347,7 +381,7 @@ ui <- dashboardPage(skin = "blue",
 												            width = 12,
 												            status = "primary",
 												            plotlyOutput("oplsSelectedMarkerPlot")
-												            
+
 												          )
 
 												          ) # end FluidRow
