@@ -303,19 +303,16 @@ output$rawPlotly3D <- renderPlotly({
   })
 
 
-  # calculate KM, NKM, KMD and add columns to a kendrickResults table
-
-  kendrickResults <- reactive({
-    df <- mt_dataTable()
-    ratiogroup <- input$ratiogroup
-    calculKendrick(df, ratiogroup)
-  })
+#    df <- mt_dataTable()
+ #   ratiogroup <- input$ratiogroup
+ #   calculKendrick(df, ratiogroup)
+ # })
   # dropdown menu for plot type
-  plotType <- reactive({
-    if(input$plottype == 1) {pt <- "classic"}
-    else {pt <- "plotly"}
-    return(pt)
-    })
+ # plotType <- reactive({
+ #   if(input$plottype == 1) {pt <- "classic"}
+ #   else {pt <- "plotly"}
+ #   return(pt)
+ #   })
 
 
     # render select checkbox input with detected samples from the raw dataframe
@@ -325,7 +322,11 @@ output$rawPlotly3D <- renderPlotly({
                        ,selected=mt_samplelist()[1]
                        )
     })
+  # calculate KM, NKM, KMD and add columns to a kendrickResults table
 
+  kendrickResults <- reactive({
+      calculKendrick(dataTable0()[[1]], input$KendrickSamples, input$ratiogroup)
+  })
 
   #Choose sample
 
@@ -340,14 +341,10 @@ output$rawPlotly3D <- renderPlotly({
 
   #})
 
-    # render classic Kendrick plot
-    output$kendrickPlot <- renderPlot({
-      RawKendrickPlot(selectedSample(), "RetentionTime", "m/z", type=plotType())
-  })
-    # render plotly Kendrick plot
-    output$kendrickPlotly <- renderPlotly({
-      RawKendrickPlot(selectedSample(), type=plotType())
-    })
+    # render Kendrick plot
+  output$kendrickPlot <- renderPlotly({
+    RawKendrickPlot(kendrickResults(), input$threshold, session)
+  }) 
 
 
 # Stats panel

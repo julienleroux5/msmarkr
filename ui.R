@@ -16,6 +16,11 @@ library(plotly)
 library(DT)
 library(data.table)
 library(dplyr)
+library(limma)
+library(eulerr)
+library(UpSetR)
+library(RColorBrewer)
+library(Rdisop)
 source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
@@ -25,6 +30,9 @@ source("statPlot.R")
 source("plotly3D.R")
 source("pca.R")
 source("oplsda.R")
+#source("pretraitement fonction.R")
+#source("sample comparison fonction.R")
+#source("basic stats fonction.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -40,7 +48,8 @@ ui <- dashboardPage(skin = "blue",
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
 												  menuSubItem("Marker Summary Plot", tabName = "summaryplot", icon = icon("bar-chart")),
-												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))),
+												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart")),
+												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("bar-chart"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Basic stats", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
@@ -82,7 +91,11 @@ ui <- dashboardPage(skin = "blue",
 																		                                      ".csv"))
 																		                 ),
 																		conditionalPanel("input.dataType == 2",
-																		                 fileInput("file1", "Choose RDS File",
+																		                 fileInput("file1", "Choose featureGroups RDS File",
+																		                           accept = c("text/rds",
+																		                                      "text/rds",
+																		                                      ".rds")),
+																		                 fileInput("file2", "Choose formulas RDS File",
 																		                           accept = c("text/rds",
 																		                                      "text/rds",
 																		                                      ".rds"))
@@ -191,7 +204,7 @@ ui <- dashboardPage(skin = "blue",
 												              selectInput("rawplottype", label = "Plot type",
 												                          choices = list("2D" = 1, "3D" = 2),
 												                          selected = 1),
-												              sliderInput("intensitythreshold", "Marker intensity threshold", min = 0, max = 10000,
+												              sliderInput("intensitythreshold", "Marker area threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
                                       sliderInput("bubblesize", "Sizes of markers", min = 0, max = 100,
             												                          value = c(1,50), step = 1, round = 0),
@@ -258,29 +271,113 @@ ui <- dashboardPage(skin = "blue",
                                       status = "primary",
                                       # solidHeader = TRUE,
                                       collapsible = TRUE,
-                                      selectInput("plottype", label = "Plot type",
-                                                  choices = list("Classic" = 1, "Plotly" = 2),
-                                                  selected = 2),
-                                      textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "Enter formula..."),
+                                      #selectInput("plottype", label = "Plot type",
+                                      #            choices = list("Classic" = 1, "Plotly" = 2),
+                                      #            selected = 2),
+                                      textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                      sliderInput("threshold", label="Features' area threshold", min = 0, max=10000, step=1000, value=0),
                                       uiOutput("kendricksampleList"),
                                       hr(),
-                                      actionButton("calculbutton", label = "Calculate and Plot")
+                                     # actionButton("calculbutton", label = "Calculate and Plot")
                                   ),
 
                                   box(
                                     title = "Plot",
                                     width = 9,
                                     status = "primary",
-                                    conditionalPanel("input.plottype == 1",
-                                                     plotOutput("kendrickPlot", height = 500)
-                                    ),
-                                    conditionalPanel("input.plottype == 2",
-                                                     plotlyOutput("kendrickPlotly", height = 500)
+                                    plotlyOutput("kendrickPlot", height = 500)
                                     )
-                                  )
 
                                 )
                         ),
+												
+												tabItem(tabName = "vankrevelenplot",
+												        fluidRow(
+												          box(width=3,
+												              title = "Van Krevelen plot",
+												              status = "primary",
+												              p("Van Krevelen plot are only possible when the input are RDS files from patRoon"),
+												              selectInput("xratio", label = "Ratio for x axis",
+												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+												                          selected = 1),
+												              selectInput("yratio", label = "Ratio for y axis",
+												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+												                          selected = 2),
+												              p("samplelist")),
+												          box(width=9,
+												              title = "Plot",
+												              status= "primary",
+												              collapsible = T)
+												        )
+												        ),
+												
+												tabItem(tabName = "basicstats",
+												        fluidRow(
+												          box(width=3,
+												              title = "Basic stats",
+												              status="primary",
+												              uiOutput("sampleListchoice")
+												          ),
+												          box(width = 9,
+												              title = "Number of marker per sample",
+												              status = "primary",
+												              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
+												              collapsible = T,
+												              plotlyOutput("MarkersbySample", height = 500)
+												          ),
+												          box(width = 9,
+												              title = "Properties of markers - Average table",
+												              status = "primary",
+												              collapsible = T,
+												              tableOutput("average")
+												          ),
+												          box(width = 9,
+												              title = "Properties of markers - Distribution",
+												              status = "primary",
+												              collapsible = T,
+												              selectInput("distributionaxis", label = "Distribution type",
+												                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
+												                          selected = 1),
+												              plotlyOutput("distribution", height = 500)
+												              )
+												          )
+												        ),
+												
+												tabItem(tabName = "comparison",
+												        fluidRow(
+												          box(width=3,
+												              title = "Group Comparison",
+												              selectInput("Graphtype", label = "Comparison plot type",
+												                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
+												                          selected = 1),
+												              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+												                           min=2, max=5, step=1),
+												              conditionalPanel("input.Nbgroups==2",
+												                               uiOutput("2compGroupList1"),
+												                               uiOutput("2compGroupList2")),
+												              conditionalPanel("input.Nbgroups==3",
+												                               uiOutput("3compGroupList1"),
+												                               uiOutput("3compGroupList2"),
+												                               uiOutput("3compGroupList3")),
+												              conditionalPanel("input.Nbgroups==4",
+												                               uiOutput("4compGroupList1"),
+												                               uiOutput("4compGroupList2"),
+												                               uiOutput("4compGroupList3"),
+												                               uiOutput("4compGroupList4")),
+												              conditionalPanel("input.Nbgroups==5",
+												                               uiOutput("compGroupList1"),
+												                               uiOutput("compGroupList2"),
+												                               uiOutput("compGroupList3"),
+												                               uiOutput("compGroupList4"),
+												                               uiOutput("compGroupList5"))
+												              ),
+												          box(width = 9,
+												              title = "Comparison plot",
+												              plotOutput("comparisonplot", height = 500),
+												              )
+												              )
+												          
+												        ),
 
                         #Fifth tab-content: PCA
 
