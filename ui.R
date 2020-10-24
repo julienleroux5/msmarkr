@@ -42,8 +42,8 @@ ui <- dashboardPage(skin = "blue",
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs"),
-												  menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
+												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs") #,
+												  # menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												         ),
 												menuItem("Available marker tables", tabName = "markertables", icon = icon("list")),
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
@@ -154,12 +154,13 @@ ui <- dashboardPage(skin = "blue",
 												                          choices = list("NULL" = 1, "Min value (LD)" = 2, "Area threshold" = 3),
 												                          selected = 1),
 												              conditionalPanel("input.Missingvaluetype==3",
-												                               numericInput("threshold", "Enter threshold value",50)),
+												                               numericInput("missing_val_threshold", "Enter threshold value",50)),
 												              p("Number of markers before filtration:", textOutput("markernumberbefore")),
 												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
-												              #pas encore fait
+												              
 												              downloadButton("Download filtered matrix","Download as csv file"),
-												              actionButton("update", "Update table")
+												              actionButton("save_filtered_table", "Save filtered table"),
+																			htmlOutput("saved_filtered_table", inline = T)
 												          ),
 												          box(width = 12,
 												              title = "Blank substraction",

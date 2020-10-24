@@ -151,16 +151,17 @@ server <- function(input, output, session) {
         return(dt)
       }
       if (input$Missingvaluetype == 2) {
-        min<-apply(dt[,2:length(dt)], 1, FUN = function(x) {min(x[x > 0])})
-        for(j in 2:length(dt)) {
-          i1 <- dt[[j]]==0
-          set(dt, i=which(i1), j=j, value = min[i1])
+        min<-apply(dt[[1]][,6:length(dt[[1]])], 1, FUN = function(x) {min(x[x > 0])})
+        for(j in 6:length(dt[[1]])) {
+          i1 <- dt[[1]][[j]]==0
+          set(dt[[1]], i=which(i1), j=j, value = min[i1])
         }
         return(dt)
       }
       if (input$Missingvaluetype == 3) {
-        value<-input$threshold
-        dt[dt == 0] <- value
+        value<-input$missing_val_threshold
+        dt[[1]][dt[[1]] == 0] <- value
+        print(value)
         return(dt)
       }
 
@@ -168,9 +169,18 @@ server <- function(input, output, session) {
   )
 
   output$markernumberafter <- renderText({
-    nrow(dataTable1())
+    dataTable1()[[1]][,.N]
   })
 
+  # save filtered table
+  observeEvent(input$save_filtered_table,
+    {
+      mt_list[["filtered data"]] <- dataTable1()
+      output$saved_filtered_table <- renderUI({
+        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Filtered table saved'), style = "color: green")
+      })
+    }
+  )
   #my code ? if need to keep, modify dataTable1$df by mt_dataTable
   observeEvent(input$missingvaluesbutton,
                            {
@@ -182,12 +192,12 @@ server <- function(input, output, session) {
                              group <- as.factor(samplemetadata()$GroupID)
 
                              # goal: from replicates, if zero values present in at least one replicate, make all values = 0
-                             # for loop: for each group of samples (grouped by GroupID), 
-                             # get names of samples to define a subset, 
+                             # for loop: for each group of samples (grouped by GroupID),
+                             # get names of samples to define a subset,
                              # check (rowSums) the number of non-zero values (stored in test vector),
                              # replace non-zero values when at least one is zero, at each line
                              # group all subsets in result dataframe
-                             # other potential approach: if zero values in at least 50% of replicates, make all zero, else take average of non-zero values 
+                             # other potential approach: if zero values in at least 50% of replicates, make all zero, else take average of non-zero values
                              tdt0 <- data.table(NULL)
                              for(i in 1:nlevels(group)) {
                                samplenames <- samplemetadata()[samplemetadata()[,GroupID %in% levels(group)[i]], SampleName]
@@ -197,22 +207,22 @@ server <- function(input, output, session) {
                                colSums(tdti > 0)
                                tdt0 <- cbind(tdt0, tdti)
                              }
-                             
+
                              # add variablemetadata columns back
                              tdt0 <- cbind(variablemetadata, tdt0)
-                            
+
                              # goal: replace all zero values by min value (~ LD of a marker)
                              # delete lines with only 0 values
                              tdt0<-tdt0[,-(2:5)]%>%filter_if(is.numeric, any_vars(.>0))
                              # get min value of each line (but > 0)
                              min<-apply(tdt0[,2:length(tdt0)], 1, FUN = function(x) {min(x[x > 0])/2})
-                             
+
                              # for each column, replace 0 values by min value of the line
                              for(j in 2:length(tdt0)) {
                                i1 <- tdt0[[j]]==0
                                set(tdt0, i=which(i1), j=j, value = min[i1])
                              }
-                             
+
                              dataTable1$df[[1]] <- merge(variablemetadata, tdt0, by="PrimaryId")
                            }
   )

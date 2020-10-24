@@ -31,7 +31,8 @@ repfilter<-function(dt, variablemetadata, samplemetadata){
   tdtfiltered <- cbind(dt[,1], tdtfiltered)
   tdtfiltered<-tdtfiltered%>%filter_if(is.numeric, any_vars(.>0))
   tdtfiltered<-merge(variablemetadata, tdtfiltered, by = "PrimaryId")
-  return(tdtfiltered)
+  dtfilteredlist <- list(tdtfiltered, samplemetadata)
+  return(dtfilteredlist)
 }
 
 
@@ -45,7 +46,7 @@ substractblank<-function(dt, samplemetadata){
 
 
 
-# 
+#
 # #replace all zero values by min value (~ LD of a marker)
 # min<-apply(tdtfiltered[,2:length(tdtfiltered)], 1, FUN = function(x) {min(x[x > 0])})
 # #for each column, replace 0 values by min value of the line
