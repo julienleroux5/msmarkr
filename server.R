@@ -181,24 +181,24 @@ server <- function(input, output, session) {
 # Marker tables panel
 # ===================
 
-mt_list <- reactive({
-  mt_list <- c("test")
-  imported_datatable <- dataTable0()
+# creation of a reactiveValues object that will store all new marker tables
+mt_list <- reactiveValues()
 
-  mt_list <- c("A" = mt_list, "B" = imported_datatable)
-  return(mt_list)
+observe({
+  mt_list[["Imported raw data"]] <- dataTable0()
 })
 
 observe({
   updateSelectInput(session, "availablemarkertables",
-    choices = names(mt_list())
+    choices = names(mt_list)
   )
 })
 
+# the marker table selected by the user and used in all following steps
 mt_dataTable <- reactive({
   selected_datatable <- input$availablemarkertables
-  print(selected_datatable)
-  mt_datatable <- mt_list()[selected_datatable]
+  # mt_datatable <- unlist(mt_list[[selected_datatable]], recursive = F)
+  mt_datatable <- mt_list[[selected_datatable]]
   return(mt_datatable)
 })
 
@@ -267,7 +267,7 @@ output$mt_selectedMarkerPlot = renderPlotly({
 # needed to reset selection of rows
 proxy = dataTableProxy('mt_datatable')
 
-observeEvent(input$resetSelection, {
+observeEvent(input$mt_resetSelection, {
   proxy %>% selectRows("")
 })
 
@@ -279,34 +279,34 @@ observeEvent(input$resetSelection, {
 
   output$rawsampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("Samples", "Select sample(s)", (samplelist())
-                       ,selected=samplelist()[1]
+    checkboxGroupInput("Samples", "Select sample(s)", (mt_samplelist())
+                       ,selected=mt_samplelist()[1]
     )
   })
 
   rawselectedSample <- eventReactive(input$rawsampleList, {
-    intens <- dataTable0()[,.input$Samples]
+    intens <- mt_dataTable()[,.input$Samples]
     return(intens)
   })
   selecteddata <- reactive({
-    datamatrix <- dataTable0()[[1]]
+    datamatrix <- mt_dataTable()[[1]]
     datamatrix[,input$Samples, with=F]
   })
 
 output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
-    plotly3Dscatter(dataTable0()[[1]], input$Samples, input$intensitythreshold, input$bubblesize, session)
+    plotly3Dscatter(mt_dataTable()[[1]], input$Samples, input$intensitythreshold, input$bubblesize, session)
   })
   output$rawPlotly <- renderPlotly({
     req(input$Samples)
-    plotly2Dscattergl(dataTable0()[[1]], input$Samples, input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
+    plotly2Dscattergl(mt_dataTable()[[1]], input$Samples, input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
   })
 
 
   # calculate KM, NKM, KMD and add columns to a kendrickResults table
 
   kendrickResults <- reactive({
-    df <- dataTable0()
+    df <- mt_dataTable()
     ratiogroup <- input$ratiogroup
     calculKendrick(df, ratiogroup)
   })
@@ -321,8 +321,8 @@ output$rawPlotly3D <- renderPlotly({
     # render select checkbox input with detected samples from the raw dataframe
     output$kendricksampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("Samples", "Select sample:", (samplelist())
-                       ,selected=samplelist()[1]
+    checkboxGroupInput("Samples", "Select sample:", (mt_samplelist())
+                       ,selected=mt_samplelist()[1]
                        )
     })
 
@@ -359,11 +359,11 @@ output$rawPlotly3D <- renderPlotly({
     #PCA sample choice
   output$pcasampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("pcaSamples", "Select sample(s):", samplelist(), selected=samplelist())
+    checkboxGroupInput("pcaSamples", "Select sample(s):", mt_samplelist(), selected=mt_samplelist())
   })
   #return data table with intensities for samples selected by user in statSamples input
   pcaSelectedSamples <- eventReactive(input$pcaSamples, {
-    statdt <- dataTable0()[[1]][,input$pcaSamples, with=F]
+    statdt <- mt_dataTable()[[1]][,input$pcaSamples, with=F]
     return(statdt)
   })
 
@@ -377,7 +377,7 @@ output$rawPlotly3D <- renderPlotly({
 
     #PCA plot
   output$pcaIndPlotly <- renderPlotly({
-      pcaIndPlot(res.pca(), input$xdim, input$ydim, samplemetadata())
+      pcaIndPlot(res.pca(), input$xdim, input$ydim, mt_samplemetadata())
     })
     output$screePlotly <- renderPlotly({
         screePlot(res.pca())
@@ -394,7 +394,7 @@ output$rawPlotly3D <- renderPlotly({
       #print(event.data$pointNumber[1])
       s <- as.numeric(event.data$pointNumber) + 1
 
-      datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+      datamatrix <- cbind(mt_dataTable()[[1]][s, 1], mt_dataTable()[[1]][s, 6:ncol(mt_dataTable()[[1]])])
 
         pm <- melt(datamatrix, id = c("PrimaryId"))
 
@@ -411,7 +411,7 @@ output$selectedSamples <- renderText({
       input$Samples
     })
     output$markerSummaryPlotly <- renderPlotly({
-      markerSummaryPlot(dataTable0()[[1]], input$selectedmarker)
+      markerSummaryPlot(mt_dataTable()[[1]], input$selectedmarker)
     })
     output$selectedmarker <- renderUI({
       #datatable <- dataTable0()[[1]]
@@ -427,7 +427,7 @@ output$selectedSamples <- renderText({
     # OPLS-DA choose group 1 among list of GroupID
     output$oplsGroup1 <- renderUI({
       selectizeInput("oplsgroup1", "Select group 1:",
-                     choices = unique(samplemetadata()[,GroupID]),
+                     choices = unique(mt_samplemetadata()[,GroupID]),
                      options = list(
                        placeholder = 'Please select an option below',
                        onInitialize = I('function() { this.setValue(""); }')
@@ -437,7 +437,7 @@ output$selectedSamples <- renderText({
     # OPLS-DA choose group 2 among list of GroupID
     output$oplsGroup2 <- renderUI({
       selectizeInput("oplsgroup2", "Select group 2:",
-                     choices = unique(samplemetadata()[,GroupID]),
+                     choices = unique(mt_samplemetadata()[,GroupID]),
                      options = list(
                        placeholder = 'Please select an option below',
                        onInitialize = I('function() { this.setValue(""); }')
@@ -449,12 +449,12 @@ output$selectedSamples <- renderText({
     output$oplsGroupList1 <- renderUI({
       #checkboxGroupInput("oplsSamples", "Select sample(s):", samplelist(), selected=samplelist())
       selectizeInput(
-        'oplsgrouplist1', 'Select samples in group 1', choices = samplelist(), multiple = TRUE
+        'oplsgrouplist1', 'Select samples in group 1', choices = mt_samplelist(), multiple = TRUE
       )
       })
     output$oplsGroupList2 <- renderUI({
       selectizeInput(
-        'oplsgrouplist2', 'Select samples in group 2', choices = samplelist(), multiple = TRUE
+        'oplsgrouplist2', 'Select samples in group 2', choices = mt_samplelist(), multiple = TRUE
       )
     })
     # todo: grouplist2 = samplelist() - selected samples in grouplist1
@@ -465,14 +465,14 @@ output$selectedSamples <- renderText({
        req(input$oplsgroup1)
        req(input$oplsgroup2)
        selectedgroups <- c(input$oplsgroup1, input$oplsgroup2)
-        samplenames <- samplemetadata()[samplemetadata()[,GroupID] %in% selectedgroups, SampleName]
-        oplsdt <- dataTable0()[[1]][, samplenames, with=F]
+        samplenames <- mt_samplemetadata()[mt_samplemetadata()[,GroupID] %in% selectedgroups, SampleName]
+        oplsdt <- mt_dataTable()[[1]][, samplenames, with=F]
         return(oplsdt)
      }
      if(input$oplsRadioGroups == 2) {
        req(input$oplsgrouplist1)
        req(input$oplsgrouplist2)
-       oplsdt <- dataTable0()[[1]][,c(input$oplsgrouplist1, input$oplsgrouplist2), with=F]
+       oplsdt <- mt_dataTable()[[1]][,c(input$oplsgrouplist1, input$oplsgrouplist2), with=F]
        return(oplsdt)
      }
 
@@ -483,7 +483,7 @@ output$selectedSamples <- renderText({
     })
 
     variableMetadata <- reactive({
-      dataTable0()[[1]][,1:5]
+      mt_dataTable()[[1]][,1:5]
     })
 
 
@@ -492,7 +492,7 @@ output$selectedSamples <- renderText({
     groupIDs <- reactive({
       if(input$oplsRadioGroups == 1) {
         # get factor column from selected samples
-        groupIDs <- samplemetadata()[samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
+        groupIDs <- mt_samplemetadata()[mt_samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
       }
@@ -547,7 +547,7 @@ output$selectedSamples <- renderText({
       #print(s)
       # à modifier pour n'avoir que la table des échantillons considérés pour le calcul (et donc affichés)
       #datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
-      datamatrix <- merge(splotdt()[s, 1], dataTable0()[[1]][, -(2:5)], by = "PrimaryId")
+      datamatrix <- merge(splotdt()[s, 1], mt_dataTable()[[1]][, -(2:5)], by = "PrimaryId")
 
       pm <- melt(datamatrix, id = c("PrimaryId"))
 

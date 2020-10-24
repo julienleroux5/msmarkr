@@ -52,7 +52,7 @@ markertablePrepRds <- function(rdsfile){
   
   tdt <- cbind(variablemetadata, tdt)
   
-  dtlist <- list(tdt, samplemetadata)
+  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
   return(dtlist)
   
 }
