@@ -516,7 +516,8 @@ ui <- dashboardPage(skin = "blue",
 												              ),
 												          box(width = 9,
 												              title = "Comparison plot",
-												              plotOutput("comparisonplot", height = 500))
+												              plotOutput("comparisonplot", height = 500),
+												              )
 												              )
 
 												        ),

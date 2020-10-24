@@ -137,8 +137,8 @@ server <- function(input, output, session) {
   output$markernumberbefore <- renderText({
     dataTable0()[[1]][,.N]
   })
-  
-  
+
+
   dataTable1 <- reactive(
     {
       datamatrix <- dataTable0()[[1]]
@@ -352,15 +352,16 @@ output$rawPlotly3D <- renderPlotly({
   })
 
 #    df <- mt_dataTable()
- #   ratiogroup <- input$ratiogroup
- #   calculKendrick(df, ratiogroup)
+#    ratiogroup <- input$ratiogroup
+#    calculKendrick(df, ratiogroup)
+#    calculKendrick(dataTable0()[[1]], output$KendrickSamples, input$ratiogroup)
  # })
   # dropdown menu for plot type
  # plotType <- reactive({
- #   if(input$plottype == 1) {pt <- "classic"}
- #   else {pt <- "plotly"}
- #   return(pt)
- #   })
+  #  if(input$plottype == 1) {pt <- "classic"}
+  #  else {pt <- "plotly"}
+  #  return(pt)
+   # })
 
 
     # render select checkbox input with detected samples from the raw dataframe
@@ -370,7 +371,7 @@ output$rawPlotly3D <- renderPlotly({
                        ,selected=mt_samplelist()[1]
                        )
     })
-  # calculate KM, NKM, KMD and add columns to a kendrickResults table
+# calculate KM, NKM, KMD and add columns to a kendrickResults table
 
   kendrickResults <- reactive({
       calculKendrick(dataTable0()[[1]], input$KendrickSamples, input$ratiogroup)
@@ -455,62 +456,62 @@ output$rawPlotly3D <- renderPlotly({
     })
     output$`3compGroupList1` <- renderUI({
       selectizeInput(
-        '3compgrouplist1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+        '3compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
       )
     })
     output$`3compGroupList2` <- renderUI({
       selectizeInput(
-        '3compgrouplist2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+        '3compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
       )
     })
     output$`3compGroupList3` <- renderUI({
       selectizeInput(
-        '3compgrouplist3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+        '3compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList1` <- renderUI({
       selectizeInput(
-        '4compgrouplist1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+        '4compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList2` <- renderUI({
       selectizeInput(
-        '4compgrouplist2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+        '4compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList3` <- renderUI({
       selectizeInput(
-        '4compgrouplist3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+        '4compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList4` <- renderUI({
       selectizeInput(
-        '4compgrouplist4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+        '4compGroupList4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
       )
     })
     output$compGroupList1 <- renderUI({
       selectizeInput(
-        'compgrouplist1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+        'compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
       )
     })
     output$compGroupList2 <- renderUI({
       selectizeInput(
-        'compgrouplist2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+        'compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
       )
     })
     output$compGroupList3 <- renderUI({
       selectizeInput(
-        'compgrouplist3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+        'compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
       )
     })
     output$compGroupList4 <- renderUI({
       selectizeInput(
-        'compgrouplist4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+        'compGroupList4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
       )
     })
     output$compGroupList5 <- renderUI({
       selectizeInput(
-        'compgrouplist5', 'Select sample(s) in group 5', choices = samplelist(), multiple = TRUE
+        'compGroupList5', 'Select sample(s) in group 5', choices = samplelist(), multiple = TRUE
       )
     })
 
