@@ -391,8 +391,8 @@ output$rawPlotly3D <- renderPlotly({
 
     # render Kendrick plot
   output$kendrickPlot <- renderPlotly({
-    RawKendrickPlot(kendrickResults(), input$threshold, session)
-  }) 
+    RawKendrickPlot(kendrickResults(), input$kendrick_threshold, session)
+  })
 
 
 # Stats panel
@@ -403,7 +403,7 @@ output$rawPlotly3D <- renderPlotly({
 
     filteredData <- reactive({
       datamatrix <- dataTable0()[[1]]
-      dtfiltered <- dtfilter(datamatrix, input$threshold)
+      dtfiltered <- dtfilter(datamatrix, input$summary_threshold)
       return(dtfiltered)
     })
 

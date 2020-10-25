@@ -42,9 +42,9 @@ ui <- dashboardPage(skin = "blue",
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs") #,
-												  # menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
-												         ),
+												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
+												   #      ),
 												menuItem("Available marker tables", tabName = "markertables", icon = icon("list")),
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
@@ -157,10 +157,9 @@ ui <- dashboardPage(skin = "blue",
 												                               numericInput("missing_val_threshold", "Enter threshold value",50)),
 												              p("Number of markers before filtration:", textOutput("markernumberbefore")),
 												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
-												              
+												              #pas encore fait
 												              downloadButton("Download filtered matrix","Download as csv file"),
-												              actionButton("save_filtered_table", "Save filtered table"),
-																			htmlOutput("saved_filtered_table", inline = T)
+												              actionButton("update", "Update table")
 												          ),
 												          box(width = 12,
 												              title = "Blank substraction",
@@ -172,17 +171,17 @@ ui <- dashboardPage(skin = "blue",
 
 												        )
 												),
-												tabItem(tabName = "missingvalues",
-												        fluidRow(
-												          box(width = 12,
-												              title = "Fill missing values",
-												              status = "primary",
-												              p("Make triplicates to zero when at least one zero among triplicates"),
-												              p("For each marker, fill all zero values with the minimum value of the marker"),
-												              actionButton("missingvaluesbutton", "Process")
-												          )
-												        )
-												),
+												# tabItem(tabName = "missingvalues",
+												#         fluidRow(
+												#           box(width = 12,
+												#               title = "Fill missing values",
+												#               status = "primary",
+												#               p("Make triplicates to zero when at least one zero among triplicates"),
+												#               p("For each marker, fill all zero values with the minimum value of the marker"),
+												#               actionButton("missingvaluesbutton", "Process")
+												#           )
+												#         )
+												# ),
                                                                                                                                                                                                                                           tabItem(tabName = "markertables",
                                                                                                                                                                                                                                                             fluidRow(
                                                       box(width = 3,
@@ -297,9 +296,9 @@ ui <- dashboardPage(skin = "blue",
                                       #            choices = list("Classic" = 1, "Plotly" = 2),
                                       #            selected = 2),
                                       textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
-                                      sliderInput("threshold", label="Features' area threshold", min = 0, max=10000, step=1000, value=0),
+                                      sliderInput("kendrick_threshold", label="Features' area threshold", min = 0, max=10000, step=1000, value=0),
                                       uiOutput("kendricksampleList"),
-                                      hr(),
+                                      hr()
                                      # actionButton("calculbutton", label = "Calculate and Plot")
                                   ),
 
@@ -352,7 +351,7 @@ ui <- dashboardPage(skin = "blue",
 												              collapsible = T)
 												        )
 												        ),
-												
+
 												tabItem(tabName = "basicstats",
 												        fluidRow(
 												          box(width=3,
@@ -384,7 +383,7 @@ ui <- dashboardPage(skin = "blue",
 												              )
 												          )
 												        ),
-												
+
 												tabItem(tabName = "comparison",
 												        fluidRow(
 												          box(width=3,
@@ -415,27 +414,26 @@ ui <- dashboardPage(skin = "blue",
 												              ),
 												          box(width = 9,
 												              title = "Comparison plot",
-												              plotOutput("comparisonplot", height = 500),
-												              )
-												              )
-												          
-												        ),
-=======
-												              collapsible = TRUE,
-												              #textInput("threshold", label = "Value of threshold used to filter lowest peaks", value = "Enter threshold value"),
-												              sliderInput("threshold", "Value of threshold used to filter lowest peaks", min = 0, max = 100000,
-												                          value = 0, step = 0.1, round = 0),
+												              plotOutput("comparisonplot", height = 500)
+                                    )
+                                  ),
 
-												              selectInput("xaxis", label = h4("X axis"),
-												                          choices = list("m/z", "RetentionTime", "DriftTime"),
-												                          selected = "RetentionTime"),
-												              selectInput("yaxis", label = h4("Y axis"),
-												                          choices = list("m/z", "RetentionTime", "DriftTime"),
-												                          selected = "m/z"),
-												              uiOutput("statsampleList"),
-												              hr(),
-												              actionButton("statplot", "New plot")
-												          ),
+												       # ),
+												        #      collapsible = TRUE,
+												              #textInput("threshold", label = "Value of threshold used to filter lowest peaks", value = "Enter threshold value"),
+												         #     sliderInput("threshold", "Value of threshold used to filter lowest peaks", min = 0, max = 100000,
+												          #                value = 0, step = 0.1, round = 0),
+
+												           #   selectInput("xaxis", label = h4("X axis"),
+												            #              choices = list("m/z", "RetentionTime", "DriftTime"),
+												            #              selected = "RetentionTime"),
+												            #  selectInput("yaxis", label = h4("Y axis"),
+												            #              choices = list("m/z", "RetentionTime", "DriftTime"),
+												            #              selected = "m/z"),
+												            #  uiOutput("statsampleList"),
+												            #  hr(),
+												            #  actionButton("statplot", "New plot")
+												        #  ),
 
 
 												          box(
@@ -450,10 +448,8 @@ ui <- dashboardPage(skin = "blue",
 												            plotlyOutput("summaryBoxplots")
 
 												          )  # end box
-												        )
+												        #)
 												), #end tabItem
->>>>>>> 966321d... few modifications to enable Nina modifications
-
 												tabItem(tabName = "basicstats",
 												        fluidRow(
 												          box(width=3,
@@ -516,8 +512,7 @@ ui <- dashboardPage(skin = "blue",
 												              ),
 												          box(width = 9,
 												              title = "Comparison plot",
-												              plotOutput("comparisonplot", height = 500),
-												              )
+												              plotOutput("comparisonplot", height = 500))
 												              )
 
 												        ),
