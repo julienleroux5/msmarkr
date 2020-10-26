@@ -21,7 +21,7 @@ markertablePrep <- function(dt){
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
 
-    dtlist <- list(tdt, samplemetadata)
+    dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
   return(dtlist)
 
 }

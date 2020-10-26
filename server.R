@@ -5,12 +5,12 @@ server <- function(input, output, session) {
 # First panel content : file selection. Calling markertablePrep function from load-data.R
 # =======================
 
-  # dropdown menu for plot type
-#  dataType <- reactive({
-#    if(input$datatype == 1) {datatype <- "csv"}
-#    else {datatype <- "rds"}
-#    return(datatype)
-#  })
+#  dropdown menu for plot type
+ # dataType <- reactive({
+ #   if(input$datatype == 1) {datatype <- "csv"}
+ #   else {datatype <- "rds"}
+ #   return(datatype)
+ # })
 
    dataTable0 <- reactive(
     {
@@ -367,27 +367,15 @@ output$rawPlotly3D <- renderPlotly({
     # render select checkbox input with detected samples from the raw dataframe
     output$kendricksampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("Samples", "Select sample:", (mt_samplelist())
+    checkboxGroupInput("kendrickSamples", "Select sample:", (mt_samplelist())
                        ,selected=mt_samplelist()[1]
                        )
     })
 # calculate KM, NKM, KMD and add columns to a kendrickResults table
 
   kendrickResults <- reactive({
-      calculKendrick(dataTable0()[[1]], input$KendrickSamples, input$ratiogroup)
+      calculKendrick(mt_dataTable()[[1]], input$kendrickSamples, input$ratiogroup)
   })
-
-  #Choose sample
-  selectedSample <- eventReactive(input$calculbutton, {
-    df <- kendrickResults()[which(kendrickResults()$sample==input$Samples) & kendrickResults()$value != 0,]
-    return(df)
-  })
-
-  #Button : plot for the selected sample and formula
-
-  #kendrickPlot <- eventReactive(input$calculbutton, {
-
-  #})
 
     # render Kendrick plot
   output$kendrickPlot <- renderPlotly({
