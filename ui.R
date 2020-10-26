@@ -16,6 +16,11 @@ library(plotly)
 library(DT)
 library(data.table)
 library(dplyr)
+library(limma)
+library(eulerr)
+library(UpSetR)
+library(RColorBrewer)
+library(Rdisop)
 source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
@@ -25,6 +30,9 @@ source("statPlot.R")
 source("plotly3D.R")
 source("pca.R")
 source("oplsda.R")
+#source("pretraitement fonction.R")
+#source("sample comparison fonction.R")
+#source("basic stats fonction.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -33,11 +41,15 @@ ui <- dashboardPage(skin = "blue",
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs"),
+												  menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
+												         ),
+												menuItem("Available marker tables", tabName = "markertables", icon = icon("list")),
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
 												  menuSubItem("Marker Summary Plot", tabName = "summaryplot", icon = icon("bar-chart")),
-												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart"))),
+												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart")),
+												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("bar-chart"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Basic stats", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
@@ -70,7 +82,7 @@ ui <- dashboardPage(skin = "blue",
                                     ),
 																		"Choose the type of marker table file you want to upload:",br(),
 																		selectInput("dataType", label = "Data type",
-																		            choices = list("UNIFI CSV file" = 1, "patRoon RDS file" = 2),
+																		            choices = list("UNIFI CSV file" = 1, "patRoon RDS file" = 2, "demo dataset" = 3),
 																		            selected = 1),
 																		conditionalPanel("input.dataType == 1",
 																		                 fileInput("file0", "Choose CSV File",
@@ -79,12 +91,16 @@ ui <- dashboardPage(skin = "blue",
 																		                                      ".csv"))
 																		                 ),
 																		conditionalPanel("input.dataType == 2",
-																		                 fileInput("file1", "Choose RDS File",
+																		                 fileInput("file1", "Choose featureGroups RDS File",
+																		                           accept = c("text/rds",
+																		                                      "text/rds",
+																		                                      ".rds")),
+																		                 fileInput("file2", "Choose formulas RDS File",
 																		                           accept = c("text/rds",
 																		                                      "text/rds",
 																		                                      ".rds"))
 																		                  )
-																		
+
                                   ),
                                   box(
 																		title = "Information about imported marker table",
@@ -97,14 +113,14 @@ ui <- dashboardPage(skin = "blue",
                                   box(
                                     title = "Imported table",
                                     width = 12,
-                                    dataTableOutput("datatable0"),
+                                    dataTableOutput("datatable1"),
                                     actionButton("resetSelection", "Reset selection")
                                   ),
 																	box(title = "Selected marker(s)",
 																	    width = 12,
 																	    p("Select rows in the table above"),
 																	    plotlyOutput("selectedMarkerPlot")
-																	      
+
 																	      )
                                 )
                         ),
@@ -124,7 +140,7 @@ ui <- dashboardPage(skin = "blue",
 															)
 														)
 												),
-
+												#Third tab-content: preprocess
 												tabItem(tabName = "preprocess",
 												        fluidRow(
 												          box(width = 12,
@@ -134,6 +150,49 @@ ui <- dashboardPage(skin = "blue",
 												          )
 												        )
 												),
+												tabItem(tabName = "missingvalues",
+												        fluidRow(
+												          box(width = 12,
+												              title = "Fill missing values",
+												              status = "primary",
+												              p("Make triplicates to zero when at least one zero among triplicates"),
+												              p("For each marker, fill all zero values with the minimum value of the marker"),
+												              actionButton("missingvaluesbutton", "Process")
+												          )
+												        )
+												),
+                                                                                                                                                                                                                                          tabItem(tabName = "markertables",
+                                                                                                                                                                                                                                                            fluidRow(
+                                                      box(width = 3,
+                                                                        title = "Marker tables available in memory",
+                                                                        status = "primary",
+                                                                        "Please select a marker table to be used in all following steps :",
+                                                                        selectInput("availablemarkertables", label = "Available Marker Tables",
+                                                                        choices = NULL
+                                                                        )
+
+                                                      ),
+                                                      box(width = 9,
+                                                                        title = "Information about the selected marker table",
+                                                                        status = "primary",
+                                                                        collapsible = T,
+                                                                        "Number of markers:", textOutput("mt_markernumber"),
+                                                                        "Number of samples:", textOutput("mt_samplenumber"),
+                                                                        "Sample metadata:", tableOutput("mt_samplemetadata")
+                                                      ),
+                                                      box(width = 12,
+                                                                        title = "Marker table",
+                                                                        dataTableOutput("mt_datatable"),
+                                                                        actionButton("mt_resetSelection", "Reset selection")
+                                                                        ),
+                                                      box(width = 12,
+                                                                        title = "Selected marker(s)",
+                                                                        p("Select rows in the table above"),
+                                                                        plotlyOutput("mt_selectedMarkerPlot")
+                                                           )
+                                                                                                                                                                                                                                                            )
+
+                                                                                                                                                                                                                                          ),
 												#Third tab-content:
 
 												tabItem(tabName = "rawplot",
@@ -145,7 +204,7 @@ ui <- dashboardPage(skin = "blue",
 												              selectInput("rawplottype", label = "Plot type",
 												                          choices = list("2D" = 1, "3D" = 2),
 												                          selected = 1),
-												              sliderInput("intensitythreshold", "Marker intensity threshold", min = 0, max = 10000,
+												              sliderInput("intensitythreshold", "Marker area threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
                                       sliderInput("bubblesize", "Sizes of markers", min = 0, max = 100,
             												                          value = c(1,50), step = 1, round = 0),
@@ -187,12 +246,12 @@ ui <- dashboardPage(skin = "blue",
 												              selectInput("selecttable", label = "Select Table",
 												                          choices = c("test","test2"),
 												                          selected = 1),
-												              
+
 												              uiOutput("selectedmarker"),
-												            
+
 												              hr()
 												          ),
-												          
+
 												          box(
 												            title = "Marker Summary Plot",
 												            width = 9,
@@ -212,29 +271,113 @@ ui <- dashboardPage(skin = "blue",
                                       status = "primary",
                                       # solidHeader = TRUE,
                                       collapsible = TRUE,
-                                      selectInput("plottype", label = "Plot type",
-                                                  choices = list("Classic" = 1, "Plotly" = 2),
-                                                  selected = 2),
-                                      textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "Enter formula..."),
+                                      #selectInput("plottype", label = "Plot type",
+                                      #            choices = list("Classic" = 1, "Plotly" = 2),
+                                      #            selected = 2),
+                                      textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                      sliderInput("threshold", label="Features' area threshold", min = 0, max=10000, step=1000, value=0),
                                       uiOutput("kendricksampleList"),
                                       hr(),
-                                      actionButton("calculbutton", label = "Calculate and Plot")
+                                     # actionButton("calculbutton", label = "Calculate and Plot")
                                   ),
 
                                   box(
                                     title = "Plot",
                                     width = 9,
                                     status = "primary",
-                                    conditionalPanel("input.plottype == 1",
-                                                     plotOutput("kendrickPlot", height = 500)
-                                    ),
-                                    conditionalPanel("input.plottype == 2",
-                                                     plotlyOutput("kendrickPlotly", height = 500)
+                                    plotlyOutput("kendrickPlot", height = 500)
                                     )
-                                  )
 
                                 )
                         ),
+												
+												tabItem(tabName = "vankrevelenplot",
+												        fluidRow(
+												          box(width=3,
+												              title = "Van Krevelen plot",
+												              status = "primary",
+												              p("Van Krevelen plot are only possible when the input are RDS files from patRoon"),
+												              selectInput("xratio", label = "Ratio for x axis",
+												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+												                          selected = 1),
+												              selectInput("yratio", label = "Ratio for y axis",
+												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+												                          selected = 2),
+												              p("samplelist")),
+												          box(width=9,
+												              title = "Plot",
+												              status= "primary",
+												              collapsible = T)
+												        )
+												        ),
+												
+												tabItem(tabName = "basicstats",
+												        fluidRow(
+												          box(width=3,
+												              title = "Basic stats",
+												              status="primary",
+												              uiOutput("sampleListchoice")
+												          ),
+												          box(width = 9,
+												              title = "Number of marker per sample",
+												              status = "primary",
+												              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
+												              collapsible = T,
+												              plotlyOutput("MarkersbySample", height = 500)
+												          ),
+												          box(width = 9,
+												              title = "Properties of markers - Average table",
+												              status = "primary",
+												              collapsible = T,
+												              tableOutput("average")
+												          ),
+												          box(width = 9,
+												              title = "Properties of markers - Distribution",
+												              status = "primary",
+												              collapsible = T,
+												              selectInput("distributionaxis", label = "Distribution type",
+												                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
+												                          selected = 1),
+												              plotlyOutput("distribution", height = 500)
+												              )
+												          )
+												        ),
+												
+												tabItem(tabName = "comparison",
+												        fluidRow(
+												          box(width=3,
+												              title = "Group Comparison",
+												              selectInput("Graphtype", label = "Comparison plot type",
+												                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
+												                          selected = 1),
+												              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+												                           min=2, max=5, step=1),
+												              conditionalPanel("input.Nbgroups==2",
+												                               uiOutput("2compGroupList1"),
+												                               uiOutput("2compGroupList2")),
+												              conditionalPanel("input.Nbgroups==3",
+												                               uiOutput("3compGroupList1"),
+												                               uiOutput("3compGroupList2"),
+												                               uiOutput("3compGroupList3")),
+												              conditionalPanel("input.Nbgroups==4",
+												                               uiOutput("4compGroupList1"),
+												                               uiOutput("4compGroupList2"),
+												                               uiOutput("4compGroupList3"),
+												                               uiOutput("4compGroupList4")),
+												              conditionalPanel("input.Nbgroups==5",
+												                               uiOutput("compGroupList1"),
+												                               uiOutput("compGroupList2"),
+												                               uiOutput("compGroupList3"),
+												                               uiOutput("compGroupList4"),
+												                               uiOutput("compGroupList5"))
+												              ),
+												          box(width = 9,
+												              title = "Comparison plot",
+												              plotOutput("comparisonplot", height = 500),
+												              )
+												              )
+												          
+												        ),
 
                         #Fifth tab-content: PCA
 
@@ -254,7 +397,7 @@ ui <- dashboardPage(skin = "blue",
                                                   choices = list("Yes" = TRUE, "No" = FALSE),
                                                   selected = "Yes"),
                                       uiOutput("pcasampleList"),
-												              
+
 												              actionButton("pcacalcbutton", "Calculate and plot")
 												          ),
 
@@ -282,7 +425,7 @@ ui <- dashboardPage(skin = "blue",
 												            width = 12,
 												            status = "primary",
 												            plotlyOutput("pcaSelectedMarkerPlot")
-												            
+
 												          )
 
 												          )
@@ -297,14 +440,14 @@ ui <- dashboardPage(skin = "blue",
 												              status = "primary",
 												              collapsible = TRUE,
 												              radioButtons("oplsRadioGroups", label = h4("Choose between option 1 and 2"),
-												                           choices = list("1. Select two groups among available group IDs" = 1, "2. Make two groups from the list of samples" = 2), 
+												                           choices = list("1. Select two groups among available group IDs" = 1, "2. Make two groups from the list of samples" = 2),
 												                           selected = 1),
 												              hr(),
 												              conditionalPanel("input.oplsRadioGroups == 1",
 												                  tags$b("Select two groups:"),
 												                  br(),br(),
 												                  uiOutput("oplsGroup1"),
-												                  uiOutput("oplsGroup2")             
+												                  uiOutput("oplsGroup2")
 												              ),
 												              conditionalPanel("input.oplsRadioGroups == 2",
 	    											              tags$b("Make two groups from the list of samples (be careful not to include some samples in both groups):"),
@@ -312,7 +455,7 @@ ui <- dashboardPage(skin = "blue",
 	    											              uiOutput("oplsGroupList1"),
 					    							              uiOutput("oplsGroupList2")
 												              ),
-												              
+
 												              #textOutput("selectedGroups"),
 												              actionButton("oplscalcbutton", "Calculate and plot")
 												          ),
@@ -335,7 +478,7 @@ ui <- dashboardPage(skin = "blue",
 												            width = 12,
 												            status = "primary",
 												            plotlyOutput("oplsSelectedMarkerPlot")
-												            
+
 												          )
 
 												          ) # end FluidRow

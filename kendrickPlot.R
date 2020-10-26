@@ -1,5 +1,5 @@
 #Kendrick plot
-RawKendrickPlot <- function(df, type = c("classic","plotly")){
+RawKendrickPlot <- function(df, threshold, session){
 library(plotly)
 
 
@@ -9,17 +9,16 @@ library(plotly)
 #df <- get(paste("dftstack",n,sep=""))
 
 # graph "classic" Kendrick plot
-  if(type=="classic"){ 
-    p <- plot(df$NKM,df$KMD)
-  }
+  #if(type==1){ 
+   # p <- plot(df$KMn,df$KMD, split=df$variable)
+  #}
   
 #Graphes avec plotly
-  if(type=="plotly"){
-    radius <- sqrt(df$value/ pi) * 0.5
-    p <- plot_ly(x = ~NKM, y = ~KMD, data=df, size = radius)
-    p <- add_trace(p, text = paste("value : ",df$value))
-  }
-  p <- toWebGL(p)
+  max<-max(df$value)
+  updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = max)
+  df<-df%>%filter(value>threshold)
+  radius <- sqrt(df$value/ pi) * 0.5
+  p <- plot_ly(alpha=0.5, x = ~KMn, y = ~KMD, data=df, size = radius, split = df$variable)
   return(p)
 }
 
