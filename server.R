@@ -5,12 +5,12 @@ server <- function(input, output, session) {
 # First panel content : file selection. Calling markertablePrep function from load-data.R
 # =======================
 
-  # dropdown menu for plot type
-#  dataType <- reactive({
-#    if(input$datatype == 1) {datatype <- "csv"}
-#    else {datatype <- "rds"}
-#    return(datatype)
-#  })
+#  dropdown menu for plot type
+ # dataType <- reactive({
+ #   if(input$datatype == 1) {datatype <- "csv"}
+ #   else {datatype <- "rds"}
+ #   return(datatype)
+ # })
 
    dataTable0 <- reactive(
     {
@@ -35,7 +35,6 @@ server <- function(input, output, session) {
       return(dt)
     }
   )
-
   samplemetadata <- reactive(
     {
       if (!is.null(dataTable0())) return(dataTable0()[[2]])
@@ -130,9 +129,59 @@ server <- function(input, output, session) {
 
 # Preprocess panel
 # ================
-  
+# Nina code
 
-  
+  # Filtration on replicate : remove all markers that are not present in all replicate of a given sample (defined by GroupID)
+  # Give the number of total markers before and after the filtration
+  # Fill in missing value depending on the user's choice : with 0, with LD = min value of marker, with a given threshold
+  output$markernumberbefore <- renderText({
+    dataTable0()[[1]][,.N]
+  })
+
+
+  dataTable1 <- reactive(
+    {
+      datamatrix <- dataTable0()[[1]]
+      samplemetadata <- dataTable0()[[2]]
+      variablemetadata <- datamatrix[,1:5]
+      datamatrix <- datamatrix[,-(2:5)]
+      dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+
+      if (input$Missingvaluetype == 1) {
+        return(dt)
+      }
+      if (input$Missingvaluetype == 2) {
+        min<-apply(dt[[1]][,6:length(dt[[1]])], 1, FUN = function(x) {min(x[x > 0])})
+        for(j in 6:length(dt[[1]])) {
+          i1 <- dt[[1]][[j]]==0
+          set(dt[[1]], i=which(i1), j=j, value = min[i1])
+        }
+        return(dt)
+      }
+      if (input$Missingvaluetype == 3) {
+        value<-input$missing_val_threshold
+        dt[[1]][dt[[1]] == 0] <- value
+        print(value)
+        return(dt)
+      }
+
+    }
+  )
+
+  output$markernumberafter <- renderText({
+    dataTable1()[[1]][,.N]
+  })
+
+  # save filtered table
+  observeEvent(input$save_filtered_table,
+    {
+      mt_list[["filtered data"]] <- dataTable1()
+      output$saved_filtered_table <- renderUI({
+        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Filtered table saved'), style = "color: green")
+      })
+    }
+  )
+  #my code ? if need to keep, modify dataTable1$df by mt_dataTable
   observeEvent(input$missingvaluesbutton,
                            {
 
@@ -143,12 +192,12 @@ server <- function(input, output, session) {
                              group <- as.factor(samplemetadata()$GroupID)
 
                              # goal: from replicates, if zero values present in at least one replicate, make all values = 0
-                             # for loop: for each group of samples (grouped by GroupID), 
-                             # get names of samples to define a subset, 
+                             # for loop: for each group of samples (grouped by GroupID),
+                             # get names of samples to define a subset,
                              # check (rowSums) the number of non-zero values (stored in test vector),
                              # replace non-zero values when at least one is zero, at each line
                              # group all subsets in result dataframe
-                             # other potential approach: if zero values in at least 50% of replicates, make all zero, else take average of non-zero values 
+                             # other potential approach: if zero values in at least 50% of replicates, make all zero, else take average of non-zero values
                              tdt0 <- data.table(NULL)
                              for(i in 1:nlevels(group)) {
                                samplenames <- samplemetadata()[samplemetadata()[,GroupID %in% levels(group)[i]], SampleName]
@@ -158,22 +207,22 @@ server <- function(input, output, session) {
                                colSums(tdti > 0)
                                tdt0 <- cbind(tdt0, tdti)
                              }
-                             
+
                              # add variablemetadata columns back
                              tdt0 <- cbind(variablemetadata, tdt0)
-                            
+
                              # goal: replace all zero values by min value (~ LD of a marker)
                              # delete lines with only 0 values
                              tdt0<-tdt0[,-(2:5)]%>%filter_if(is.numeric, any_vars(.>0))
                              # get min value of each line (but > 0)
                              min<-apply(tdt0[,2:length(tdt0)], 1, FUN = function(x) {min(x[x > 0])/2})
-                             
+
                              # for each column, replace 0 values by min value of the line
                              for(j in 2:length(tdt0)) {
                                i1 <- tdt0[[j]]==0
                                set(tdt0, i=which(i1), j=j, value = min[i1])
                              }
-                             
+
                              dataTable1$df[[1]] <- merge(variablemetadata, tdt0, by="PrimaryId")
                            }
   )
@@ -302,53 +351,225 @@ output$rawPlotly3D <- renderPlotly({
     plotly2Dscattergl(mt_dataTable()[[1]], input$Samples, input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
   })
 
-
 #    df <- mt_dataTable()
- #   ratiogroup <- input$ratiogroup
- #   calculKendrick(df, ratiogroup)
+#    ratiogroup <- input$ratiogroup
+#    calculKendrick(df, ratiogroup)
+#    calculKendrick(dataTable0()[[1]], output$KendrickSamples, input$ratiogroup)
  # })
   # dropdown menu for plot type
  # plotType <- reactive({
- #   if(input$plottype == 1) {pt <- "classic"}
- #   else {pt <- "plotly"}
- #   return(pt)
- #   })
+  #  if(input$plottype == 1) {pt <- "classic"}
+  #  else {pt <- "plotly"}
+  #  return(pt)
+   # })
 
 
     # render select checkbox input with detected samples from the raw dataframe
     output$kendricksampleList <- renderUI({
     #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("Samples", "Select sample:", (mt_samplelist())
+    checkboxGroupInput("kendrickSamples", "Select sample:", (mt_samplelist())
                        ,selected=mt_samplelist()[1]
                        )
     })
-  # calculate KM, NKM, KMD and add columns to a kendrickResults table
+# calculate KM, NKM, KMD and add columns to a kendrickResults table
 
   kendrickResults <- reactive({
-      calculKendrick(dataTable0()[[1]], input$KendrickSamples, input$ratiogroup)
+      calculKendrick(mt_dataTable()[[1]], input$kendrickSamples, input$ratiogroup)
   })
-
-  #Choose sample
-
-  selectedSample <- eventReactive(input$calculbutton, {
-    df <- kendrickResults()[which(kendrickResults()$sample==input$Samples) & kendrickResults()$value != 0,]
-    return(df)
-  })
-
-  #Button : plot for the selected sample and formula
-
-  #kendrickPlot <- eventReactive(input$calculbutton, {
-
-  #})
 
     # render Kendrick plot
   output$kendrickPlot <- renderPlotly({
-    RawKendrickPlot(kendrickResults(), input$threshold, session)
-  }) 
+    RawKendrickPlot(kendrickResults(), input$kendrick_threshold, session)
+  })
 
 
 # Stats panel
 # ===========
+
+# Summary statistics
+# ---
+
+    filteredData <- reactive({
+      datamatrix <- dataTable0()[[1]]
+      dtfiltered <- dtfilter(datamatrix, input$summary_threshold)
+      return(dtfiltered)
+    })
+
+    # Render the filtered data table to display it on the first panel
+    output$filtereddata <- renderDT(
+      filteredData(),
+      style = "bootstrap",
+      filter = "top",
+      options = list(scrollX = TRUE)
+    )
+
+    # Summary boxplots
+    output$summaryBoxplots <- renderPlotly({
+      if (!is.null(filteredData()))
+      summaryBoxplots(filteredData(), session)
+    })
+
+# Basic stats
+# ---
+    output$MarkersbySample <- renderPlotly({
+      NbMarker(dataTable0()[[1]], dataTable0()[[2]])
+    })
+
+    output$sampleListchoice <- renderUI({
+      checkboxGroupInput("SamplesStats", "Select sample(s)", (samplelist())
+                         ,selected=samplelist()[1]
+      )
+    })
+
+    output$average<- renderTable({
+      Propaverage(dataTable0()[[1]], input$SamplesStats)
+    })
+
+    output$distribution<- renderPlotly({
+      distribution(dataTable0()[[1]], input$SamplesStats, input$distributionaxis)
+    })
+
+
+# Group comparison
+# ---
+    output$`2compGroupList1`<- renderUI({
+      selectizeInput(
+        '2compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`2compGroupList2` <- renderUI({
+      selectizeInput(
+        '2compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`3compGroupList1` <- renderUI({
+      selectizeInput(
+        '3compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`3compGroupList2` <- renderUI({
+      selectizeInput(
+        '3compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`3compGroupList3` <- renderUI({
+      selectizeInput(
+        '3compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList1` <- renderUI({
+      selectizeInput(
+        '4compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList2` <- renderUI({
+      selectizeInput(
+        '4compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList3` <- renderUI({
+      selectizeInput(
+        '4compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$`4compGroupList4` <- renderUI({
+      selectizeInput(
+        '4compGroupList4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList1 <- renderUI({
+      selectizeInput(
+        'compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList2 <- renderUI({
+      selectizeInput(
+        'compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList3 <- renderUI({
+      selectizeInput(
+        'compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList4 <- renderUI({
+      selectizeInput(
+        'compGroupList4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+      )
+    })
+    output$compGroupList5 <- renderUI({
+      selectizeInput(
+        'compGroupList5', 'Select sample(s) in group 5', choices = samplelist(), multiple = TRUE
+      )
+    })
+
+    compgroupsamples <- reactive({
+      samplemetadata<-dataTable0()[[2]]
+
+      if(input$Nbgroups == 2) {
+        req(input$`2compGroupList1`)
+        req(input$`2compGroupList2`)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`2compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`2compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        dt<-rbind(t1,t2)
+      }
+
+      if(input$Nbgroups == 3) {
+        req(input$`3compGroupList1`)
+        req(input$`3compGroupList2`)
+        req(input$`3compGroupList3`)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`3compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`3compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        t3<-samplemetadata[samplemetadata$SampleName %in% input$`3compGroupList3` ,]
+        t3$Compgroup<-"Group3"
+        dt<-rbind(t1,t2,t3)
+      }
+
+      if(input$Nbgroups == 4) {
+        req(input$`4compGroupList1`)
+        req(input$`4compGroupList2`)
+        req(input$`4compGroupList3`)
+        req(input$`4compGroupList4`)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        t3<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList3` ,]
+        t3$Compgroup<-"Group3"
+        t4<-samplemetadata[samplemetadata$SampleName %in% input$`4compGroupList4` ,]
+        t4$Compgroup<-"Group4"
+        dt<-rbind(t1,t2,t3, t4)
+      }
+
+      if(input$Nbgroups == 5) {
+        req(input$compGroupList1)
+        req(input$compGroupList2)
+        req(input$compGroupList3)
+        req(input$compGroupList4)
+        req(input$compGroupList5)
+        t1<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList1` ,]
+        t1$Compgroup<-"Group1"
+        t2<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList2` ,]
+        t2$Compgroup<-"Group2"
+        t3<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList3` ,]
+        t3$Compgroup<-"Group3"
+        t4<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList4` ,]
+        t4$Compgroup<-"Group4"
+        t5<-samplemetadata[samplemetadata$SampleName %in% input$`compGroupList5` ,]
+        t5$Compgroup<-"Group5"
+        dt<-rbind(t1,t2,t3, t4,t5)
+      }
+      return(dt)
+    })
+
+
+    output$comparisonplot <- renderPlot({
+      Grpcomp(dataTable0()[[1]], compgroupsamples(), input$Graphtype)
+    })
 
 # PCA
 # ---
@@ -552,7 +773,6 @@ output$selectedSamples <- renderText({
         layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
                xaxis = list(title = ""),
                yaxis = list(title = "Intensity"))
-
 
     })
 

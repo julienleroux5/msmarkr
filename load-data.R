@@ -2,6 +2,7 @@
 #library(data.table)
 
 markertablePrep <- function(dt){
+
   #dt <- fread("MarkerTable-ozone-pos.csv")
 
   #transpose is much faster than t()
@@ -20,7 +21,7 @@ markertablePrep <- function(dt){
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
 
-    dtlist <- list(tdt, samplemetadata)
+    dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
   return(dtlist)
 
 }
@@ -61,23 +62,26 @@ markertableMelt <- function(dt) {
   #blank substraction => make function to select blank column by user
   dtsub <- tdt[-which(tdt[,4]!=0),]
 
-  #melt function from data.table much faster than melt for dataframes (it is a different melt function)
-  tdtstack <- melt(tdt, id=c("m/z","DriftTime","RetentionTime"))
+  tdt2 <- tdt[,Comment:=NULL]
 
-  tdtstack$value <- as.numeric(as.character(tdtstack$value))
-  tdtstack$`m/z` <- as.numeric(as.character(tdtstack$`m/z`))
-  tdtstack$DriftTime <- as.numeric(as.character(tdtstack$DriftTime))
-  tdtstack$RetentionTime <- as.numeric(as.character(tdtstack$RetentionTime))
+  #melt function from data.table much faster than melt for dataframes (it is a different melt function)
+  tdtstack <- melt(tdt2, id=c("PrimaryId","m/z","DriftTime","RetentionTime"))
+
+  #tdtstack$value <- as.numeric(as.character(tdtstack$value))
+  #tdtstack$`m/z` <- as.numeric(as.character(tdtstack$`m/z`))
+  #tdtstack$DriftTime <- as.numeric(as.character(tdtstack$DriftTime))
+  #tdtstack$RetentionTime <- as.numeric(as.character(tdtstack$RetentionTime))
   # class(tdtstack$value)
   # class(tdtstack$`m/z`)
   # system.time(tdtstack <- melt(tdt, id=c("m/z","DriftTime","RetentionTime")))
   # system.time(dftstack <- melt(dft, id=c("m/z","DriftTime","RetentionTime")))
-
+  
   setnames(tdtstack, old = "variable", new = "sample")
 
   #names(dftstack)[names(dftstack)=="variable"] <- "sample"
   #supprimer la fin du texte de la colonne sample : _replicate_1
-  # Ã  supprimer dans le futur (pas nécessaire de garder)
+  # A supprimer dans le futur (pas nécessaire de garder)
+
   tdtstack$sample <- sub("_replicate_1","",tdtstack$sample)
 
 
@@ -94,7 +98,8 @@ sampleChoice <- function() {
   #samplelist <- unique(dftstack$sample)
   assign("samplelist", unique(dftstack$sample), envir = .GlobalEnv)
 
-  # fonction qui crée des tableaux individuels pour tous les échantillons Ã  partir de la liste
+  # fonction qui crée des tableaux individuels pour tous les échantillons a partir de la liste
+
   for (i in 1:length(samplelist)) {
     assign(paste0("dftstack", i), subset(dftstack, sample %in% samplelist[i]), envir = .GlobalEnv)
   }

@@ -25,14 +25,15 @@ source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
 source("rawPlot.R")
-source("markerSummaryPlot.R")
+# source("markerSummaryPlot.R")
 source("statPlot.R")
 source("plotly3D.R")
 source("pca.R")
 source("oplsda.R")
-#source("pretraitement fonction.R")
-#source("sample comparison fonction.R")
-#source("basic stats fonction.R")
+source("summaryStats.R")
+source("pretraitement fonction.R")
+source("sample comparison fonction.R")
+source("basic stats fonctions.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -41,17 +42,17 @@ ui <- dashboardPage(skin = "blue",
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs"),
-												  menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
-												         ),
+												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
+												   #      ),
 												menuItem("Available marker tables", tabName = "markertables", icon = icon("list")),
                         menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
-												  menuSubItem("Marker Summary Plot", tabName = "summaryplot", icon = icon("bar-chart")),
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart")),
 												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("bar-chart"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
-                        	menuSubItem("Basic stats", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
+                        	menuSubItem("Summary statistics", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
+						    menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
   								        menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
                       )
@@ -144,23 +145,43 @@ ui <- dashboardPage(skin = "blue",
 												tabItem(tabName = "preprocess",
 												        fluidRow(
 												          box(width = 12,
-												              title = "Preprocess marker table",
+												              title = "Replicate filtration",
 												              status = "primary",
-												              p("preprocess, substract samples (e.g blank)")
-												          )
-												        )
-												),
-												tabItem(tabName = "missingvalues",
-												        fluidRow(
+												              p("Markers that are not present in all replicates of the considered sample (defined by GroupID) are supressed by the replicate filtration"),
+												              p("For those markers that are not present in one of the sample, the missing value can be replaced by 0 (NULL), by an equivalent to the limit of detection (Min value (LD)) or by a defined area threshold (Area threshold)"),
+												              selectInput("Missingvaluetype", label = "Missing value type",
+												                          choices = list("NULL" = 1, "Min value (LD)" = 2, "Area threshold" = 3),
+												                          selected = 1),
+												              conditionalPanel("input.Missingvaluetype==3",
+												                               numericInput("missing_val_threshold", "Enter threshold value",50)),
+												              p("Number of markers before filtration:", textOutput("markernumberbefore")),
+												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
+												              
+												              downloadButton("Download filtered matrix","Download as csv file"),
+												              actionButton("save_filtered_table", "Save filtered table"),
+												              htmlOutput("saved_filtered_table", inline = T)
+												          ),
 												          box(width = 12,
-												              title = "Fill missing values",
+												              title = "Blank substraction",
 												              status = "primary",
-												              p("Make triplicates to zero when at least one zero among triplicates"),
-												              p("For each marker, fill all zero values with the minimum value of the marker"),
-												              actionButton("missingvaluesbutton", "Process")
+												              p("Blank substraction by removing all markers present in blank samples"),
+												              downloadButton("Download substracted matrix", "Dowload as csv file"),
+												              actionButton("update", "Update table")
 												          )
+
 												        )
 												),
+												# tabItem(tabName = "missingvalues",
+												#         fluidRow(
+												#           box(width = 12,
+												#               title = "Fill missing values",
+												#               status = "primary",
+												#               p("Make triplicates to zero when at least one zero among triplicates"),
+												#               p("For each marker, fill all zero values with the minimum value of the marker"),
+												#               actionButton("missingvaluesbutton", "Process")
+												#           )
+												#         )
+												# ),
                                                                                                                                                                                                                                           tabItem(tabName = "markertables",
                                                                                                                                                                                                                                                             fluidRow(
                                                       box(width = 3,
@@ -204,7 +225,7 @@ ui <- dashboardPage(skin = "blue",
 												              selectInput("rawplottype", label = "Plot type",
 												                          choices = list("2D" = 1, "3D" = 2),
 												                          selected = 1),
-												              sliderInput("intensitythreshold", "Marker area threshold", min = 0, max = 10000,
+												              sliderInput("intensitythreshold", "Marker intensity threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
                                       sliderInput("bubblesize", "Sizes of markers", min = 0, max = 100,
             												                          value = c(1,50), step = 1, round = 0),
@@ -237,32 +258,7 @@ ui <- dashboardPage(skin = "blue",
 												        )
 												),
 
-												tabItem(tabName = "summaryplot",
-												        fluidRow(
-												          box(width = 3,
-												              title = "Summary Plot",
-												              status = "primary",
-												              collapsible = TRUE,
-												              selectInput("selecttable", label = "Select Table",
-												                          choices = c("test","test2"),
-												                          selected = 1),
-
-												              uiOutput("selectedmarker"),
-
-												              hr()
-												          ),
-
-												          box(
-												            title = "Marker Summary Plot",
-												            width = 9,
-												            height = "100%",
-												            status = "primary",
-												                             jqui_resizable(plotlyOutput("markerSummaryPlotly", height="100%"))
-
-												          )  # end box
-												        )
-												),
-                        # Fourth tab content
+											  # Fourth tab content
                         tabItem(tabName = "kendrickplot",
                                 fluidRow(
                                   box(width = 3,
@@ -275,9 +271,9 @@ ui <- dashboardPage(skin = "blue",
                                       #            choices = list("Classic" = 1, "Plotly" = 2),
                                       #            selected = 2),
                                       textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
-                                      sliderInput("threshold", label="Features' area threshold", min = 0, max=10000, step=1000, value=0),
+                                      sliderInput("kendrick_threshold", label="Features' area threshold", min = 0, max=10000, step=1000, value=0),
                                       uiOutput("kendricksampleList"),
-                                      hr(),
+                                      hr()
                                      # actionButton("calculbutton", label = "Calculate and Plot")
                                   ),
 
@@ -286,203 +282,222 @@ ui <- dashboardPage(skin = "blue",
                                     width = 9,
                                     status = "primary",
                                     plotlyOutput("kendrickPlot", height = 500)
-                                    )
+                                  )
 
                                 )
                         ),
-												
-												tabItem(tabName = "vankrevelenplot",
-												        fluidRow(
-												          box(width=3,
-												              title = "Van Krevelen plot",
-												              status = "primary",
-												              p("Van Krevelen plot are only possible when the input are RDS files from patRoon"),
-												              selectInput("xratio", label = "Ratio for x axis",
-												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
-												                          selected = 1),
-												              selectInput("yratio", label = "Ratio for y axis",
-												                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
-												                          selected = 2),
-												              p("samplelist")),
-												          box(width=9,
-												              title = "Plot",
-												              status= "primary",
-												              collapsible = T)
-												        )
-												        ),
-												
-												tabItem(tabName = "basicstats",
-												        fluidRow(
-												          box(width=3,
-												              title = "Basic stats",
-												              status="primary",
-												              uiOutput("sampleListchoice")
-												          ),
-												          box(width = 9,
-												              title = "Number of marker per sample",
-												              status = "primary",
-												              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
-												              collapsible = T,
-												              plotlyOutput("MarkersbySample", height = 500)
-												          ),
-												          box(width = 9,
-												              title = "Properties of markers - Average table",
-												              status = "primary",
-												              collapsible = T,
-												              tableOutput("average")
-												          ),
-												          box(width = 9,
-												              title = "Properties of markers - Distribution",
-												              status = "primary",
-												              collapsible = T,
-												              selectInput("distributionaxis", label = "Distribution type",
-												                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
-												                          selected = 1),
-												              plotlyOutput("distribution", height = 500)
-												              )
-												          )
-												        ),
-												
-												tabItem(tabName = "comparison",
-												        fluidRow(
-												          box(width=3,
-												              title = "Group Comparison",
-												              selectInput("Graphtype", label = "Comparison plot type",
-												                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
-												                          selected = 1),
-												              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
-												                           min=2, max=5, step=1),
-												              conditionalPanel("input.Nbgroups==2",
-												                               uiOutput("2compGroupList1"),
-												                               uiOutput("2compGroupList2")),
-												              conditionalPanel("input.Nbgroups==3",
-												                               uiOutput("3compGroupList1"),
-												                               uiOutput("3compGroupList2"),
-												                               uiOutput("3compGroupList3")),
-												              conditionalPanel("input.Nbgroups==4",
-												                               uiOutput("4compGroupList1"),
-												                               uiOutput("4compGroupList2"),
-												                               uiOutput("4compGroupList3"),
-												                               uiOutput("4compGroupList4")),
-												              conditionalPanel("input.Nbgroups==5",
-												                               uiOutput("compGroupList1"),
-												                               uiOutput("compGroupList2"),
-												                               uiOutput("compGroupList3"),
-												                               uiOutput("compGroupList4"),
-												                               uiOutput("compGroupList5"))
-												              ),
-												          box(width = 9,
-												              title = "Comparison plot",
-												              plotOutput("comparisonplot", height = 500),
-												              )
-												              )
-												          
-												        ),
-
-                        #Fifth tab-content: PCA
-
-												tabItem(tabName = "pca",
-												        fluidRow(
-												          box(width = 3,
-												              title = "Statistics: PCA",
-												              status = "primary",
-												              collapsible = TRUE,
-												              selectInput("xdim", label = "Dimension on X axis",
-												                          choices = list(1, 2, 3, 4, 5, 6),
-												                          selected = 1),
-												              selectInput("ydim", label = "Dimension on Y axis",
-												                          choices = list(1, 2, 3, 4, 5, 6),
-												                          selected = 2),
-                                      selectInput("scale", label = "Scaling data",
-                                                  choices = list("Yes" = TRUE, "No" = FALSE),
-                                                  selected = "Yes"),
-                                      uiOutput("pcasampleList"),
-
-												              actionButton("pcacalcbutton", "Calculate and plot")
-												          ),
 
 
-												          box(
-												            title = "Principal Component Analysis - Samples plot",
-												            width = 9,
-												            status = "primary",
-												            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%")))
-                                  ),
-                                  box(
-                                    title = "Scree plot",
-                                    width = 9,
-                                    status = "primary",
-                                    withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
-                                  ),
-												          box(
-												            title = "PCA - Markers plot",
-												            width = 9,
-												            status = "primary",
-												            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
-												          ),
-												          box(
-												            title = "Selected marker summary plot",
-												            width = 12,
-												            status = "primary",
-												            plotlyOutput("pcaSelectedMarkerPlot")
+								tabItem(tabName = "vankrevelenplot",
+								        fluidRow(
+								          box(width=3,
+								              title = "Van Krevelen plot",
+								              status = "primary",
+								              selectInput("xratio", label = "Ratio for x axis",
+								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+								                          selected = 1),
+								              selectInput("yratio", label = "Ratio for y axis",
+								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+								                          selected = 2),
+								              p("samplelist")),
+								          box(width=9,
+								              title = "Plot",
+								              status= "primary",
+								              collapsible = T)
+								        )
+								        ),
+																								# Fifth tab content: summary statistics
+								tabItem(tabName = "basicstats",
+								        fluidRow(
+								          box(width=3,
+								              title = "Basic stats",
+								              status="primary",
+								              uiOutput("sampleListchoice")
+								          ),
+								          box(width = 9,
+								              title = "Number of marker per sample",
+								              status = "primary",
+								              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
+								              collapsible = T,
+								              plotlyOutput("MarkersbySample", height = 500)
+								          ),
+								          box(width = 9,
+								              title = "Properties of markers - Average table",
+								              status = "primary",
+								              collapsible = T,
+								              tableOutput("average")
+								          ),
+								          box(width = 9,
+								              title = "Properties of markers - Distribution",
+								              status = "primary",
+								              collapsible = T,
+								              selectInput("distributionaxis", label = "Distribution type",
+								                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
+								                          selected = 1),
+								              plotlyOutput("distribution", height = 500)
+								              )
+								          )
+								        ),
 
-												          )
+								tabItem(tabName = "comparison",
+								        fluidRow(
+								          box(width=3,
+								              title = "Group Comparison",
+								              selectInput("Graphtype", label = "Comparison plot type",
+								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
+								                          selected = 1),
+								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+								                           min=2, max=5, step=1),
+								              conditionalPanel("input.Nbgroups==2",
+								                               uiOutput("2compGroupList1"),
+								                               uiOutput("2compGroupList2")),
+								              conditionalPanel("input.Nbgroups==3",
+								                               uiOutput("3compGroupList1"),
+								                               uiOutput("3compGroupList2"),
+								                               uiOutput("3compGroupList3")),
+								              conditionalPanel("input.Nbgroups==4",
+								                               uiOutput("4compGroupList1"),
+								                               uiOutput("4compGroupList2"),
+								                               uiOutput("4compGroupList3"),
+								                               uiOutput("4compGroupList4")),
+								              conditionalPanel("input.Nbgroups==5",
+								                               uiOutput("compGroupList1"),
+								                               uiOutput("compGroupList2"),
+								                               uiOutput("compGroupList3"),
+								                               uiOutput("compGroupList4"),
+								                               uiOutput("compGroupList5"))
+								              ),
+								          box(width = 9,
+								              title = "Comparison plot",
+								              plotOutput("comparisonplot", height = 500)
+)
+),
 
-												          )
-												        ),
+								       # ),
+								        #      collapsible = TRUE,
+								              #textInput("threshold", label = "Value of threshold used to filter lowest peaks", value = "Enter threshold value"),
+								         #     sliderInput("threshold", "Value of threshold used to filter lowest peaks", min = 0, max = 100000,
+								          #                value = 0, step = 0.1, round = 0),
 
-												#Sixth tab-content : OPLS
+								           #   selectInput("xaxis", label = h4("X axis"),
+								            #              choices = list("m/z", "RetentionTime", "DriftTime"),
+								            #              selected = "RetentionTime"),
+								            #  selectInput("yaxis", label = h4("Y axis"),
+								            #              choices = list("m/z", "RetentionTime", "DriftTime"),
+								            #              selected = "m/z"),
+								            #  uiOutput("statsampleList"),
+								            #  hr(),
+								            #  actionButton("statplot", "New plot")
+								        #  ),
+								        #)
+								), #end tabItem
+								
+								
 
-												tabItem(tabName = "opls",
-												        fluidRow(
-												          box(width = 3,
-												              title = "Statistics: OPLS-DA",
-												              status = "primary",
-												              collapsible = TRUE,
-												              radioButtons("oplsRadioGroups", label = h4("Choose between option 1 and 2"),
-												                           choices = list("1. Select two groups among available group IDs" = 1, "2. Make two groups from the list of samples" = 2),
-												                           selected = 1),
-												              hr(),
-												              conditionalPanel("input.oplsRadioGroups == 1",
-												                  tags$b("Select two groups:"),
-												                  br(),br(),
-												                  uiOutput("oplsGroup1"),
-												                  uiOutput("oplsGroup2")
-												              ),
-												              conditionalPanel("input.oplsRadioGroups == 2",
-	    											              tags$b("Make two groups from the list of samples (be careful not to include some samples in both groups):"),
-			    									              br(),br(),
-	    											              uiOutput("oplsGroupList1"),
-					    							              uiOutput("oplsGroupList2")
-												              ),
+#Sixth tab-content: PCA
 
-												              #textOutput("selectedGroups"),
-												              actionButton("oplscalcbutton", "Calculate and plot")
-												          ),
+								tabItem(tabName = "pca",
+								        fluidRow(
+								          box(width = 3,
+								              title = "Statistics: PCA",
+								              status = "primary",
+								              collapsible = TRUE,
+								              selectInput("xdim", label = "Dimension on X axis",
+								                          choices = list(1, 2, 3, 4, 5, 6),
+								                          selected = 1),
+								              selectInput("ydim", label = "Dimension on Y axis",
+								                          choices = list(1, 2, 3, 4, 5, 6),
+								                          selected = 2),
+selectInput("scale", label = "Scaling data",
+choices = list("Yes" = TRUE, "No" = FALSE),
+selected = "Yes"),
+uiOutput("pcasampleList"),
+
+								              actionButton("pcacalcbutton", "Calculate and plot")
+								          ),
 
 
-												          box(
-												            title = "Orthogonal Partial Least Square - Discriminant Analysis - Score plot",
-												            width = 9,
-												            status = "primary",
-												            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%")))
-												          ),
-												          box(
-												            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
-												            width = 9,
-												            status = "primary",
-												            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
-												          ),
-												          box(
-												            title = "Selected marker summary plot",
-												            width = 12,
-												            status = "primary",
-												            plotlyOutput("oplsSelectedMarkerPlot")
+								          box(
+								            title = "Principal Component Analysis - Samples plot",
+								            width = 9,
+								            status = "primary",
+								            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%")))
+),
+box(
+title = "Scree plot",
+width = 9,
+status = "primary",
+withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
+),
+								          box(
+								            title = "PCA - Markers plot",
+								            width = 9,
+								            status = "primary",
+								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
+								          ),
+								          box(
+								            title = "Selected marker summary plot",
+								            width = 12,
+								            status = "primary",
+								            plotlyOutput("pcaSelectedMarkerPlot")
 
-												          )
+								          )
 
-												          ) # end FluidRow
-												        ) #end tabItem
-												) #end tabItems
-                      ) #end dashboardBody
+								          )
+								        ),
+
+								#7th tab-content : OPLS
+
+								tabItem(tabName = "opls",
+								        fluidRow(
+								          box(width = 3,
+								              title = "Statistics: OPLS-DA",
+								              status = "primary",
+								              collapsible = TRUE,
+								              radioButtons("oplsRadioGroups", label = h4("Choose between option 1 and 2"),
+								                           choices = list("1. Select two groups among available group IDs" = 1, "2. Make two groups from the list of samples" = 2),
+								                           selected = 1),
+								              hr(),
+								              conditionalPanel("input.oplsRadioGroups == 1",
+								                  tags$b("Select two groups:"),
+								                  br(),br(),
+								                  uiOutput("oplsGroup1"),
+								                  uiOutput("oplsGroup2")
+								              ),
+								              conditionalPanel("input.oplsRadioGroups == 2",
+									              tags$b("Make two groups from the list of samples (be careful not to include some samples in both groups):"),
+									              br(),br(),
+									              uiOutput("oplsGroupList1"),
+	    							              uiOutput("oplsGroupList2")
+								              ),
+
+								              #textOutput("selectedGroups"),
+								              actionButton("oplscalcbutton", "Calculate and plot")
+								          ),
+
+
+								          box(
+								            title = "Orthogonal Partial Least Square - Discriminant Analysis - Score plot",
+								            width = 9,
+								            status = "primary",
+								            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%")))
+								          ),
+								          box(
+								            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
+								            width = 9,
+								            status = "primary",
+								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
+								          ),
+								          box(
+								            title = "Selected marker summary plot",
+								            width = 12,
+								            status = "primary",
+								            plotlyOutput("oplsSelectedMarkerPlot")
+
+								          )
+
+								          ) # end FluidRow
+								        ) #end tabItem
+								) #end tabItems
+                                                                                                                              ) #end dashboardBody
                     ) #end dashboardPage
