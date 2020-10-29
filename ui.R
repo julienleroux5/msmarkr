@@ -114,7 +114,7 @@ ui <- dashboardPage(skin = "blue",
                                   box(
                                     title = "Imported table",
                                     width = 12,
-                                    dataTableOutput("datatable1"),
+                                    dataTableOutput("datatable0"),
                                     actionButton("resetSelection", "Reset selection")
                                   ),
 																	box(title = "Selected marker(s)",
@@ -156,7 +156,7 @@ ui <- dashboardPage(skin = "blue",
 												                               numericInput("missing_val_threshold", "Enter threshold value",50)),
 												              p("Number of markers before filtration:", textOutput("markernumberbefore")),
 												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
-												              
+
 												              downloadButton("Download filtered matrix","Download as csv file"),
 												              actionButton("save_filtered_table", "Save filtered table"),
 												              htmlOutput("saved_filtered_table", inline = T)
@@ -391,8 +391,8 @@ ui <- dashboardPage(skin = "blue",
 								        #  ),
 								        #)
 								), #end tabItem
-								
-								
+
+
 
 #Sixth tab-content: PCA
 
@@ -435,15 +435,19 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            status = "primary",
 								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
 								          ),
-								          box(
+                                                                                                                                                          box(
+                                                                                                                                                                         title = "Selected marker(s) table",
+                                                                                                                                                                         width = 12,
+                                                                                                                                                                         status = "primary",
+                                                                                                                                                                         dataTableOutput("pcaSelectedMarkerTable"),
+                                                                                                                                                                         actionButton("pca_resetSelection", "Reset selection")
+                                                                                                                                                       ),				          box(
 								            title = "Selected marker summary plot",
 								            width = 12,
 								            status = "primary",
 								            plotlyOutput("pcaSelectedMarkerPlot")
 
-								          )
-
-								          )
+                                                                                                                                          )					          )
 								        ),
 
 								#7th tab-content : OPLS

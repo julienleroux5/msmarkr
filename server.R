@@ -314,10 +314,10 @@ output$mt_selectedMarkerPlot = renderPlotly({
 })
 
 # needed to reset selection of rows
-proxy = dataTableProxy('mt_datatable')
+proxyMt = dataTableProxy('mt_datatable')
 
 observeEvent(input$mt_resetSelection, {
-  proxy %>% selectRows("")
+  proxyMt %>% selectRows("")
 })
 
 # Plots panel
@@ -604,37 +604,65 @@ output$rawPlotly3D <- renderPlotly({
       pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim)
     })
 
-    output$pcaSelectedMarkerPlot <- renderPlotly({
-      event.data <- event_data("plotly_click", source = "pcaselect")
+      pcaLassoSelectionTable <- reactive({
+        req(res.pca())
+         event.data <- event_data("plotly_selected", source = "pcaselect")
+         if(is.null(event.data) == T) return(NULL)
+         s <- as.numeric(event.data$pointNumber) + 1
+         datamatrix <- mt_dataTable()[[1]][s,]
+         return(datamatrix)
+      })
+      output$pcaSelectedMarkerTable <- renderDT(
+      pcaLassoSelectionTable(),
+      style = "bootstrap",
+      filter = "top",
+      options = list(scrollX = TRUE)
+      )
 
-      if(is.null(event.data) == T) return(NULL)
+      # needed to reset selection of rows
+      proxyPca = dataTableProxy('pcaSelectedMarkerTable')
 
-      #print(event.data$pointNumber[1])
-      s <- as.numeric(event.data$pointNumber) + 1
-
-      datamatrix <- cbind(mt_dataTable()[[1]][s, 1], mt_dataTable()[[1]][s, 6:ncol(mt_dataTable()[[1]])])
-
-        pm <- melt(datamatrix, id = c("PrimaryId"))
-
-        plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
-          layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
-                 xaxis = list(title = ""),
-                 yaxis = list(title = "Intensity"))
-
-
+      observeEvent(input$pca_resetSelection, {
+        proxyPca %>% selectRows("")
       })
 
+      pcaSelectedMarker <- reactiveValues()
+      observe({
+        req(res.pca())
+        event.data <- event_data("plotly_click", source = "pcaselect")
+        if (is.null(event.data)) {
+          NULL
+        } else {
+          s <- as.numeric(event.data$pointNumber) + 1
+          datamatrix <- cbind(mt_dataTable()[[1]][s, 1], mt_dataTable()[[1]][s, 6:ncol(mt_dataTable()[[1]])])
+          pm <- melt(datamatrix, id = c("PrimaryId"))
+          pcaSelectedMarker$pm <- pm
+      }
+      })
+      observe({
+        req(input$pcaSelectedMarkerTable_rows_selected)
+        s = input$pcaSelectedMarkerTable_rows_selected
+        datamatrix <- cbind(pcaLassoSelectionTable()[s, 1], pcaLassoSelectionTable()[, 6:ncol(pcaLassoSelectionTable())])
 
-output$selectedSamples <- renderText({
-      input$Samples
-    })
-    output$markerSummaryPlotly <- renderPlotly({
-      markerSummaryPlot(mt_dataTable()[[1]], input$selectedmarker)
-    })
-    output$selectedmarker <- renderUI({
-      #datatable <- dataTable0()[[1]]
-      textInput("selectedmarker", "Enter a marker ID")
-    })
+          if(length(s)) {
+            #s <- c(1,2,3)
+              p <- datamatrix[s, , drop = F]
+              #p$id = row.names(p)
+              pm <- melt(p, id = c("PrimaryId"))
+            } else {
+              pm <- NULL
+            }
+        pcaSelectedMarker$pm <- pm
+      })
+
+      output$pcaSelectedMarkerPlot <- renderPlotly({
+        req(res.pca())
+        pm <- pcaSelectedMarker$pm
+          plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+            layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+                   xaxis = list(title = ""),
+                   yaxis = list(title = "Intensity"))
+        })
 
 
     # OPLS-DA
