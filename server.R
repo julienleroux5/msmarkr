@@ -338,17 +338,46 @@ observeEvent(input$mt_resetSelection, {
     return(intens)
   })
   selecteddata <- reactive({
-    datamatrix <- mt_dataTable()[[1]]
-    datamatrix[,input$Samples, with=F]
+    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "RetentionTime", "m/z", "DriftTime", noquote(input$Samples)), with=F]
+    #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
+    datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","m/z","DriftTime"))
+    datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
   })
 
 output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
-    plotly3Dscatter(mt_dataTable()[[1]], input$Samples, input$intensitythreshold, input$bubblesize, session)
+    plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
   })
   output$rawPlotly <- renderPlotly({
     req(input$Samples)
-    plotly2Dscattergl(mt_dataTable()[[1]], input$Samples, input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
+    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
+  })
+
+  output$raw_selectedMarkerPlot <- renderPlotly({
+    req(input$Samples)
+    event.data <- event_data("plotly_click", source = "rawplotselect")
+
+    if(is.null(event.data) == T) return(NULL)
+    #print(event.data$pointNumber[1])
+    
+    # à modifier pour n'avoir que la table des échantillons considérés pour le calcul (et donc affichés)
+    #datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
+    # datamatrix <- merge(mt_dataTable()[[1]][s, 1], mt_dataTable()[[1]][, -(2:5)], by = "PrimaryId")
+    
+    #s <- as.numeric(event.data$pointNumber) + 1
+    #selectedMarkerId <- selecteddata()[s, 1]
+    
+    selectedMarkerId <- event.data$key
+
+    selectedMarkerLine <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+    datamatrix <- cbind(selectedMarkerLine[, 1], selectedMarkerLine[, 6:ncol(selectedMarkerLine)])
+    pm <- melt(datamatrix, id = c("PrimaryId"))
+
+    plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+      layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+             xaxis = list(title = ""),
+             yaxis = list(title = "Intensity"))
+
   })
 
 #    df <- mt_dataTable()

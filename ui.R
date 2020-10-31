@@ -254,8 +254,13 @@ ui <- dashboardPage(skin = "blue",
 												                             jqui_resizable(plotlyOutput("rawPlotly3D", height="100%"))
 
 												            )
-												          )  # end box
-												        )
+                                                                                                                                                                                                                  ),  # end box
+                                                                                                                                                                                                                  box(title = "Selected marker(s)",
+                                                                                                                                                                                                                     width = 9,
+                                                                                                                                                                                                                     p("Select (click) a marker in the plot above"),
+                                                                                                                                                                                                                     plotlyOutput("raw_selectedMarkerPlot")
+
+                                                                                                                                                                                                                       )											        )
 												),
 
 											  # Fourth tab content

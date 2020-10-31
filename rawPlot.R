@@ -1,4 +1,4 @@
-plotly2Dscattergl <- function(sample, selectedsample, selectedxaxis, selectedyaxis, threshold, bubblesize, session) {
+plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, threshold, bubblesize, session) {
 
   require(dplyr)
 
@@ -10,27 +10,27 @@ plotly2Dscattergl <- function(sample, selectedsample, selectedxaxis, selectedyax
   if(selectedyaxis=="RetentionTime"){yaxis <- ~RetentionTime; yaxistitle <- "Retention Time (min)"}
 
   #selectedsample <<- selectedsample
-  selectedsampledata <- sample[, c("RetentionTime", "m/z", "DriftTime", noquote(selectedsample)), with=F]
-  selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(selectedsample), with=F], MARGIN = 1, function(x) any(x > threshold)), ]
-  datastack <- melt(selectedsampledata, id=c("RetentionTime","m/z","DriftTime"))
+  # selectedsampledata <- sample[, c("RetentionTime", "m/z", "DriftTime", noquote(selectedsample)), with=F]
+  # selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(selectedsample), with=F], MARGIN = 1, function(x) any(x > threshold)), ]
+  # datastack <- melt(selectedsampledata, id=c("RetentionTime","m/z","DriftTime"))
 
-  intensities <- selectedsampledata[, get(noquote(selectedsample))]
-  tmax <- max(datastack[,value])
+  # intensities <- selectedsampledata[, get(noquote(selectedsample))]
+  tmax <- max(selecteddata[,value])
   updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
 
-
-  p <- plot_ly(datastack, type='scattergl', mode="markers", x = xaxis, y = yaxis, split = ~variable, size=~value, 
+  
+  p <- plot_ly(selecteddata, type='scattergl', mode="markers", x = xaxis, y = yaxis, split = ~variable, size=~value, key = ~PrimaryId, source = "rawplotselect",
                #Choosing the range of the bubbles' sizes:
-               sizes = bubblesize, 
+               sizes = bubblesize,
                marker = list(
-                 symbol = 'circle', 
-                 sizemode = 'diameter', 
-                 opacity = 0.5, 
+                 symbol = 'circle',
+                 sizemode = 'diameter',
+                 opacity = 0.5,
                  line = list(width = 0.5, color = 'rgba(100, 100, 100,0.5)')
-                 ), 
-                 
-                 text = paste("RT (min):", datastack[,RetentionTime], "; m/z:", datastack[,`m/z`], "; Drift Time (ms):", datastack[,DriftTime], "; intensity:", datastack[,value]
-                              
+                 ),
+
+                 text = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,`m/z`], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value]
+
               )
         )
   p <- layout(p, xaxis=list(title=xaxistitle), yaxis = list(title=yaxistitle), legend = list(x=0, y=-0.3, orientation = 'h'))
