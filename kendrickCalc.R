@@ -15,7 +15,9 @@ calculKendrick <- function(datamatrix, samplelist, kendrickratiogroup){
   # dt <- dt%>%filter(value>0)
   dt <- dt[value>0,]
 
+  # find why CH2 gave two lines
   dt$KM <- dt$`m/z`*masses$kendrickratio[1]
+  # dt$KM <- dt$`m/z`*masses$kendrickratio
   dt$KMn <- round(dt$KM,0)
   dt$KMD <- round(dt$KMn-dt$KM,4)
   return(dt)
