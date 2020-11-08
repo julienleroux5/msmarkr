@@ -276,18 +276,26 @@ ui <- dashboardPage(skin = "blue",
                                       #            choices = list("Classic" = 1, "Plotly" = 2),
                                       #            selected = 2),
                                       textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
-                                      sliderInput("kendrick_threshold", label="Features' area threshold", min = 0, max=10000, step=1000, value=0),
+                                      sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
+												                          value = 0, step = 0.1, round = 0),
+                                      sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
                                       uiOutput("kendricksampleList"),
                                       hr()
                                      # actionButton("calculbutton", label = "Calculate and Plot")
                                   ),
 
                                   box(
-                                    title = "Plot",
+                                    title = "Kendrick plot",
                                     width = 9,
                                     status = "primary",
                                     plotlyOutput("kendrickPlot", height = 500)
-                                  )
+                  ),
+                  box(title = "Selected marker(s)",
+                     width = 9,
+                     p("Select (click) a marker in the plot above"),
+                     plotlyOutput("kendrick_selectedMarkerPlot")
+
+                       )
 
                                 )
                         ),
@@ -306,7 +314,7 @@ ui <- dashboardPage(skin = "blue",
 								                          selected = 2),
 								              p("samplelist")),
 								          box(width=9,
-								              title = "Plot",
+								              title = "Van Krevelen plot",
 								              status= "primary",
 								              collapsible = T)
 								        )
