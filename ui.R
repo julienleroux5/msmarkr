@@ -238,7 +238,7 @@ ui <- dashboardPage(skin = "blue",
 												                                           choices = list("m/z", "RetentionTime", "DriftTime"),
 												                                           selected = "m/z")
 												              ),
-												              uiOutput("rawsampleList"),
+                                      checkboxGroupInput("Samples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 												              hr()
 												          ),
 
@@ -279,7 +279,7 @@ ui <- dashboardPage(skin = "blue",
                                       sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
                                       sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
-                                      uiOutput("kendricksampleList"),
+                                      checkboxGroupInput("kendrickSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
                                       hr()
                                      # actionButton("calculbutton", label = "Calculate and Plot")
                                   ),
@@ -312,7 +312,8 @@ ui <- dashboardPage(skin = "blue",
 								              selectInput("yratio", label = "Ratio for y axis",
 								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
 								                          selected = 2),
-								              p("samplelist")),
+								              checkboxGroupInput("vanKrevelenSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+								              ),
 								          box(width=9,
 								              title = "Van Krevelen plot",
 								              status= "primary",
@@ -325,7 +326,7 @@ ui <- dashboardPage(skin = "blue",
 								          box(width=3,
 								              title = "Basic stats",
 								              status="primary",
-								              uiOutput("sampleListchoice")
+								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 								          ),
 								          box(width = 9,
 								              title = "Number of marker per sample",
@@ -424,7 +425,7 @@ ui <- dashboardPage(skin = "blue",
 selectInput("scale", label = "Scaling data",
 choices = list("Yes" = TRUE, "No" = FALSE),
 selected = "Yes"),
-uiOutput("pcasampleList"),
+checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
 								              actionButton("pcacalcbutton", "Calculate and plot")
 								          ),
@@ -450,13 +451,13 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								          ),
                                                                                                                                                           box(
                                                                                                                                                                          title = "Selected marker(s) table",
-                                                                                                                                                                         width = 12,
+                                                                                                                                                                         width = 9,
                                                                                                                                                                          status = "primary",
                                                                                                                                                                          dataTableOutput("pcaSelectedMarkerTable"),
                                                                                                                                                                          actionButton("pca_resetSelection", "Reset selection")
                                                                                                                                                        ),				          box(
 								            title = "Selected marker summary plot",
-								            width = 12,
+								            width = 9,
 								            status = "primary",
 								            plotlyOutput("pcaSelectedMarkerPlot")
 

@@ -245,6 +245,7 @@ observe({
 
 # the marker table selected by the user and used in all following steps
 mt_dataTable <- reactive({
+  req(input$availablemarkertables)
   selected_datatable <- input$availablemarkertables
   # mt_datatable <- unlist(mt_list[[selected_datatable]], recursive = F)
   mt_datatable <- mt_list[[selected_datatable]]
@@ -326,17 +327,18 @@ observeEvent(input$mt_resetSelection, {
 # raw plot
 # --------
 
-  output$rawsampleList <- renderUI({
-    #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("Samples", "Select sample(s)", (mt_samplelist())
-                       ,selected=mt_samplelist()[1]
-    )
+# update all sample lists on each panel at once
+  observe({
+    x <- mt_samplelist()
+    if (is.null(x))
+      x <- character(0)
+    updateCheckboxGroupInput(session, "Samples", "Select sample(s)", choices = x, selected=x[1])
+    updateCheckboxGroupInput(session, "kendrickSamples", "Select sample(s)", choices = x, selected=x[1])
+    updateCheckboxGroupInput(session, "vanKrevelenSamples", "Select sample(s)", choices = x, selected=x[1])
+    updateCheckboxGroupInput(session, "basicStatsSamples", "Select sample(s)", choices = x, selected=x[1])
+    updateCheckboxGroupInput(session, "pcaSamples", "Select sample(s)", choices = x, selected=x)
   })
 
-  rawselectedSample <- eventReactive(input$rawsampleList, {
-    intens <- mt_dataTable()[,.input$Samples]
-    return(intens)
-  })
   selecteddata <- reactive({
     selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "RetentionTime", "m/z", "DriftTime", noquote(input$Samples)), with=F]
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
@@ -392,14 +394,6 @@ output$rawPlotly3D <- renderPlotly({
   #  return(pt)
    # })
 
-
-    # render select checkbox input with detected samples from the raw dataframe
-    output$kendricksampleList <- renderUI({
-    #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("kendrickSamples", "Select sample:", (mt_samplelist())
-                       ,selected=mt_samplelist()[1]
-                       )
-    })
 # calculate KM, NKM, KMD and add columns to a kendrickResults table
 
   kendrickResults <- reactive({
@@ -467,18 +461,12 @@ output$rawPlotly3D <- renderPlotly({
       NbMarker(dataTable0()[[1]], dataTable0()[[2]])
     })
 
-    output$sampleListchoice <- renderUI({
-      checkboxGroupInput("SamplesStats", "Select sample(s)", (samplelist())
-                         ,selected=samplelist()[1]
-      )
-    })
-
     output$average<- renderTable({
-      Propaverage(dataTable0()[[1]], input$SamplesStats)
+      Propaverage(dataTable0()[[1]], input$basicStatsSamples)
     })
 
     output$distribution<- renderPlotly({
-      distribution(dataTable0()[[1]], input$SamplesStats, input$distributionaxis)
+      distribution(dataTable0()[[1]], input$basicStatsSamples, input$distributionaxis)
     })
 
 
@@ -626,11 +614,6 @@ output$rawPlotly3D <- renderPlotly({
 # PCA
 # ---
 
-    #PCA sample choice
-  output$pcasampleList <- renderUI({
-    #selectInput("Samples", "Select sample:", samplelist())
-    checkboxGroupInput("pcaSamples", "Select sample(s):", mt_samplelist(), selected=mt_samplelist())
-  })
   #return data table with intensities for samples selected by user in statSamples input
   pcaSelectedSamples <- eventReactive(input$pcaSamples, {
     statdt <- mt_dataTable()[[1]][,input$pcaSamples, with=F]
@@ -656,16 +639,8 @@ output$rawPlotly3D <- renderPlotly({
       pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim)
     })
 
-      pcaLassoSelectionTable <- reactive({
-        req(res.pca())
-         event.data <- event_data("plotly_selected", source = "pcaselect")
-         if(is.null(event.data) == T) return(NULL)
-         s <- as.numeric(event.data$pointNumber) + 1
-         datamatrix <- mt_dataTable()[[1]][s,]
-         return(datamatrix)
-      })
       output$pcaSelectedMarkerTable <- renderDT(
-      pcaLassoSelectionTable(),
+      pcaSelectedMarkerData$datamatrix,
       style = "bootstrap",
       filter = "top",
       options = list(scrollX = TRUE)
@@ -677,25 +652,35 @@ output$rawPlotly3D <- renderPlotly({
       observeEvent(input$pca_resetSelection, {
         proxyPca %>% selectRows("")
       })
-
-      pcaSelectedMarker <- reactiveValues()
-      observe({
+      event.data.clicked <- reactive({
         req(res.pca())
-        event.data <- event_data("plotly_click", source = "pcaselect")
-        if (is.null(event.data)) {
-          NULL
-        } else {
-          s <- as.numeric(event.data$pointNumber) + 1
-          datamatrix <- cbind(mt_dataTable()[[1]][s, 1], mt_dataTable()[[1]][s, 6:ncol(mt_dataTable()[[1]])])
-          pm <- melt(datamatrix, id = c("PrimaryId"))
-          pcaSelectedMarker$pm <- pm
-      }
+        event_data("plotly_click", source = "pcaselect")
+      })
+      event.data.selected <- reactive({
+        req(res.pca())
+        event_data("plotly_selected", source = "pcaselect")
+      })
+      pcaSelectedMarkerData <- reactiveValues()
+      observeEvent(event.data.clicked(), {
+        req(res.pca())
+        event <- event.data.clicked()
+        s <- as.numeric(event$pointNumber) + 1
+        pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+        data <- pcaSelectedMarkerData$datamatrix
+        datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
+        pm <- melt(datamatrix, id = c("PrimaryId"))
+        pcaSelectedMarkerData$pm <- pm
+      })
+      observeEvent(event.data.selected(), {
+        event <- event.data.selected()
+        s <- as.numeric(event$pointNumber) + 1
+        pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
       })
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
         s = input$pcaSelectedMarkerTable_rows_selected
-        datamatrix <- cbind(pcaLassoSelectionTable()[s, 1], pcaLassoSelectionTable()[, 6:ncol(pcaLassoSelectionTable())])
-
+        data <- pcaSelectedMarkerData$datamatrix
+        datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
           if(length(s)) {
             #s <- c(1,2,3)
               p <- datamatrix[s, , drop = F]
@@ -704,12 +689,12 @@ output$rawPlotly3D <- renderPlotly({
             } else {
               pm <- NULL
             }
-        pcaSelectedMarker$pm <- pm
+        pcaSelectedMarkerData$pm <- pm
       })
 
       output$pcaSelectedMarkerPlot <- renderPlotly({
-        req(res.pca())
-        pm <- pcaSelectedMarker$pm
+        req(pcaSelectedMarkerData$pm)
+        pm <- pcaSelectedMarkerData$pm
           plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
             layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
                    xaxis = list(title = ""),
