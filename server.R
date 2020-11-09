@@ -615,7 +615,7 @@ output$rawPlotly3D <- renderPlotly({
 # ---
 
   #return data table with intensities for samples selected by user in statSamples input
-  pcaSelectedSamples <- eventReactive(input$pcaSamples, {
+  pcaSelectedSamples <- reactive({
     statdt <- mt_dataTable()[[1]][,input$pcaSamples, with=F]
     return(statdt)
   })
@@ -636,6 +636,7 @@ output$rawPlotly3D <- renderPlotly({
         screePlot(res.pca())
       })
     output$pcaVarPlotly <- renderPlotly({
+      req(res.pca())
       pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim)
     })
 
