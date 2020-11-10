@@ -453,13 +453,13 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            textOutput("pcatype"),
 								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
 								          ),
-                                                                                                                                                          box(
-                                                                                                                                                                         title = "Selected marker(s) table",
-                                                                                                                                                                         width = 9,
-                                                                                                                                                                         status = "primary",
-                                                                                                                                                                         dataTableOutput("pcaSelectedMarkerTable"),
-                                                                                                                                                                         actionButton("pca_resetSelection", "Reset selection")
-                                                                                                                                                       ),				          box(
+            box(
+                           title = "Selected marker(s) table",
+                           width = 9,
+                           status = "primary",
+                           dataTableOutput("pcaSelectedMarkerTable"),
+                           actionButton("pca_resetSelection", "Reset selection")
+         ),				          box(
 								            title = "Selected marker summary plot",
 								            width = 9,
 								            status = "primary",
@@ -511,8 +511,15 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
 								          ),
 								          box(
+								            title = "Selected marker(s) table",
+								            width = 9,
+								            status = "primary",
+								            dataTableOutput("oplsSelectedMarkerTable"),
+								            actionButton("opls_resetSelection", "Reset selection")
+								          ),	
+								          box(
 								            title = "Selected marker summary plot",
-								            width = 12,
+								            width = 9,
 								            status = "primary",
 								            plotlyOutput("oplsSelectedMarkerPlot")
 
