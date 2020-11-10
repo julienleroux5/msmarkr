@@ -46,15 +46,28 @@ screePlot <- function(res.pca){
 }
 
 # variables plot (markers plot)
-pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim) {
+pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim, markertype, markermaxintensity) {
   xdim <- as.numeric(xdim)
   ydim <- as.numeric(ydim)
   res.pca.var <- data.frame(res.pca$var)
   varnames = variablemetadata[,PrimaryId]
   xaxis <- paste("coord.Dim.",xdim,sep="")
   yaxis <- paste("coord.Dim.",ydim,sep="")
+  if (markertype == 2) {
+    markersize <- markermaxintensity[,max]
+    markersizes <- c(0,50)
+    markersizelist <- list(symbol = 'circle', sizemode = 'diameter')
+  }
+  else {
+    markersize = 3
+    markersizes <- 3
+    markersizelist <- NULL
+  }
   p <- plot_ly(res.pca.var, x = res.pca.var[[xaxis]], y = res.pca.var[[yaxis]], text=paste("Marker PrimaryID: ", varnames),
-               type= "scattergl", mode = "markers", source = "pcaselect", marker = list(size = 3))
+                size = markersize, sizes = markersizes, marker = markersizelist,
+               type= "scattergl", mode = "markers", source = "pcaselect"
+               # marker = list(size = 3)
+             )
   }
 #fviz_screeplot(res.pca, addlabels = TRUE, ylim = c(0, 50))
 #fviz_contrib(res.pca, choice = "var", axes = 1, top = 100)
@@ -86,4 +99,3 @@ pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim) {
 #res.pca.scores <- data.frame(res.pca$ind)
 #p <- plot_ly(res.pca.scores, x = res.pca.scores[["coord.Dim.1"]], y = res.pca.scores[["coord.Dim.2"]], text=row.names(res.pca.scores), type="scattergl", mode = "markers", marker = list(size = 11))
 #p
-

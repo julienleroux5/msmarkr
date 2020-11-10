@@ -620,6 +620,22 @@ output$rawPlotly3D <- renderPlotly({
     return(statdt)
   })
 
+  # get highest intensity of each marker in all samples selected for pca calculation to plot pca markers with bubbles proportional to this highest intensity
+  markerMaxIntensity <- eventReactive(input$pcamarkerplottype,
+    {
+    if (input$pcamarkerplottype == 2) {
+    primary_id <- variableMetadata()[,1]
+    selectedsamples <- pcaSelectedSamples()
+    # get index of column (sample) with highest intensity of marker (for each marker/line)
+    indx <- max.col(selectedsamples, ties.method='first')
+    selectedsamples <- as.data.frame(selectedsamples)
+    # get table of max values from their indexes
+    max <- as.data.table(selectedsamples[cbind(1:nrow(selectedsamples), indx)])
+    setnames(max, "max")
+    dt <- cbind(primary_id, max)
+    return(dt)
+  }
+  })
   res.pca <- eventReactive(input$pcacalcbutton,
     {
       req(input$pcaSamples)
@@ -637,7 +653,7 @@ output$rawPlotly3D <- renderPlotly({
       })
     output$pcaVarPlotly <- renderPlotly({
       req(res.pca())
-      pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim)
+      pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
     })
 
       output$pcaSelectedMarkerTable <- renderDT(
@@ -653,6 +669,7 @@ output$rawPlotly3D <- renderPlotly({
       observeEvent(input$pca_resetSelection, {
         proxyPca %>% selectRows("")
       })
+
       event.data.clicked <- reactive({
         req(res.pca())
         event_data("plotly_click", source = "pcaselect")
@@ -666,22 +683,27 @@ output$rawPlotly3D <- renderPlotly({
         req(res.pca())
         event <- event.data.clicked()
         s <- as.numeric(event$pointNumber) + 1
+        # save in reactiveValues object as datamatrix for table display
         pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+        # then preparing data for plotting
         data <- pcaSelectedMarkerData$datamatrix
         datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
         pm <- melt(datamatrix, id = c("PrimaryId"))
+        # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
         pcaSelectedMarkerData$pm <- pm
       })
       observeEvent(event.data.selected(), {
         event <- event.data.selected()
         s <- as.numeric(event$pointNumber) + 1
+        # save in reactiveValues object as datamatrix for table display
         pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+        # do not plot directly, wait for selection of a line in the table
       })
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
         s = input$pcaSelectedMarkerTable_rows_selected
         data <- pcaSelectedMarkerData$datamatrix
-        datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
+        datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
           if(length(s)) {
             #s <- c(1,2,3)
               p <- datamatrix[s, , drop = F]

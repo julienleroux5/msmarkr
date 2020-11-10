@@ -447,6 +447,10 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            title = "PCA - Markers plot",
 								            width = 9,
 								            status = "primary",
+                            selectInput("pcamarkerplottype", label = "Type of marker",
+                                        choices = list("point" = 1, "proportional to max intensity" = 2),
+                                        selected = 1),
+								            textOutput("pcatype"),
 								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
 								          ),
                                                                                                                                                           box(
