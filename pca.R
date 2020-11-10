@@ -53,17 +53,20 @@ pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim, markertype, marker
   varnames = variablemetadata[,PrimaryId]
   xaxis <- paste("coord.Dim.",xdim,sep="")
   yaxis <- paste("coord.Dim.",ydim,sep="")
+
   if (markertype == 2) {
-    markersize <- markermaxintensity[,max]
+    maxintensity <- markermaxintensity[,max]
+    markersize = maxintensity
     markersizes <- c(0,50)
     markersizelist <- list(symbol = 'circle', sizemode = 'diameter')
   }
   else {
+    maxintensity <- "Please select 2nd type of marker in menu above"
     markersize = 3
     markersizes <- 3
     markersizelist <- NULL
   }
-  p <- plot_ly(res.pca.var, x = res.pca.var[[xaxis]], y = res.pca.var[[yaxis]], text=paste("Marker PrimaryID: ", varnames),
+  p <- plot_ly(res.pca.var, x = res.pca.var[[xaxis]], y = res.pca.var[[yaxis]], text=paste("Marker PrimaryID:", varnames, "; Maximum intensity among samples :", maxintensity),
                 size = markersize, sizes = markersizes, marker = markersizelist,
                type= "scattergl", mode = "markers", source = "pcaselect"
                # marker = list(size = 3)
