@@ -334,6 +334,13 @@ server <- function(input, output, session) {
   })
 })
 
+
+  output$blankSamplesSelection <- renderUI({
+    selectizeInput(
+      'blankSamplesSelection', 'Select blank sample(s)', choices = mt_samplelist(), multiple = TRUE
+    )
+  })
+
 # Marker tables panel
 # ===================
 
