@@ -131,6 +131,31 @@ server <- function(input, output, session) {
     }
   )
 
+# UNIFI API panel
+# ================
+
+  onclick("connecttounifi", {
+      # js$geocodeAddr()
+      shinyjs::logjs("yesconnected")
+      # shinyjs::runjs(console.log("yes connected"))
+    })
+
+  observeEvent(input$connecttounifi, {
+      js$getToken()
+    })
+
+  observeEvent(input$usetoken, {
+        js$useToken()
+      })
+  observeEvent(input$tokenValidated, {
+              response <- jsonlite::fromJSON(input$tokenValidated)
+              output$authed <- renderUI({
+                  # response
+                  input$tokenValidated
+                  tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+              })
+          }, ignoreNULL = TRUE)
+
 # Preprocess panel
 # ================
 

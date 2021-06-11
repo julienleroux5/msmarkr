@@ -9,6 +9,7 @@
 
 library(shiny)
 library(shinydashboard)
+library(shinyjs)
 library(shinythemes)
 library(shinyjqui)
 library(shinycssloaders)
@@ -27,6 +28,7 @@ library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
 source("loadData.R")
+options(shiny.port = 5424)
 source("kendrick.R")
 source("rawPlot.R")
 source("plotly3D.R")
@@ -46,7 +48,8 @@ ui <- dashboardPage(skin = "blue",
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-						menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+                        menuItem("Connect to UNIFI API", tabName = "unificonnect", icon = icon("plug")),
+												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
 												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												   #      ),
                         menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
@@ -66,6 +69,9 @@ ui <- dashboardPage(skin = "blue",
 
                     ## Body content
                     dashboardBody(
+											useShinyjs(),
+											extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
+
                       tabItems(
                         # First tab content: import of raw marker table
                         tabItem(tabName = "inputrawdata",
@@ -153,7 +159,36 @@ ui <- dashboardPage(skin = "blue",
 															)
 														)
 												),
-												#Third tab-content: preprocess
+												#Third tab-content: Connect to UNIFI API to retrieve MS spectrum of markers
+												tabItem(tabName = "unificonnect",
+													fluidRow(
+														box(width = 12,
+																title = "Connect to UNIFI API to retrieve MS spectra of markers",
+																status = "primary",
+																p("To connect to the UNIFI API, the API must first be installed in UNIFI. Create a client ID in the UNIFI API with the following parameters :"),
+																tags$ul(
+                                  tags$li("Client ID : simplefolder"),
+                                  tags$li("Response type : token"),
+																	tags$li("Scope : unifi"),
+                                  tags$li("State : 1234")
+                                ),
+																p("Please enter the IP address of the UNIFI computer or server :"),
+																textInput("serverurl", label = "Server URL", value = "10.12.3.154:50034/unifi/v1", placeholder = "10.12.3.154:50034/unifi/v1"),
+																textInput("authorizationurl", label = "Authorization URL", value = "http://10.12.3.154:50333/identity/connect/authorize", placeholder = "10.12.3.154"),
+																p("Clicking on the following button will open a connection window (Waters UNIFI Identity Server), please enter your credentials to access Unifi."),
+																actionButton("connecttounifi", "Connect to UNIFI API"),
+                                p("Connection established"),
+																actionButton("usetoken", "Use token"),
+
+																htmlOutput("authed", inline = T),
+																selectInput("col", "Colour:",
+                c("white", "yellow", "red", "blue", "purple")),
+
+
+															)
+														)
+												),
+												#Fourth tab-content: preprocess
 												tabItem(tabName = "preprocess",
 												        fluidRow(
 												          box(width = 12,
@@ -234,6 +269,8 @@ ui <- dashboardPage(skin = "blue",
 												#           )
 												#         )
 												# ),
+
+												#Fifth tab-content: list of available marker tables
                                                                                                                                                                                                                                           tabItem(tabName = "markertables",
                                                                                                                                                                                                                                                             fluidRow(
                                                       box(width = 3,
@@ -269,7 +306,7 @@ ui <- dashboardPage(skin = "blue",
                                                                                                                                                                                                                                                             )
 
                                                                                                                                                                                                                                           ),
-												#Third tab-content:
+												#Sixth tab-content: various plots
 
 												tabItem(tabName = "rawplot",
 												        fluidRow(
@@ -335,7 +372,6 @@ ui <- dashboardPage(skin = "blue",
                                                            ) # end fluidRow
 												),
 
-											  # Fourth tab content
                         tabItem(tabName = "kendrickplot",
                                 fluidRow(
                                     column(
@@ -659,7 +695,6 @@ ui <- dashboardPage(skin = "blue",
                                     )
 								        ),
 
-								#7th tab-content : OPLS
 
 								tabItem(tabName = "opls",
 								        fluidRow(
