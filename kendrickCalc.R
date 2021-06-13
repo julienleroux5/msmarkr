@@ -10,14 +10,14 @@ calculKendrick <- function(datamatrix, samplelist, kendrickratiogroup){
   #masses <- masses[-2,-(4:17)]
   masses$kendrickratio <- masses$NM / masses$exactmass
 
-  dt <- datamatrix[, c("PrimaryId", "RetentionTime", "m/z", "DriftTime", noquote(samplelist)), with=F]
-  dt <- melt(dt, id=c("PrimaryId","RetentionTime","m/z","DriftTime"))
+  dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", noquote(samplelist)), with=F]
+  dt <- melt(dt, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
   # dt <- dt%>%filter(value>0)
   dt <- dt[value>0,]
 
   # find why CH2 gave two lines
-  dt$KM <- dt$`m/z`*masses$kendrickratio[1]
-  # dt$KM <- dt$`m/z`*masses$kendrickratio
+  dt$KM <- dt$mz*masses$kendrickratio[1]
+  # dt$KM <- dt$mz*masses$kendrickratio
   dt$KMn <- round(dt$KM,0)
   dt$KMD <- round(dt$KMn-dt$KM,4)
   return(dt)
@@ -42,7 +42,7 @@ calculKendrick <- function(datamatrix, samplelist, kendrickratiogroup){
 
   #Calcul KM = accurate mass * Ratio
   #dftstack$value <- as.numeric(as.character(dftstack$value))
-  #dftstack$KM <- as.numeric(as.character(dftstack$`m/z`))*kendrickratio
+  #dftstack$KM <- as.numeric(as.character(dftstack$mz))*kendrickratio
   #dftstack$NKM <- round(dftstack$KM,0)
   #Calculer le Kendrick Mass defect : KMD = NKM - KM (rounded value ) Kendrick nominal mass is obtained by rounding the Kendrick mass to the nearest integer.
   #dftstack$KMD <- dftstack$NKM-dftstack$KM

@@ -23,7 +23,7 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
     line = list(width = 0.5, color = 'rgba(100, 100, 100,0.5)')
     ),
 
-    text = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,`m/z`], "; Drift Time (ms):", df[,DriftTime], "; intensity:", df[,value]))
+    text = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime], "; intensity:", df[,value]))
   p <- layout(p, legend = list(x=0, y=-0.3, orientation = 'h', itemsizing='constant'))
   return(p)
 }

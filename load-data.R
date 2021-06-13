@@ -9,11 +9,11 @@ markertablePrep <- function(dt){
     #check with system.time(transpose(df)) and system.time(t(df))
     dtrows <- names(dt)
     dtcols <- as.list(c(dt[,1]))
-    
+    dtcols[[1]][1] <- "mz"
     # get table of sample metadata (sample name, sample group ID, sample type)
     samplemetadata <- dt[-(1:4),.(PrimaryId,`Group ID`,`Sample type`)]
     colnames(samplemetadata) <- c("SampleName", "GroupID", "SampleType")
-    
+
     dt2 <- dt[,-(1:9)]
     dtrows2 <- dtrows[-(1:9)]
     tdt <- transpose(dt2)
@@ -35,27 +35,27 @@ markertablePrepRds <- function(rdsfile){
   dt <- rdsfile@groups
   tdt <- transpose(dt)
   setnames(tdt, old = names(tdt), new = rdsfile@analysisInfo[["analysis"]])
-  
+
   # get table of sample metadata (sample name, sample group ID, sample type)
   variablemetadata <- data.table(
     PrimaryId = dtrows,
-    'm/z' = rdsfile@groupInfo[["mzs"]],
+    mz = rdsfile@groupInfo[["mzs"]],
     RetentionTime = rdsfile@groupInfo[["rts"]] / 60,
     DriftTime = 0,
     Comment = 0
     )
-  
+
   samplemetadata <- data.table(
     SampleName = rdsfile@analysisInfo[["analysis"]],
     GroupID = rdsfile@analysisInfo[["group"]],
     SampleType = "unknown"
   )
-  
+
   tdt <- cbind(variablemetadata, tdt)
-  
+
   dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
   return(dtlist)
-  
+
 }
 
 markertableMelt <- function(dt) {
@@ -65,7 +65,7 @@ markertableMelt <- function(dt) {
   tdt2 <- tdt[,Comment:=NULL]
 
   #melt function from data.table much faster than melt for dataframes (it is a different melt function)
-  tdtstack <- melt(tdt2, id=c("PrimaryId","m/z","DriftTime","RetentionTime"))
+  tdtstack <- melt(tdt2, id=c("PrimaryId","mz","DriftTime","RetentionTime"))
 
   #tdtstack$value <- as.numeric(as.character(tdtstack$value))
   #tdtstack$`m/z` <- as.numeric(as.character(tdtstack$`m/z`))
@@ -75,7 +75,7 @@ markertableMelt <- function(dt) {
   # class(tdtstack$`m/z`)
   # system.time(tdtstack <- melt(tdt, id=c("m/z","DriftTime","RetentionTime")))
   # system.time(dftstack <- melt(dft, id=c("m/z","DriftTime","RetentionTime")))
-  
+
   setnames(tdtstack, old = "variable", new = "sample")
 
   #names(dftstack)[names(dftstack)=="variable"] <- "sample"

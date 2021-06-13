@@ -516,7 +516,7 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            status = "primary",
 								            dataTableOutput("oplsSelectedMarkerTable"),
 								            actionButton("opls_resetSelection", "Reset selection")
-								          ),	
+								          ),
 								          box(
 								            title = "Selected marker summary plot",
 								            width = 9,

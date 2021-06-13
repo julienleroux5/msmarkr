@@ -340,9 +340,9 @@ observeEvent(input$mt_resetSelection, {
   })
 
   selecteddata <- reactive({
-    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "RetentionTime", "m/z", "DriftTime", noquote(input$Samples)), with=F]
+    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "RetentionTime", "mz", "DriftTime", noquote(input$Samples)), with=F]
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
-    datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","m/z","DriftTime"))
+    datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
   })
 
