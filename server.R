@@ -148,10 +148,12 @@ server <- function(input, output, session) {
         js$useToken()
       })
   observeEvent(input$tokenValidated, {
-              response <- jsonlite::fromJSON(input$tokenValidated)
+              response <- jsonlite::fromJSON(input$tokenValidated1)
+
+              output$authedtext <- renderText(input$tokenValidated)
+              output$authedtext2 <- renderText(input$tokenValidated1)
               output$authed <- renderUI({
-                  # response
-                  input$tokenValidated
+                  response
                   tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
               })
           }, ignoreNULL = TRUE)

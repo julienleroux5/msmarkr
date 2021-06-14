@@ -181,6 +181,8 @@ ui <- dashboardPage(skin = "blue",
 																actionButton("usetoken", "Use token"),
 
 																htmlOutput("authed", inline = T),
+																textOutput("authedtext"),
+																textOutput("authedtext2"),
 																selectInput("col", "Colour:",
                 c("white", "yellow", "red", "blue", "purple")),
 

@@ -68,7 +68,7 @@
               }
 
               function show(data) {
-                     Shiny.setInputValue("tokenValidated", JSON.stringify(data, null, 2));
+                     Shiny.setInputValue("tokenValidated1", JSON.stringify(data, null, 2));
                   // document.querySelector(".results").textContent += JSON.stringify(data, null, 2);
                   // document.querySelector(".results").textContent += '\r\n';
        }
