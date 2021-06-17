@@ -1,78 +1,45 @@
 ﻿//--- initialize the Google table chart
-var timeout;
-google.load('visualization', '1', { packages: ['table', 'corechart', 'line'] });
-
-timeout = setInterval(function () {
-   if (google.visualization != undefined) {
-$(document).ready(function () {
-
+// var timeout;
+// google.load('visualization', '1', { packages: ['table', 'corechart', 'line'] });
+//
+// timeout = setInterval(function () {
+//    if (google.visualization != undefined) {
+// $(document).ready(function () {
+//
 
 
 
 
     // createTree('foldersDiv');
-    var t0 = performance.now();
-    var itemsTable = new itemsTable('itemsDiv');
-    var detailsTable = new detailsTable('detailsDiv');
-    var samplesTable = new samplesTable('samplesDiv');
-    var componentsTable = new componentsTable('componentsDiv');
-    var componentDetailsTable = new componentDetailsTable('componentDetailsDiv');
-    var channelsTable = new channelsTable('channelsDiv');
-    var peaksTable = new peaksTable('peaksDiv');
-    var vectorsTable = new vectorsTable('vectorsDiv');
-    var vectorPlot = new vectorPlot('vectorDiv');
-    var spectrumPlot = new spectrumPlot('spectrumDiv');
-    var selectedSample = null;
-    var selectedComponent = null;
-    var selectedChannel = null;
-    var msSpectrumPlotLow = new msSpectrumPlot('msSpectrumDivLow');
-    var msSpectrumPlotHigh = new msSpectrumPlot('msSpectrumDivHigh');
-    var msSpectrumPlotDtLow = new msSpectrumPlot('msSpectrumDivDtLow');
-    var msSpectrumPlotDtHigh = new msSpectrumPlot('msSpectrumDivDtHigh');
-    var msSpectrumTimer;
+    // var t0 = performance.now();
+    // var itemsTable = new itemsTable('itemsDiv');
+    // var detailsTable = new detailsTable('detailsDiv');
+    // var samplesTable = new samplesTable('samplesDiv');
+    // var componentsTable = new componentsTable('componentsDiv');
+    // var componentDetailsTable = new componentDetailsTable('componentDetailsDiv');
+    // var channelsTable = new channelsTable('channelsDiv');
+    // var peaksTable = new peaksTable('peaksDiv');
+    // var vectorsTable = new vectorsTable('vectorsDiv');
+    // var vectorPlot = new vectorPlot('vectorDiv');
+    // var spectrumPlot = new spectrumPlot('spectrumDiv');
+    // var selectedSample = null;
+    // var selectedComponent = null;
+    // var selectedChannel = null;
+    // var msSpectrumPlotLow = new msSpectrumPlot('msSpectrumDivLow');
+    // var msSpectrumPlotHigh = new msSpectrumPlot('msSpectrumDivHigh');
+    // var msSpectrumPlotDtLow = new msSpectrumPlot('msSpectrumDivDtLow');
+    // var msSpectrumPlotDtHigh = new msSpectrumPlot('msSpectrumDivDtHigh');
+    // var msSpectrumTimer;
 
     //-----------------------------------------------------------
     // The rest are functions
     //-----------------------------------------------------------
 
-    function createTree(divId) {
-        var options = {
-            'core': {
-                'multiple': false,
-                'animation': 0,
-                'data': loadData
-            }
-        }
-        //--- using the id selector of jquery is NOT the same as calling document.getElementById()
-        var qres = $('#' + divId);
-        qres.jstree("destroy");//--- just for "Reload"
-        qres.jstree(options);
-        qres.on("select_node.jstree", onNodeSelected);
-    }
 
-    function onNodeSelected(e, data) {
-        itemsTable.showItems(data.node.id);
-        //data.instance.toggle_node(data.node);
-    }
 
-    function baseUrl() {
-        var srv = document.getElementById("srvInput").value;
-        return "http://" + srv +"/";
-    }
 
-    function loadData(node, callback) {
-        var url = baseUrl() + "folders";
-        if (node.id != "#")
-            url += "(" + node.id + ")/subfolders";
-        url += "?depth=1";
 
-        t0 = performance.now();
-        getJSONwithToken(url, function (data) {
-            showTime('Folders');
-            var nodes = convertToList(data.value);
-            callback(nodes);
-        });
-    }
+
 
     function convertToList(folders) {
         var nodes = [];

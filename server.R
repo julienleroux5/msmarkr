@@ -134,12 +134,6 @@ server <- function(input, output, session) {
 # UNIFI API panel
 # ================
 
-  onclick("connecttounifi", {
-      # js$geocodeAddr()
-      shinyjs::logjs("yesconnected")
-      # shinyjs::runjs(console.log("yes connected"))
-    })
-
   observeEvent(input$connecttounifi, {
       js$getToken()
     })
@@ -147,16 +141,25 @@ server <- function(input, output, session) {
   observeEvent(input$usetoken, {
         js$useToken()
       })
-  observeEvent(input$tokenValidated, {
-              response <- jsonlite::fromJSON(input$tokenValidated1)
-
-              output$authedtext <- renderText(input$tokenValidated)
-              output$authedtext2 <- renderText(input$tokenValidated1)
+  observeEvent(input$tokenCallback, {
+              output$tokencallback <- renderText(input$tokenCallback)
+              # output$authedtext2 <- renderText(jsonlite::prettify(jsonlite::toJSON(input$tokenValidated1, auto_unbox = TRUE),4))
               output$authed <- renderUI({
-                  response
                   tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
               })
           }, ignoreNULL = TRUE)
+
+  observeEvent(input$loadfolders, {
+        js$loadFolders('foldersDiv')
+      })
+nodes <- NULL
+      output[["jstreefolders"]] <-
+  renderJstree(
+    jstree(nodes, search = TRUE, checkboxes = TRUE)
+  )
+  output$folders <- renderUI({
+      tags$span(HTML('<div id="foldersDiv"></div>'))
+  })
 
 # Preprocess panel
 # ================

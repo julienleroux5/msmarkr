@@ -14,6 +14,7 @@ library(shinythemes)
 library(shinyjqui)
 library(shinycssloaders)
 library(shinyWidgets)
+library(jsTreeR)
 library(plotly)
 library(DT)
 library(data.table)
@@ -71,6 +72,7 @@ ui <- dashboardPage(skin = "blue",
                     dashboardBody(
 											useShinyjs(),
 											extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
+											extendShinyjs(script = "explorer.js", functions = c("loadFolders")),
 
                       tabItems(
                         # First tab content: import of raw marker table
@@ -177,15 +179,12 @@ ui <- dashboardPage(skin = "blue",
 																textInput("authorizationurl", label = "Authorization URL", value = "http://10.12.3.154:50333/identity/connect/authorize", placeholder = "10.12.3.154"),
 																p("Clicking on the following button will open a connection window (Waters UNIFI Identity Server), please enter your credentials to access Unifi."),
 																actionButton("connecttounifi", "Connect to UNIFI API"),
-                                p("Connection established"),
 																actionButton("usetoken", "Use token"),
-
 																htmlOutput("authed", inline = T),
-																textOutput("authedtext"),
-																textOutput("authedtext2"),
-																selectInput("col", "Colour:",
-                c("white", "yellow", "red", "blue", "purple")),
-
+																verbatimTextOutput("tokencallback"),
+																actionButton("loadfolders", "Load Folders"),
+																jstreeOutput("jstreefolders"),
+																htmlOutput("folders"),
 
 															)
 														)

@@ -11,9 +11,7 @@
         //     document.querySelector(".results").textContent = "";
         // }
 
-        shinyjs.pageCol = function(params){$('nav.navbar').css('background', params);
-        console.log(params);
-        }
+
 
         shinyjs.getToken = function(){
 
@@ -41,34 +39,11 @@
 
        shinyjs.useToken = function(params){
 
-              function processTokenCallback(){
-                  var hash = window.location.hash.substr(1);
-                  var result = hash.split('&').reduce(function (result, item) {
-                      var parts = item.split('=');
-                      result[parts[0]] = parts[1];
-                      return result;
-                  }, {});
 
-                  // show(result);
-
-                  // next two lines for dev purpose only, remove later (localstorage is removed when refreshing page)
-                  var state = 1234;
-                  localStorage["state"] = state;
-
-                  if (!result.error) {
-                      if (result.state !== localStorage["state"]) {
-                            // show("invalid state");
-                          return "invalid state";
-                      }
-                      else {
-                          localStorage.removeItem("state");
-                          return result.access_token;
-                      }
-                  }
-              }
 
               function show(data) {
-                     Shiny.setInputValue("tokenValidated1", JSON.stringify(data, null, 2));
+                     Shiny.setInputValue("tokenValidated1", data);
+                     // Shiny.setInputValue("tokenValidated1", JSON.stringify(data, null, 2));
                   // document.querySelector(".results").textContent += JSON.stringify(data, null, 2);
                   // document.querySelector(".results").textContent += '\r\n';
        }
@@ -80,7 +55,7 @@
             }
 
             if (token) {
-              document.querySelector("body").className = "token";
+              // document.querySelector("body").className = "token";
             }
             var xhr = new XMLHttpRequest();
             xhr.onload = function (e) {
@@ -103,14 +78,45 @@
 
             xhr.setRequestHeader("Authorization", "Bearer " + token);
             xhr.send();
-            Shiny.setInputValue("tokenValidated", JSON.stringify(true));
+            // Shiny.setInputValue("tokenValidated", JSON.stringify(true));
+            Shiny.setInputValue("tokenCallback", token);
         }
 
+        function processTokenCallback(){
+            var hash = window.location.hash.substr(1);
+            var result = hash.split('&').reduce(function (result, item) {
+                var parts = item.split('=');
+                result[parts[0]] = parts[1];
+                return result;
+            }, {});
+
+            // show(result);
+
+            // next two lines for dev purpose only, remove later (localstorage is removed when refreshing page)
+            var state = 1234;
+            localStorage["state"] = state;
+
+            if (!result.error) {
+                if (result.state !== localStorage["state"]) {
+                      // show("invalid state");
+                    return "invalid state";
+                }
+                else {
+                    localStorage.removeItem("state");
+                    return result.access_token;
+                }
+            }
+        }
         function getJSONwithToken(url, data, callback) {
             // Shift arguments if data argument was omitted
             if (jQuery.isFunction(data)) {
                 callback = data;
                 data = undefined;
+            }
+            var token;
+
+            if (window.location.hash) {
+                token = processTokenCallback();
             }
             return $.ajax({
                 beforeSend: function (xhr) { xhr.setRequestHeader("Authorization", "Bearer " + token) },
