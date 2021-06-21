@@ -152,15 +152,35 @@ server <- function(input, output, session) {
   observeEvent(input$loadfolders, {
         js$loadFolders('foldersDiv')
       })
-nodes <- NULL
-      output[["jstreefolders"]] <-
-  renderJstree(
-    jstree(nodes, search = TRUE, checkboxes = TRUE)
-  )
   output$folders <- renderUI({
       tags$span(HTML('<div id="foldersDiv"></div>'))
   })
+  observeEvent(input$folders_sel_datatable, {
+    folders <- jsonlite::fromJSON(input$folders_sel_datatable)
+    # folders <- input$folders_sel_datatable
+    # cat(as.character(input$folders_sel_datatable))
+    # cat(folders)
+    # request <- lapply(input$folders_sel_datatable, jsonlite::fromJSON)
+    # cat(request)
+  # foldersList <- lapply(request, function(x) {
+  #   x[sapply(x, is.null)] <- NA
+  #   # as.data.frame(t(x))
+  #   unlist(x)
+  # })
 
+    # foldersList <- jsonlite::fromJSON(folders, simplifyDataFrames=TRUE, flatten=T)
+    # foldersList <- purrr::map(folders, jsonlite::fromJSON)
+    # cat(foldersList)
+    # foldersDt <- as.data.table(folders)
+    foldersDt <- as.data.table(folders)
+    setnames(foldersDt, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
+    foldersDtCols <- c("Id", "Item Name", "Description")
+    output$folders_sel_datatable <- renderDataTable(foldersDt[,..foldersDtCols])
+  # folders_sel_dataTable <- reactive({
+    # req(input$availablemarkertables)
+    # folders_sel_datatable <-
+    # return(folders_sel_datatable)
+  })
 # Preprocess panel
 # ================
 

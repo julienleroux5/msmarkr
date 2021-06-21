@@ -15,6 +15,7 @@ library(shinyjqui)
 library(shinycssloaders)
 library(shinyWidgets)
 library(jsTreeR)
+library(jsonlite)
 library(plotly)
 library(DT)
 library(data.table)
@@ -40,6 +41,10 @@ source("preprocessing.R")
 source("groupComparison.R")
 source("modules.R")
 
+
+jsfile1 <- "www/googleload.js"
+jsfile2 <- "https://www.gstatic.com/charts/loader.js"
+jsfile3 <- "https://www.google.com/jsapi"
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -70,10 +75,17 @@ ui <- dashboardPage(skin = "blue",
 
                     ## Body content
                     dashboardBody(
+											# includeScript(jsfile2),
+											# tags$head(tags$script(src = jsfile1)),
+
+
+
 											useShinyjs(),
 											extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
 											extendShinyjs(script = "explorer.js", functions = c("loadFolders")),
-
+											# tags$head(tags$script(src = jsfile2)),
+											# tags$head(tags$script(src = jsfile3)),
+											# tags$head(includeScript(jsfile1)),
                       tabItems(
                         # First tab content: import of raw marker table
                         tabItem(tabName = "inputrawdata",
@@ -185,6 +197,7 @@ ui <- dashboardPage(skin = "blue",
 																actionButton("loadfolders", "Load Folders"),
 																jstreeOutput("jstreefolders"),
 																htmlOutput("folders"),
+																dataTableOutput("folders_sel_datatable")
 
 															)
 														)
