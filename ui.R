@@ -197,7 +197,11 @@ ui <- dashboardPage(skin = "blue",
 																actionButton("loadfolders", "Load Folders"),
 																jstreeOutput("jstreefolders"),
 																htmlOutput("folders"),
-																dataTableOutput("folders_sel_datatable")
+                                                                dataTableOutput("folders_datatable"),
+                                                                actionButton("folders_resetSelection", "Reset selection"),
+                                                                br(), br(),
+                                                                htmlOutput("selAnalysisBef", inline = T),
+                                                                verbatimTextOutput("selAnalysis")
 
 															)
 														)

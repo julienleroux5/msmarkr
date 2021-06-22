@@ -155,7 +155,7 @@ server <- function(input, output, session) {
   output$folders <- renderUI({
       tags$span(HTML('<div id="foldersDiv"></div>'))
   })
-  observeEvent(input$folders_sel_datatable, {
+  foldersList <- eventReactive(input$folders_sel_datatable, {
     folders <- jsonlite::fromJSON(input$folders_sel_datatable)
     # folders <- input$folders_sel_datatable
     # cat(as.character(input$folders_sel_datatable))
@@ -172,14 +172,57 @@ server <- function(input, output, session) {
     # foldersList <- purrr::map(folders, jsonlite::fromJSON)
     # cat(foldersList)
     # foldersDt <- as.data.table(folders)
-    foldersDt <- as.data.table(folders)
-    setnames(foldersDt, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
-    foldersDtCols <- c("Id", "Item Name", "Description")
-    output$folders_sel_datatable <- renderDataTable(foldersDt[,..foldersDtCols])
+    foldersList <- as.data.table(folders)
+    setnames(foldersList, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
+    return(foldersList)
   # folders_sel_dataTable <- reactive({
     # req(input$availablemarkertables)
     # folders_sel_datatable <-
     # return(folders_sel_datatable)
+  })
+
+  foldersDt <- reactive({
+    foldersDt1 <- foldersList()
+    foldersDtCols <- c("Id", "Item Name", "Description")
+    foldersDt <- foldersDt1[,..foldersDtCols]
+    return(foldersDt)
+  })
+
+  output$folders_datatable <- renderDT(
+    foldersDt(),
+    selection = "single"
+    )
+
+  # the selected analysis from Unifi
+  selAnalysis <- reactive({
+    req(input$folders_datatable_rows_selected)
+    s = input$folders_datatable_rows_selected
+    foldersDt <- foldersDt()
+    if(length(s)) {
+      sel <- unlist(foldersDt[s,c("Item Name")])
+      sel
+    }
+    return(sel)
+  })
+
+  observeEvent(selAnalysis(), {
+    output$selAnalysisBef <- renderUI({
+        p("Selected Analysis:")
+        # tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+    })
+      output$selAnalysis <- renderText({
+        req(input$folders_datatable_rows_selected)
+        sel <- selAnalysis()
+        sel
+      })
+          }, ignoreNULL = TRUE)
+
+
+  # needed to reset selection of rows
+  proxySelAn = dataTableProxy('folders_datatable')
+
+  observeEvent(input$folders_resetSelection, {
+    proxySelAn %>% selectRows("")
   })
 # Preprocess panel
 # ================
