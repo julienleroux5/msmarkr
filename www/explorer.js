@@ -13,7 +13,6 @@ shinyjs.loadFolders = function(divId){
 
  var itemsTable = new itemsTable('itemsDiv');
  var detailsTable = new detailsTable('detailsDiv');
- var samplesTable = new samplesTable('samplesDiv');
  var componentsTable = new componentsTable('componentsDiv');
  var componentDetailsTable = new componentDetailsTable('componentDetailsDiv');
 
@@ -95,7 +94,7 @@ shinyjs.loadFolders = function(divId){
 
          this.showItems = function (folderId) {
              if (folderId == null) {
-                 samplesTable.getAndShow(null);
+                 // samplesTable.getAndShow(null);
                  detailsTable.getAndShow(null);
                  // this.table.clearChart();
                  return;
@@ -120,7 +119,7 @@ shinyjs.loadFolders = function(divId){
                  return;
              }
 
-             samplesTable.getAndShow(null);
+             // samplesTable.getAndShow(null);
              detailsTable.getAndShow(null);
              // t0 = performance.now();
              // var url = baseUrl() + "folders(" + this.folderId + ")/items?$skip=" + this.offset + "&$top=" + this.pageSize;
@@ -172,16 +171,7 @@ shinyjs.loadFolders = function(divId){
              // this.table.draw(view, options);
          }
 
-         this.getSelectedItem = function () {
-             var selection = this.table.getSelection();
-             if (selection.length > 0) {
-                 var row = selection[selection.length - 1].row;
-                 var json = this.tableData.getValue(row, 5);
-                 var item = json.length == 0 ? null : JSON.parse(this.tableData.getValue(row, 5));
-                 return item;
-             }
-             return null;
-         }
+
      }
 
      //-----------------------------------------------------------
@@ -207,7 +197,7 @@ shinyjs.loadFolders = function(divId){
              getJSONwithToken(url, function (details) {
                  // showTime('Details', url);
                  detailsTable.fillTable(details);
-                 samplesTable.getAndShow(item);
+                 // samplesTable.getAndShow(item);
 
                  if (!item.isEmpty && (item.type == 'SampleResult' || item.type == 'SampleData')) {
                      selectedSample = item;
@@ -243,91 +233,6 @@ shinyjs.loadFolders = function(divId){
          function add(n1, v1, n2, v2) {
              tableData.addRow([n1, isEmpty(v1) ? '' : v1.toString(), '', n2, isEmpty(v2) ? '' : v2.toString()]);
          }
-     }
-
-     //-----------------------------------------------------------
-     // samplesTable
-     //-----------------------------------------------------------
-     function samplesTable(divID) {
-         this.tableData = null;
-         // this.table = new google.visualization.Table(document.getElementById(divID));
-         // google.visualization.events.addListener(this.table, 'select', onSampleSelected);
-         // showTime("Samples");
-
-         this.getAndShow = function (item) {
-             selectedSample = null;
-             // t0 = performance.now();
-             // showTime('Samples');
-
-             var hasSamples = !isEmpty(item) && (item.type == 'Analysis' || item.type == 'SampleSet');
-             if (!hasSamples) {
-                 // channelsTable.getAndShow(null);
-                 componentsTable.getAndShow(null);
-                 // this.table.clearChart();
-                 return;
-             }
-
-             var url = baseUrl();
-             if (item.type == 'Analysis')
-                 url += "analyses/" + item.id + "/sampleresults";
-             else
-                 url += "samplesets/" + item.id + "/sampledata";
-
-             getJSONwithToken(url, function (data) {
-                 // showTime('Samples', url);
-                 samplesTable.fillTable(data.value);
-             });
-         }
-
-         this.fillTable = function (items) {
-             if (isEmpty(items))
-                 return;
-
-             // this.tableData = new google.visualization.DataTable();
-             this.tableData.addColumn('number', 'Id');
-             this.tableData.addColumn('string', 'Id');
-             this.tableData.addColumn('string', 'Item Type');
-             this.tableData.addColumn('string', 'Sample Type');
-             this.tableData.addColumn('string', 'Sample Name');
-             this.tableData.addColumn('string', 'Description');
-             this.tableData.addColumn('string', 'Position');
-             this.tableData.addColumn('number', 'Run Time');
-             this.tableData.addColumn('number', 'Injection Volume');
-             this.tableData.addColumn('number', 'Replicate');
-             this.tableData.addColumn('string', 'JSON');
-
-             for (i = 0; i < items.length; i++) {
-                 var item = items[i];
-                 this.tableData.addRow([item.idInFolder, item.id, item.type, item.sample.sampleType,
-                     item.name, item.description, item.sample.wellPosition, item.sample.acquisitionRunTime,
-                     item.sample.injectionVolume, item.sample.replicateNumber, JSON.stringify(item)]);
-             }
-
-             var options = { showRowNumber: true, firstRowNumber: 1 };
-             //--- to hide columns, create a view out of the data
-             //this.table.draw(this.tableData, options);
-             // var view = new google.visualization.DataView(this.tableData);
-             view.hideColumns([1, 2, 10]);
-             // this.table.draw(view, options);
-         }
-
-         this.getSelectedSample = function () {
-             var selection = this.table.getSelection();
-             if (selection.length > 0) {
-                 var row = selection[selection.length - 1].row;
-                 var sample = JSON.parse(this.tableData.getValue(row, 10));
-                 return sample;
-             }
-             return null;
-         }
-
-     }
-
-     function onSampleSelected(e) {
-         selectedSample = samplesTable.getSelectedSample();
-         // channelsTable.getAndShow(selectedSample);
-         componentsTable.getAndShow(selectedSample);
-         // checkForMSe(selectedSample);
      }
 
 
@@ -407,14 +312,7 @@ shinyjs.loadFolders = function(divId){
 
            }
 
-           function onComponentSelected(e) {
-              selectedSample = samplesTable.getSelectedSample();
-                selectedComponent = componentsTable.getSelectedComponent();
-                // channelsTable.getAndShow(selectedComponent);
-                componentDetailsTable.getAndShow(selectedSample, selectedComponent);
 
-                checkForMSe(selectedSample, selectedComponent);
-           }
 
          //-----------------------------------------------------------
          // componentDetailsTable
@@ -470,3 +368,94 @@ shinyjs.loadFolders = function(divId){
  // }
 // })
  }
+
+
+      //-----------------------------------------------------------
+      // samplesTable
+      //-----------------------------------------------------------
+shinyjs.loadSamples = function(folderId){
+
+      var samplesTable = new samplesTable(folderId);
+
+      // this.getSelectedItem = function () {
+      //     var selection = this.table.getSelection();
+      //     if (selection.length > 0) {
+      //         var row = selection[selection.length - 1].row;
+      //         var json = this.tableData.getValue(row, 5);
+      //         var item = json.length == 0 ? null : JSON.parse(this.tableData.getValue(row, 5));
+      //         return item;
+      //     }
+      //     return null;
+      // }
+      function samplesTable(folderId) {
+          var itemId = folderId[0][0];
+
+          this.tableData = null;
+          // this.table = new google.visualization.Table(document.getElementById(divID));
+          // google.visualization.events.addListener(this.table, 'select', onSampleSelected);
+          // showTime("Samples");
+
+              selectedSample = null;
+
+              function baseUrl() {
+                 var srv = document.getElementById("serverurl").value;
+                 return "http://" + srv +"/";
+             }
+              var url = baseUrl();
+
+                  url += "analyses/" + itemId + "/sampleresults";
+
+                  getJSONwithToken(url, function (data) {
+                      samplesTable.fillTable(data.value);
+                      // console.log(samplesTable.tableData);
+                      var output = JSON.stringify(samplesTable.tableData);
+                      // console.log(output)
+                      Shiny.setInputValue("samples_datatable", output);
+                  });
+
+                  function isEmpty(value) {
+                      var result = (typeof (value) == 'undefined' || value == null || value.length == 0);
+                      return result;
+                  }
+
+          this.fillTable = function (items) {
+              if (isEmpty(items))
+                  return;
+
+              // this.tableData = new google.visualization.DataTable();
+
+              this.tableData = [];
+
+              var row = ["", "", "", "", "", ""];
+              for (i = 0; i < items.length; i++) {
+                  var item = items[i];
+                  var json = JSON.stringify(item);
+
+                  row = [item.idInFolder, item.id, item.type, item.sample.sampleType,
+                      item.name, item.description, item.sample.wellPosition, item.sample.acquisitionRunTime,
+                      item.sample.injectionVolume, item.sample.replicateNumber, JSON.stringify(item)];
+                  this.tableData.push(row);
+
+
+              }
+
+              var options = { showRowNumber: true, firstRowNumber: 1 };
+              //--- to hide columns, create a view out of the data
+              //this.table.draw(this.tableData, options);
+              // var view = new google.visualization.DataView(this.tableData);
+              // view.hideColumns([1, 2, 10]);
+              // this.table.draw(view, options);
+          }
+
+          this.getSelectedSample = function () {
+              var selection = this.table.getSelection();
+              if (selection.length > 0) {
+                  var row = selection[selection.length - 1].row;
+                  var sample = JSON.parse(this.tableData.getValue(row, 10));
+                  return sample;
+              }
+              return null;
+          }
+
+      }
+  }

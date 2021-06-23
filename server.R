@@ -197,26 +197,62 @@ server <- function(input, output, session) {
   selAnalysis <- reactive({
     req(input$folders_datatable_rows_selected)
     s = input$folders_datatable_rows_selected
-    foldersDt <- foldersDt()
+    foldersList <- foldersList()
     if(length(s)) {
-      sel <- unlist(foldersDt[s,c("Item Name")])
-      sel
+      sel <- foldersList[s,]
     }
     return(sel)
   })
 
+  # when an analysis is selected, compare it to the markertable loaded (number of samples, sample nanes)
   observeEvent(selAnalysis(), {
     output$selAnalysisBef <- renderUI({
         p("Selected Analysis:")
-        # tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
     })
+    sel <- selAnalysis()
+
       output$selAnalysis <- renderText({
         req(input$folders_datatable_rows_selected)
-        sel <- selAnalysis()
+        sel <- unlist(sel[,c("Item Name")])
         sel
       })
-          }, ignoreNULL = TRUE)
+      folderId <- jsonlite::toJSON(unlist(sel[,c("UnifiId")]))
+      js$loadSamples(folderId)
 
+      samplesList <- eventReactive(input$samples_datatable, {
+        samples <- jsonlite::fromJSON(input$samples_datatable)
+        samplesList <- as.data.table(samples)
+        setnames(samplesList, new = c('Id', 'UnifiId', 'Item Type', 'Sample Type', 'Sample Name', 'Description', 'Position', 'Run Time', 'Injection Volume', 'Replicate', 'JSON'));
+        return(samplesList)
+      })
+
+      # output$samples_list <- renderDT(
+      #   samplesList()
+      #   )
+
+        checkAnalysisResult <- reactive({
+          req(samplesList())
+          req(samplemetadata())
+
+          checkAnalysis(samplesList(), samplemetadata())
+        })
+
+      # output$samples_names <- renderText(
+      #   checkAnalysisResult()
+      # )
+
+
+        output$analysisCheck <- renderUI({
+          if (checkAnalysisResult() == T) {
+          tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> The selected Analysis matches the loaded marker table'), style = "color: green")
+          }
+          else {
+              tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The selected Analysis does not match the loaded marker table'), style = "color: red")
+          }
+        })
+
+
+          }, ignoreNULL = TRUE)
 
   # needed to reset selection of rows
   proxySelAn = dataTableProxy('folders_datatable')

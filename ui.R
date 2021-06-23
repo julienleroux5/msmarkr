@@ -32,6 +32,7 @@ library(Morpho)
 source("loadData.R")
 options(shiny.port = 5424)
 source("kendrick.R")
+source("unifiAnalysisData.R")
 source("rawPlot.R")
 source("plotly3D.R")
 source("pca.R")
@@ -82,7 +83,7 @@ ui <- dashboardPage(skin = "blue",
 
 											useShinyjs(),
 											extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
-											extendShinyjs(script = "explorer.js", functions = c("loadFolders")),
+											extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples")),
 											# tags$head(tags$script(src = jsfile2)),
 											# tags$head(tags$script(src = jsfile3)),
 											# tags$head(includeScript(jsfile1)),
@@ -194,14 +195,20 @@ ui <- dashboardPage(skin = "blue",
 																actionButton("usetoken", "Use token"),
 																htmlOutput("authed", inline = T),
 																verbatimTextOutput("tokencallback"),
+                                                                p(strong("Click on the following button to load folders available in Unifi")), p("Once the list of folders is displayed, select the folder containing the Analysis related to the marker table that was loaded in the Input raw data panel"),
 																actionButton("loadfolders", "Load Folders"),
 																jstreeOutput("jstreefolders"),
 																htmlOutput("folders"),
+                                                                p(strong("Select the Analysis related to the loaded marker table in the following table")),
+                                                                p("Once selected, the app will verify that the Analysis and the marker table match (number of samples and sample names)"),
                                                                 dataTableOutput("folders_datatable"),
                                                                 actionButton("folders_resetSelection", "Reset selection"),
                                                                 br(), br(),
                                                                 htmlOutput("selAnalysisBef", inline = T),
-                                                                verbatimTextOutput("selAnalysis")
+                                                                verbatimTextOutput("selAnalysis"),
+                                                                # dataTableOutput("samples_list"),
+                                                                # verbatimTextOutput("samples_names"),
+                                                                htmlOutput("analysisCheck")
 
 															)
 														)
