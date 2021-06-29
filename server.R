@@ -1,3 +1,8 @@
+`%then%` <- function(a, b) {
+  if (is.null(a)) b else a
+}
+
+
 # Define server logic
 server <- function(input, output, session) {
   options(shiny.maxRequestSize=2000*1024^2)
@@ -204,7 +209,12 @@ server <- function(input, output, session) {
     return(sel)
   })
 
+
   # when an analysis is selected, compare it to the markertable loaded (number of samples, sample nanes)
+  # reactive values needed to get values without rendering
+  checkAnalysisResult <- reactiveValues()
+  samplesList <- reactiveValues()
+
   observeEvent(selAnalysis(), {
     output$selAnalysisBef <- renderUI({
         p("Selected Analysis:")
@@ -219,41 +229,37 @@ server <- function(input, output, session) {
       folderId <- jsonlite::toJSON(unlist(sel[,c("UnifiId")]))
       js$loadSamples(folderId)
 
-      samplesList <- eventReactive(input$samples_datatable, {
+      observeEvent(input$samples_datatable, {
         samples <- jsonlite::fromJSON(input$samples_datatable)
-        samplesList <- as.data.table(samples)
-        setnames(samplesList, new = c('Id', 'UnifiId', 'Item Type', 'Sample Type', 'Sample Name', 'Description', 'Position', 'Run Time', 'Injection Volume', 'Replicate', 'JSON'));
-        return(samplesList)
+        samplesList$list <- as.data.table(samples)
+        setnames(samplesList$list, new = c('Id', 'UnifiId', 'Item Type', 'Sample Type', 'Sample Name', 'Description', 'Position', 'Run Time', 'Injection Volume', 'Replicate', 'JSON'));
+        checkAnalysisResult$result <- checkAnalysis(samplesList$list, samplemetadata())
+
       })
 
       # output$samples_list <- renderDT(
-      #   samplesList()
+      #   samplesList$list
       #   )
 
-        checkAnalysisResult <- reactive({
-          req(samplesList())
-          req(samplemetadata())
-
-          checkAnalysis(samplesList(), samplemetadata())
-        })
 
       # output$samples_names <- renderText(
       #   checkAnalysisResult()
       # )
 
-
-        output$analysisCheck <- renderUI({
-          if (checkAnalysisResult() == T) {
-          tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> The selected Analysis matches the loaded marker table'), style = "color: green")
-          }
-          else {
-              tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The selected Analysis does not match the loaded marker table'), style = "color: red")
-          }
-        })
-
-
           }, ignoreNULL = TRUE)
 
+observe({
+
+          output$analysisCheck <- renderUI({
+            req(checkAnalysisResult$result)
+            if (checkAnalysisResult$result == T) {
+            tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> The selected Analysis matches the loaded marker table'), style = "color: green")
+            }
+            else {
+                tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The selected Analysis does not match the loaded marker table'), style = "color: red")
+            }
+          })
+        })
   # needed to reset selection of rows
   proxySelAn = dataTableProxy('folders_datatable')
 
@@ -576,6 +582,28 @@ observeEvent(dataTable0(), {
 output$markertables <- renderMenu({
   menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
   })
+
+# Retrieve MS spectra data if Unifi connection is active and one Unifi folder is selected, and one row (only) is selected in mt_datatable
+marker_spectra <- reactive({
+  shiny::validate(
+    shiny::need(input$folders_sel_datatable != "", "Please connect to Unifi and select a folder") %then%
+    shiny::need(input$folders_datatable_rows_selected != "", "Please select the Analysis from Unifi corresponding to the marker table") %then%
+    if (checkAnalysisResult$result == T) {
+      shiny::need(length(input$mt_datatable_rows_selected) != 0, "Please select a row (marker) in the marker table above") %then%
+      shiny::need(length(input$mt_datatable_rows_selected) < 2, "Please select only one row (marker) in the marker table above")
+    }
+    else {
+      shiny::need(T == F, "The selected Analysis from Unifi does not match the marker table")}
+  )
+  return(input$mt_datatable_rows_selected)
+})
+
+
+# Plot MS spectra if Unifi connection active and only one row selected in mt_datatable
+output$mt_selectedMarkerMSPlot = renderText({
+  s = input$mt_datatable_rows_selected
+  selected_marker <- input$mt_datatable_rows_selected
+  marker_spectra()
 })
 
 

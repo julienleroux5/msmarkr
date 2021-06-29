@@ -324,10 +324,15 @@ ui <- dashboardPage(skin = "blue",
                                   										downloadMtButton("available","Download as csv file compatible with reimportation")
                                                                         ),
                                                       box(width = 12,
-                                                                        title = "Selected marker(s)",
+                                                                        title = "Selected marker(s) - Summary plot",
                                                                         p("Select rows in the table above"),
                                                                         plotlyOutput("mt_selectedMarkerPlot")
-                                                           )
+                                                           ),
+                                                       box(width = 12,
+                                                                         title = "Selected marker - MS spectra",
+                                                                         textOutput("mt_selectedMarkerMSPlot")
+                                                            )
+
                                                                                                                                                                                                                                                             )
 
                                                                                                                                                                                                                                           ),
