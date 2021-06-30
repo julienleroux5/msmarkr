@@ -172,7 +172,42 @@ server <- function(input, output, session) {
     dataTable1()[[1]][,.N]
   })
 
-  # save filtered table
+  # download filtered table as csv file (same format than output from Unifi)
+
+  output$downloadfilteredmatrix <- downloadHandler(
+
+    filename = "filtered_markertable.csv",
+    content = function(file) {
+      #tdt <- dtlist[[1]]
+      #samplemetadata <- dtlist[[2]]
+      tdt <- dataTable1()[[1]]
+      samplemetadata <- dataTable1()[[2]]
+      dt <- transpose(tdt)
+      cols <- as.data.frame(names(tdt))
+      cols <- as.data.frame(cols[-1,])
+      names(cols) <- "PrimaryId"
+      nulls <- rep(NA, 4)
+      nulls <- as.data.frame(cbind(nulls,nulls,nulls))
+      names(nulls) <- names(samplemetadata)
+      samplemetadata <- rbind(nulls, samplemetadata)
+      samplemetadata['Item description'] <- NA
+      samplemetadata['Gender'] <- NA
+      samplemetadata['Species'] <- NA
+      samplemetadata['Dose'] <- NA
+      samplemetadata['Study ID'] <- NA
+      samplemetadata['Subject ID'] <- NA
+      samplemetadata <- samplemetadata[,-1]
+      colnames(samplemetadata)[1] <- "Group ID"
+      colnames(samplemetadata)[2] <- "Sample type"
+      top <- cbind(cols, samplemetadata)
+      top2 <- rbind(names(top), top)
+      names(top2) <- NULL
+      finaldt <- cbind(top2, dt)
+      write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+    }
+  )
+
+  # save filtered table in memory
   observeEvent(input$save_filtered_table,
     {
       mt_list[["filtered data"]] <- dataTable1()

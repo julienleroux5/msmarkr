@@ -156,8 +156,9 @@ ui <- dashboardPage(skin = "blue",
 												                               numericInput("missing_val_threshold", "Enter threshold value",50)),
 												              p("Number of markers before filtration:", textOutput("markernumberbefore")),
 												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
-
-												              downloadButton("Download filtered matrix","Download as csv file"),
+                                      p(strong("Download the filtered marker table as a CSV file for future reimportation in the app, or save it to the memory for further processing")),
+                                      p("Once saved into the memory, the filtered marker table can be selected in the ", em("Available marker tables"), " panel"),
+												              downloadButton("downloadfilteredmatrix","Download as csv file"),
 												              actionButton("save_filtered_table", "Save filtered table"),
 												              htmlOutput("saved_filtered_table", inline = T)
 												          ),
