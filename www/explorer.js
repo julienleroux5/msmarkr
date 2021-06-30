@@ -13,7 +13,6 @@ shinyjs.loadFolders = function(divId){
 
  var itemsTable = new itemsTable('itemsDiv');
  var detailsTable = new detailsTable('detailsDiv');
- var componentsTable = new componentsTable('componentsDiv');
  var componentDetailsTable = new componentDetailsTable('componentDetailsDiv');
 
      var options = {
@@ -236,83 +235,6 @@ shinyjs.loadFolders = function(divId){
      }
 
 
-         //-----------------------------------------------------------
-         // componentsTable
-         //-----------------------------------------------------------
-         function componentsTable(divID) {
-             this.tableData = null;
-             // this.table = new google.visualization.Table(document.getElementById(divID));
-             // google.visualization.events.addListener(this.table, 'select', onComponentSelected);
-             // showTime("Components");
-
-             this.getAndShow = function (sample) {
-                 // t0 = performance.now();
-                 // showTime('Components');
-
-                 // if (isEmpty(sample) || sample.type != 'SampleResult') {
-                 if (isEmpty(sample)) {
-                     // this.table.clearChart();
-                     return;
-                 }
-                 var url = baseUrl() + "sampleresults(" + sample.id + ")/components";
-                 getJSONwithToken(url, function (data) {
-                     // showTime('Components', url);
-                     componentsTable.fillTable(data.value);
-                 });
-             }
-
-             this.fillTable = function (components) {
-                 if (isEmpty(components))
-                     return;
-
-                 // this.tableData = new google.visualization.DataTable();
-                 this.tableData.addColumn('string', 'Name');
-                 this.tableData.addColumn('string', 'ID');
-                 this.tableData.addColumn('string', 'Label');
-                 this.tableData.addColumn('string', 'Comment');
-                 this.tableData.addColumn('string', 'Status');
-                 this.tableData.addColumn('number', 'Conc./Response');
-                 this.tableData.addColumn('number', 'Detector counts');
-                 this.tableData.addColumn('string', 'JSON');
-
-
-
-                 if (!isEmpty(components)) {
-                     for (i = 0; i < components.length; i++) {
-                         var component = components[i];
-                         var json = JSON.stringify(component);
-                         var response = 0;
-                         var counts = 0;
-                       if (component.ms != null) {
-                         var response = component.ms.msResponse;
-                         var counts = component.ms.detectorCounts;
-                       }
-                         //if (component.identificationStatus == "Identified")
-                         this.tableData.addRow([component.name, component.id.toString(), component.label, component.comment, component.componentStatus, response, counts, json]);
-                     }
-                 }
-
-                 var options = { showRowNumber: true, firstRowNumber: 1 };
-                 //--- to hide columns, create a view out of the data
-                 //this.table.draw(this.tableData, options);
-                 // var view = new google.visualization.DataView(this.tableData);
-                 view.hideColumns([1, 7]);
-                 // this.table.draw(view, options);
-              }
-
-                 this.getSelectedComponent = function () {
-                    var selection = this.table.getSelection();
-                    if (selection.length > 0) {
-                        var row = selection[selection.length - 1].row;
-                        var component = JSON.parse(this.tableData.getValue(row, 7));
-                        return component;
-                    }
-                    return null;
-                }
-
-           }
-
-
 
          //-----------------------------------------------------------
          // componentDetailsTable
@@ -440,22 +362,81 @@ shinyjs.loadSamples = function(folderId){
               }
 
               var options = { showRowNumber: true, firstRowNumber: 1 };
-              //--- to hide columns, create a view out of the data
-              //this.table.draw(this.tableData, options);
-              // var view = new google.visualization.DataView(this.tableData);
-              // view.hideColumns([1, 2, 10]);
-              // this.table.draw(view, options);
           }
 
-          this.getSelectedSample = function () {
-              var selection = this.table.getSelection();
-              if (selection.length > 0) {
-                  var row = selection[selection.length - 1].row;
-                  var sample = JSON.parse(this.tableData.getValue(row, 10));
-                  return sample;
-              }
-              return null;
-          }
 
       }
   }
+
+
+
+           //-----------------------------------------------------------
+           // componentsTable
+           //-----------------------------------------------------------
+           shinyjs.loadComponents = function(sampleId){
+
+               console.log(sampleId)
+               var componentsTable = new componentsTable(sampleId);
+
+               function componentsTable(sampleId) {
+                   var itemId = sampleId[0];
+               this.tableData = null;
+
+               function baseUrl() {
+                  var srv = document.getElementById("serverurl").value;
+                  return "http://" + srv +"/";
+              }
+               var url = baseUrl();
+
+                   url += "sampleresults(" + itemId + ")/components";
+
+                   getJSONwithToken(url, function (data) {
+                       componentsTable.fillTable(data.value);
+                       // console.log(componentsTable.tableData);
+                       var output = JSON.stringify(componentsTable.tableData);
+                       // console.log(output)
+                       Shiny.setInputValue("components_datatable", output);
+                   });
+
+                   function isEmpty(value) {
+                       var result = (typeof (value) == 'undefined' || value == null || value.length == 0);
+                       return result;
+                   }
+
+               this.fillTable = function (components) {
+                   if (isEmpty(components))
+                       return;
+
+                   // this.tableData = new google.visualization.DataTable();
+
+
+                   this.tableData = [];
+                   var row = ["", "", "", "", "", ""];
+
+                   if (!isEmpty(components)) {
+                       for (i = 0; i < components.length; i++) {
+                           var component = components[i];
+                           var json = JSON.stringify(component);
+                           var response = 0;
+                           var counts = 0;
+                         if (component.ms != null) {
+                           var response = component.ms.msResponse;
+                           var counts = component.ms.detectorCounts;
+                         }
+                           //if (component.identificationStatus == "Identified")
+                           row = [component.name, component.id.toString(), component.label, component.comment, component.componentStatus, response, counts, json];
+                           this.tableData.push(row);
+                       }
+                   }
+
+                   var options = { showRowNumber: true, firstRowNumber: 1 };
+                   //--- to hide columns, create a view out of the data
+                   //this.table.draw(this.tableData, options);
+                   // var view = new google.visualization.DataView(this.tableData);
+                   // view.hideColumns([1, 7]);
+                   // this.table.draw(view, options);
+                }
+
+            }
+
+             }

@@ -597,7 +597,25 @@ marker_spectra <- reactive({
   )
   return(input$mt_datatable_rows_selected)
 })
+js$loadComponents("d73b9128-9284-4c93-83ee-ba645bcafe8b")
+# js$loadComponents(sampleId)
 
+componentsList <- reactiveValues()
+
+observeEvent(input$components_datatable, {
+  components <- jsonlite::fromJSON(input$components_datatable)
+  componentsList$list <- as.data.table(components)
+  setnames(componentsList$list, new = c('Name', 'ID', 'Label', 'Comment', 'Status', 'Conc./Response', 'Detector counts', 'JSON'));
+  list <- componentsList$list
+  res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
+  setDT(res)
+  componentsList$details <- res
+})
+
+output$components_list <- renderDT(
+  componentsList$details,
+  options = list(scrollX = TRUE)
+  )
 
 # Plot MS spectra if Unifi connection active and only one row selected in mt_datatable
 output$mt_selectedMarkerMSPlot = renderText({

@@ -83,7 +83,7 @@ ui <- dashboardPage(skin = "blue",
 
 											useShinyjs(),
 											extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
-											extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples")),
+											extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents")),
 											# tags$head(tags$script(src = jsfile2)),
 											# tags$head(tags$script(src = jsfile3)),
 											# tags$head(includeScript(jsfile1)),
@@ -330,7 +330,9 @@ ui <- dashboardPage(skin = "blue",
                                                            ),
                                                        box(width = 12,
                                                                          title = "Selected marker - MS spectra",
-                                                                         textOutput("mt_selectedMarkerMSPlot")
+                                                                         textOutput("mt_selectedMarkerMSPlot"),
+                                                                         dataTableOutput("components_list")
+
                                                             )
 
                                                                                                                                                                                                                                                             )
