@@ -889,7 +889,8 @@ output$rawPlotly3D <- renderPlotly({
 
     res.opls <- eventReactive(input$oplscalcbutton,
                               {
-                                res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs())
+                                oplsselectedsamples <- readRDS("oplsselectedsamples.RDS")
+                                res.opls <- oplsCalc(oplsselectedsamples, groupIDs())
                                 return(res.opls)
                               }
     )

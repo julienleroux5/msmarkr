@@ -117,4 +117,3 @@ return(res.opls)
     p <- layout(p, xaxis=list(title="p[1]"), yaxis = list(title="p(corr)[1]"))
     return(p)
   }
-p
