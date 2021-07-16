@@ -15,6 +15,7 @@ library(shinycssloaders)
 library(plotly)
 library(DT)
 library(data.table)
+library(sortable)
 library(dplyr)
 library(dtplyr)
 library(limma)
@@ -474,7 +475,7 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 
 								tabItem(tabName = "opls",
 								        fluidRow(
-								          box(width = 3,
+								          box(width = 12,
 								              title = "Statistics: OPLS-DA",
 								              status = "primary",
 								              collapsible = TRUE,
@@ -491,8 +492,7 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								              conditionalPanel("input.oplsRadioGroups == 2",
 									              tags$b("Make two groups from the list of samples (be careful not to include some samples in both groups):"),
 									              br(),br(),
-									              uiOutput("oplsGroupList1"),
-	    							              uiOutput("oplsGroupList2")
+									              uiOutput("oplsGroupList1")
 								              ),
 
 								              #textOutput("selectedGroups"),
@@ -502,26 +502,26 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 
 								          box(
 								            title = "Orthogonal Partial Least Square - Discriminant Analysis - Score plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%")))
 								          ),
 								          box(
 								            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
 								          ),
 								          box(
 								            title = "Selected marker(s) table",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            dataTableOutput("oplsSelectedMarkerTable"),
 								            actionButton("opls_resetSelection", "Reset selection")
 								          ),
 								          box(
 								            title = "Selected marker summary plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            plotlyOutput("oplsSelectedMarkerPlot")
 

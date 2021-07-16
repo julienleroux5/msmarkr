@@ -767,6 +767,7 @@ output$rawPlotly3D <- renderPlotly({
 
     # OPLS-DA choose group 1 among list of GroupID
     output$oplsGroup1 <- renderUI({
+
       selectizeInput("oplsgroup1", "Select group 1:",
                      choices = unique(mt_samplemetadata()[,GroupID]),
                      options = list(
@@ -789,15 +790,36 @@ output$rawPlotly3D <- renderPlotly({
     #OPLS-DA sample choice
     output$oplsGroupList1 <- renderUI({
       #checkboxGroupInput("oplsSamples", "Select sample(s):", samplelist(), selected=samplelist())
-      selectizeInput(
-        'oplsgrouplist1', 'Select samples in group 1', choices = mt_samplelist(), multiple = TRUE
-      )
+      bucket_list(
+                           header = NULL,
+                           group_name = "opls_groups",
+                           orientation = "horizontal",
+                           add_rank_list(
+                               text = "Drag from here",
+                               labels = mt_samplelist(),
+                               input_id = "opls_rank_list_1"
+                             )
+                             ,
+                             add_rank_list(
+                                 text = "to group 1",
+                                 labels = NULL,
+                                 input_id = "oplsgrouplist1"
+                             ),
+                             add_rank_list(
+                               text = "to group 2",
+                               labels = NULL,
+                               input_id = "oplsgrouplist2"
+                           )
+                         )
+      # selectizeInput(
+      #   'oplsgrouplist1', 'Select samples in group 1', choices = mt_samplelist(), multiple = TRUE
+      # )
       })
-    output$oplsGroupList2 <- renderUI({
-      selectizeInput(
-        'oplsgrouplist2', 'Select samples in group 2', choices = mt_samplelist(), multiple = TRUE
-      )
-    })
+    # output$oplsGroupList2 <- renderUI({
+    #   selectizeInput(
+    #     'oplsgrouplist2', 'Select samples in group 2', choices = mt_samplelist(), multiple = TRUE
+    #   )
+    # })
     # todo: grouplist2 = samplelist() - selected samples in grouplist1
 
     #return data table with intensities for samples from the two selected groups
