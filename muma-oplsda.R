@@ -4,17 +4,19 @@ function(scaling) {
   	pwd.x = paste(getwd(), "/Preprocessing_Data_", scaling, "/ProcessedTable.csv", sep="")
 	# lent => à remplacer par fread
   	x = data.table::fread(pwd.x)
-  	x = read.csv(pwd.x, header=TRUE)
- 	x.x = x[,2:ncol(x)]
- 	rownames(x.x) = x[,1]
- 	pwdK = paste(getwd(), "/Preprocessing_Data_", scaling, "/class.csv", sep="")
-	k = read.csv(pwdK, header=TRUE)
- 	k.x = matrix(k[,-1], ncol=1)
- 	x.n = cbind(k.x, x.x)
+  	x = all.processed
+  #	x = read.csv(pwd.x, header=TRUE)
+ 	#x.x = x[,2:ncol(x)]
+ 	#rownames(x.x) = x[,1]
+ 	# pwdK = paste(getwd(), "/Preprocessing_Data_", scaling, "/class.csv", sep="")
+	#k = read.csv(pwdK, header=TRUE)
+ 	#k.x = matrix(k[,-1], ncol=1)
+
+ 	x.n = cbind(Kclass, x)
  	sorted = x.n[order(x.n[,1]),]
 	k = matrix(sorted[,1], ncol=1)
  	g = c()
- 	for (i in 1:nrow(sorted)) { 
+ 	for (i in 1:nrow(sorted)) {
   		if (any(g == sorted[i,1])) {
   			g=g
   		} else {
@@ -24,7 +26,7 @@ function(scaling) {
 	Y = matrix(rep(NA, nrow(sorted)), ncol=1)
 	for (i in 1:nrow(sorted)) {
   		for (l in 1:2) {
-    		if (sorted[i,1] == l) { 
+    		if (sorted[i,1] == l) {
       			Y[i,] = 0}
     		else {
       			Y[i,] = 1
@@ -41,7 +43,7 @@ function(scaling) {
   Portho=c()
   Wortho=c()
   Cortho=c()
-for (j in 1:nf) {  
+for (j in 1:nf) {
   w = (t(X)%*%Y)%*%solve(t(Y)%*%Y)
   w1 = t(w)%*%w
   w2 = abs(sqrt(w1))
@@ -64,7 +66,7 @@ for (j in 1:nf) {
   portho = t(X)%*%tortho%*%solve(tortho1)
   cortho = t(Y)%*%tortho%*%solve(tortho1)
   X = X - tortho%*%t(portho)
- 
+
   T=matrix(c(T,t))
   P=matrix(c(P,p))
   C=matrix(c(C,c))
@@ -90,8 +92,8 @@ max.pc1 = 1.3*(max(abs(T[,nf])))
   if (max.pc1 > max.pc2) {lim = c(-max.pc1,max.pc1)} else {lim = c(-max.pc2,max.pc2)}
 tutticolors=matrix(c(1,2,3,4,5,6,7,8,"rosybrown4", "green4", "navy", "purple2", "orange", "pink", "chocolate2", "coral3", "khaki3","thistle","turquoise3","palegreen1","moccasin","olivedrab3","azure4","gold3","deeppink"), ncol=1)
      col=c()
-     for(i in 1:nrow(k)) {
-      col=c(col, tutticolors[k[i,],])
+     for(i in 1:nrow(Kclass)) {
+      col=c(col, tutticolors[unlist(Kclass[i,]),])
      }
      plot(T[,nf],Tortho[,1])
 plot(T[,nf], Tortho[,1], col=c("rosybrown4", "green4"), pch=19, xlim = lim, ylim = lim, xlab="T score [1]", ylab = "Orthogonal T score [1]", main = "OPLS-DA score scatter plot")
@@ -111,18 +113,43 @@ write.csv(T, pwdT)
 pwdTortho = paste(dirout, "TorthoScore_Matrix.csv", sep="")
 write.csv(T, pwdTortho)
 #S-plot
-s = as.matrix(sorted[,-1], ncol=ncol(sorted)-1)
+
+s <- sorted[,-1]
+
+benchmark(
+"matrix" = {
+  s = as.matrix(sorted[,-1], ncol=ncol(sorted)-1)
 p1 = c()
 for (i in 1:ncol(s)) {
 	scov = cov(s[,i], T)
 	p1 = matrix(c(p1, scov), ncol=1)
 }
-pcorr1 = c()
-for (i in 1:nrow(p1)) {
-	den = apply(T, 2, sd)*sd(s[,i])
-	corr1 = p1[i,]/den
-	pcorr1 = matrix(c(pcorr1, corr1), ncol=1)
-}
+},
+"dt" = {
+  s <- sorted[,-1]
+  p1 <- sapply(s, FUN= function(x) {cov(x,T)})
+},
+replications = 4
+)
+
+
+t <- transpose(s)
+sds <- apply(t, 1, sd)
+#much slower :
+#system.time(sds <- datamatrix[ ,lapply(.SD, sd)])
+den <- sd(T)*sds
+corr1 <- covresult/den
+pcorr1 <- corr1
+xaxis <- "p1"
+yaxis <- "p(corr)1"
+pcorr1 = log(pcorr1)
+
+
+#for (i in 1:nrow(p1)) {
+#	den = apply(T, 2, sd)*sd(s[,i])
+#	corr1 = p1[i,]/den
+#	pcorr1 = matrix(c(pcorr1, corr1), ncol=1)
+#}
 pwdp1 = paste(dirout, "p1_Matrix.csv", sep="")
 write.csv(p1, pwdp1)
 pwdpcorr1 = paste(dirout, "pcorr1_Matrix.csv", sep="")
