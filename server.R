@@ -387,8 +387,18 @@ output$rawPlotly3D <- renderPlotly({
   })
   output$rawPlotly <- renderPlotly({
     req(input$Samples)
-    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
+    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
   })
+  
+  output$download2Dscatterplot <- downloadHandler(
+    
+    filename = "scatterplot.svg",
+    content = function(file) {
+      p <- plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
+      orca(p, "exported_fig/scatterplot.svg")
+      file.copy("exported_fig/scatterplot.svg", file)
+    }
+  )
 
   output$raw_selectedMarkerPlot <- renderPlotly({
     req(input$Samples)
