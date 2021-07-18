@@ -29,7 +29,7 @@ server <- function(input, output, session) {
         dt <- markertablePrepRds(datafile)
       }
       else {
-        datafile <- fread("PFApos.csv")
+        datafile <- fread("markertablePFA.csv")
         dt <- markertablePrep(datafile)
       }
       return(dt)
@@ -389,9 +389,9 @@ output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
     plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
   })
-  
+
   output$download2Dscatterplot <- downloadHandler(
-    
+
     filename = "scatterplot.svg",
     content = function(file) {
       p <- plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
