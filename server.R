@@ -866,12 +866,13 @@ output$rawPlotly3D <- renderPlotly({
       if(input$oplsRadioGroups == 1) {
         # get factor column from selected samples
         groupIDs <- mt_samplemetadata()[mt_samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
+        # TODO :convert groupIDs names to numeric factor
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
       }
       if(input$oplsRadioGroups == 2) {
         # create factor list from number of selected samples assigned to the two groups
-        groupIDs <- c(rep("Group1", length(input$oplsgrouplist1)), rep("Group2", length(input$oplsgrouplist2)))
+        groupIDs <- c(rep(1, length(input$oplsgrouplist1)), rep(2,length(input$oplsgrouplist2)))
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
       }

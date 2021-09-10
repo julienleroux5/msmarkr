@@ -1,10 +1,18 @@
 ## OPLS-DA calculation based on muma package
 
+#res.opls <- oplsCalc(selecteddata, groupIDs, variablemetadata)
+#oplsScorePlot(res.opls, samplenames = names(selecteddata), groupIDs)
+
+# add some option to remove samples from the mt in the preprocess panel
+
+
 oplsCalc <- function(dt, factors, variablemetadata){
 #library(ropls)
 
- # factors <- as.factor(c(rep("Group1", 18), rep("Group2", 18)))
- # dt <- readRDS("/home/julien/SynologyDrive/markertables/PFA/oplsselectedsamples.RDS")
+  #factors <- as.factor(c(rep(1, 18), rep(2, 18)))
+  factors <- as.numeric(factors)
+ #factors <- Kclass
+  # dt <- readRDS("/home/julien/SynologyDrive/markertables/PFA/oplsselectedsamples.RDS")
   # remove variables with only 0s in all samples
   dt <- cbind(variablemetadata, dt)
   #excludedt <- dt[rowSums(dt==0, na.rm=TRUE)<ncol(dt), ]
@@ -26,10 +34,13 @@ oplsCalc <- function(dt, factors, variablemetadata){
   # muma used a for loop with a matrix, much slower
 
   tx <- excludedt[,-c(1:5)]
-  tx[tx <= 0]  <- runif(1, 0, 0.0000000001)
+ # tx <- dt[, -c(1:5)]
+#  tx <- excludedt
+  for(i in seq_along(tx)) tx[[i]][tx[[i]] <= 0] <- runif(nrow(tx), 0, 0.0000000001)
 
   x.x <- data.table::as.data.table(t(tx))
-
+  names(x.x) <- excludedt$PrimaryId
+  
   normalize <- TRUE
   if (normalize) {
     x.t <- t(x.x)
@@ -75,9 +86,9 @@ oplsCalc <- function(dt, factors, variablemetadata){
 
   Pvar <- p.f
 
-  names(all.processed) <- excludedt[,PrimaryId]
-  x <- cbind(names(tx), all.processed)
-  x.n = cbind(factors, x)
+  #names(all.processed) <- excludedt[,PrimaryId]
+  #x <- cbind(names(tx), all.processed)
+  x.n = cbind(factors, all.processed)
   sorted = x.n[order(x.n[,1]),]
   k = matrix(sorted[,1], ncol=1)
   g = c()
@@ -164,7 +175,8 @@ return(res.opls)
 
     #factors <- as.numeric(groups)
     factors <- res.opls[[1]][,1]
-    samplenames <- res.opls[[1]][,2]
+
+    #samplenames <- res.opls[[1]][,2]
     names(samplenames) <- "name"
     #factors <- as.factor(c(rep("Group1", 18), rep("Group2", 18)))
     xaxis <- "scores1"
@@ -205,7 +217,7 @@ return(res.opls)
     # library(car)
     # dataEllipse(T[,nf], Tortho[,1], levels = c(0.95), add=TRUE, col = "black", lwd = 0.4, plot.points=FALSE, center.cex=0.2)
 
-    p <- ggplot(data = scoreplotdt, aes(x = scoreplotdt[,lv1], y = scoreplotdt[,lv2], color = col, label=name)) +
+    p <- ggplot(data = scoreplotdt, aes(x = scoreplotdt[,lv1], y = scoreplotdt[,lv2], color = col, label=scoreplotdt[,samplenames])) +
       geom_point() +
       lims(x = xlim, y = ylim) +
       xlab("t1") + ylab("to1") +
