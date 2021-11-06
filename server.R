@@ -939,9 +939,10 @@ output$rawPlotly3D <- renderPlotly({
     observeEvent(opls.event.data.clicked(), {
       req(res.opls())
       event <- opls.event.data.clicked()
-      s <- as.numeric(event$pointNumber) + 1
+      s <- as.numeric(event$pointNumber) + 2
       # save in reactiveValues object as datamatrix for table display
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+      selectedMarkerId <- names(res.opls()[[1]])[[s]]
+      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
       # then preparing data for plotting
       data <- oplsSelectedMarkerData$datamatrix
       datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
@@ -951,9 +952,10 @@ output$rawPlotly3D <- renderPlotly({
     })
     observeEvent(opls.event.data.selected(), {
       event <- opls.event.data.selected()
-      s <- as.numeric(event$pointNumber) + 1
+      s <- as.numeric(event$pointNumber) + 2
+      selectedMarkerId <- names(res.opls()[[1]])[s]
       # save in reactiveValues object as datamatrix for table display
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
       # do not plot directly, wait for selection of a line in the table
     })
     observe({

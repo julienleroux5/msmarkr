@@ -5,7 +5,6 @@
 
 # add some option to remove samples from the mt in the preprocess panel
 
-
 oplsCalc <- function(dt, factors, variablemetadata){
 #library(ropls)
 
@@ -260,7 +259,7 @@ return(res.opls)
   oplsSPlotCalc <- function(variablemetadata, res.opls) {
 
     #s <- transpose(excludedt)
-    s <- res.opls[[1]][,-c(1,2)]
+    s <- res.opls[[1]][,-1]
     T <- res.opls[[2]]
 
     p1 <- sapply(s, FUN= function(x) {cov(x,T)})
