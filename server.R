@@ -866,12 +866,13 @@ output$rawPlotly3D <- renderPlotly({
       if(input$oplsRadioGroups == 1) {
         # get factor column from selected samples
         groupIDs <- mt_samplemetadata()[mt_samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
+        # TODO :convert groupIDs names to numeric factor
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
       }
       if(input$oplsRadioGroups == 2) {
         # create factor list from number of selected samples assigned to the two groups
-        groupIDs <- c(rep("Group1", length(input$oplsgrouplist1)), rep("Group2", length(input$oplsgrouplist2)))
+        groupIDs <- c(rep(1, length(input$oplsgrouplist1)), rep(2,length(input$oplsgrouplist2)))
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
       }
@@ -883,19 +884,15 @@ output$rawPlotly3D <- renderPlotly({
 
     # pass data table with intensities for samples selected by user in statSamples input to opls function
 
-    # try other opls package for faster calculation (based on data.table and not matrix?)
-    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Iris%20O-PLS-DA/O-PLS%20modeling%20of%20Iris%20data.md#prep
-    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Single%20and%20multiple%20Y%20O-PLS%20modeling/OPLS%20example.md
-
     res.opls <- eventReactive(input$oplscalcbutton,
                               {
-                                res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs())
+                                res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs(), variableMetadata())
                                 return(res.opls)
                               }
     )
     splotdt <- reactive(
       {
-        splotdt <- oplsSPlotCalc(oplsSelectedSamples(), variableMetadata(), res.opls())
+        splotdt <- oplsSPlotCalc(variableMetadata(), res.opls())
         return(splotdt)
       }
     )
@@ -938,9 +935,10 @@ output$rawPlotly3D <- renderPlotly({
     observeEvent(opls.event.data.clicked(), {
       req(res.opls())
       event <- opls.event.data.clicked()
-      s <- as.numeric(event$pointNumber) + 1
+      s <- as.numeric(event$pointNumber) + 2
       # save in reactiveValues object as datamatrix for table display
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+      selectedMarkerId <- names(res.opls()[[1]])[[s]]
+      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
       # then preparing data for plotting
       data <- oplsSelectedMarkerData$datamatrix
       datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
@@ -950,9 +948,10 @@ output$rawPlotly3D <- renderPlotly({
     })
     observeEvent(opls.event.data.selected(), {
       event <- opls.event.data.selected()
-      s <- as.numeric(event$pointNumber) + 1
+      s <- as.numeric(event$pointNumber) + 2
+      selectedMarkerId <- names(res.opls()[[1]])[s]
       # save in reactiveValues object as datamatrix for table display
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
       # do not plot directly, wait for selection of a line in the table
     })
     observe({
