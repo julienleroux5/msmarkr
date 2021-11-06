@@ -884,10 +884,6 @@ output$rawPlotly3D <- renderPlotly({
 
     # pass data table with intensities for samples selected by user in statSamples input to opls function
 
-    # try other opls package for faster calculation (based on data.table and not matrix?)
-    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Iris%20O-PLS-DA/O-PLS%20modeling%20of%20Iris%20data.md#prep
-    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Single%20and%20multiple%20Y%20O-PLS%20modeling/OPLS%20example.md
-
     res.opls <- eventReactive(input$oplscalcbutton,
                               {
                                 res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs(), variableMetadata())
