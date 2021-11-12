@@ -485,6 +485,7 @@ ui <- dashboardPage(skin = "blue",
 selectInput("scale", label = "Scaling data",
 choices = list("Yes" = TRUE, "No" = FALSE),
 selected = "Yes"),
+actionButton("selectall", label="Select/Deselect all"),
 checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
 								              actionButton("pcacalcbutton", "Calculate and plot")

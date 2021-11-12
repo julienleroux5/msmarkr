@@ -784,6 +784,23 @@ output$cor_correlatedMarkerTable = renderDT(
 # PCA
 # ---
 
+ # select/deselect all button
+
+ observe({
+  if (input$selectall > 0) {
+    if (input$selectall %% 2 == 0){
+      updateCheckboxGroupInput(session=session,
+                               inputId="pcaSamples",
+                               selected=mt_samplelist())
+
+    } else {
+      updateCheckboxGroupInput(session=session,
+                               inputId="pcaSamples",
+                               selected = "")
+
+    }}
+})
+
   #return data table with intensities for samples selected by user in statSamples input
   pcaSelectedSamples <- reactive({
     statdt <- mt_dataTable()[[1]][,input$pcaSamples, with=F]
