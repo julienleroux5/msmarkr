@@ -3,7 +3,7 @@
 
 markertablePrep <- function(dt){
 
-  #dt <- fread("MarkerTable-ozone-pos.csv")
+  #dt <- fread("markertablePFA.csv")
 
   #transpose is much faster than t()
     #check with system.time(transpose(df)) and system.time(t(df))
