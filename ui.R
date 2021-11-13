@@ -36,6 +36,7 @@ source("summaryStats.R")
 source("preprocessing.R")
 source("sample comparison fonction.R")
 source("basic stats fonctions.R")
+source("svgDownloadHandlers.R")
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -253,7 +254,7 @@ ui <- dashboardPage(skin = "blue",
 												            status = "primary",
 												            conditionalPanel("input.rawplottype == 1",
 												                             jqui_resizable(plotlyOutput("rawPlotly", height="100%")),
-												                             downloadButton("download2Dscatterplot", "Download plot as svg (vector format)")
+												                             downloadSvgButton("2Drawplot", "Download plot as svg (vector format)")
 												            ),
 												            conditionalPanel("input.rawplottype == 2",
 												                             jqui_resizable(plotlyOutput("rawPlotly3D", height="100%"))
@@ -293,7 +294,8 @@ ui <- dashboardPage(skin = "blue",
                                     title = "Kendrick plot",
                                     width = 9,
                                     status = "primary",
-                                    plotlyOutput("kendrickPlot", height = 500)
+                                    jqui_resizable(plotlyOutput("kendrickPlot", height="100%")),
+                                    downloadSvgButton("kendrickplot", "Download plot as svg (vector format)")
                   ),
                   box(title = "Selected marker(s)",
                      width = 9,
@@ -496,13 +498,15 @@ checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Sa
 								            title = "Principal Component Analysis - Samples plot",
 								            width = 9,
 								            status = "primary",
-								            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%")))
+								            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%"))),
+                                            downloadSvgButton("pcaIndPlot", "Download plot as svg (vector format)")
 ),
 box(
 title = "Scree plot",
 width = 9,
 status = "primary",
-withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
+withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%"))),
+downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 ),
 								          box(
 								            title = "PCA - Markers plot",
@@ -512,7 +516,8 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
                                         choices = list("point" = 1, "proportional to max intensity" = 2),
                                         selected = 1),
 								            textOutput("pcatype"),
-								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
+								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%"))),
+                                            downloadSvgButton("pcaVarPlot", "Download plot as svg (vector format)")
 								          ),
             box(
                            title = "Selected marker(s) table",
@@ -524,7 +529,9 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            title = "Selected marker summary plot",
 								            width = 9,
 								            status = "primary",
-								            plotlyOutput("pcaSelectedMarkerPlot")
+								            plotlyOutput("pcaSelectedMarkerPlot"),
+                                            downloadSvgButton("pcaSelectedMarkerPlot", "Download plot as svg (vector format)")
+
 
                                                                                                                                           )					          )
 								        ),
@@ -562,13 +569,15 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            title = "Orthogonal Partial Least Square - Discriminant Analysis - Score plot",
 								            width = 12,
 								            status = "primary",
-								            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%")))
+								            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%"))),
+                                            downloadSvgButton("oplsScorePlot", "Download plot as svg (vector format)")
 								          ),
 								          box(
 								            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
 								            width = 12,
 								            status = "primary",
-								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
+								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%"))),
+                                            downloadSvgButton("oplsSPlot", "Download plot as svg (vector format)")
 								          ),
 								          box(
 								            title = "Selected marker(s) table",
@@ -581,8 +590,8 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            title = "Selected marker summary plot",
 								            width = 12,
 								            status = "primary",
-								            plotlyOutput("oplsSelectedMarkerPlot")
-
+								            plotlyOutput("oplsSelectedMarkerPlot"),
+                                            downloadSvgButton("oplsSelectedMarkerPlot", "Download plot as svg (vector format)")
 								          )
 
 								          ) # end FluidRow

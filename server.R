@@ -385,20 +385,17 @@ output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
   })
-  output$rawPlotly <- renderPlotly({
+rawPlotlyObj <- reactive({
     req(input$Samples)
-    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
+    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
   })
+output$rawPlotly <- renderPlotly({
+  req(input$Samples)
+  rawPlotlyObj()
+  plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
+})
 
-  output$download2Dscatterplot <- downloadHandler(
-
-    filename = "scatterplot.svg",
-    content = function(file) {
-      p <- plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
-      orca(p, "exported_fig/scatterplot.svg")
-      file.copy("exported_fig/scatterplot.svg", file)
-    }
-  )
+downloadSvgPlot("2Drawplot", rawPlotlyObj())
 
   output$raw_selectedMarkerPlot <- renderPlotly({
     req(input$Samples)
@@ -448,10 +445,15 @@ output$rawPlotly3D <- renderPlotly({
   })
 
     # render Kendrick plot
-  output$kendrickPlot <- renderPlotly({
+  kendrickPlotlyObj <- reactive({
     req(input$kendrickSamples)
     kendrickPlot(kendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
   })
+  output$kendrickPlot <- renderPlotly({
+     kendrickPlotlyObj()
+  })
+  # download Handler for Kendrick Plot
+downloadSvgPlot("kendrickplot", kendrickPlotlyObj())
 
   # selected marker plot
   output$kendrick_selectedMarkerPlot <- renderPlotly({
@@ -832,16 +834,32 @@ output$cor_correlatedMarkerTable = renderDT(
   )
 
     #PCA plot
-  output$pcaIndPlotly <- renderPlotly({
+    pcaIndPlotlyObj <- reactive({
       pcaIndPlot(res.pca(), input$xdim, input$ydim, mt_samplemetadata())
     })
-    output$screePlotly <- renderPlotly({
+    screePlotlyObj <- reactive({
         screePlot(res.pca())
-      })
-    output$pcaVarPlotly <- renderPlotly({
-      req(res.pca())
-      pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
     })
+    pcaVarPlotlyObj <- reactive({
+       req(res.pca())
+       pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
+    })
+    output$pcaIndPlotly <- renderPlotly({
+        pcaIndPlotlyObj()
+    })
+    output$screePlotly <- renderPlotly({
+        screePlotlyObj()
+    })
+    output$pcaVarPlotly <- renderPlotly({
+        pcaVarPlotlyObj()
+    })
+
+# download handlers for all PCA plots
+    downloadSvgPlot("pcaIndPlot", pcaIndPlotlyObj())
+    downloadSvgPlot("pcaScreePlot", screePlotlyObj())
+    downloadSvgPlot("pcaVarPlot", pcaVarPlotlyObj())
+    downloadSvgPlot("pcaSelectedMarkerPlot", pcaSelectedMarkerPlotObj())
+
 
       output$pcaSelectedMarkerTable <- renderDT(
       pcaSelectedMarkerData$datamatrix,
@@ -902,7 +920,7 @@ output$cor_correlatedMarkerTable = renderDT(
         pcaSelectedMarkerData$pm <- pm
       })
 
-      output$pcaSelectedMarkerPlot <- renderPlotly({
+      pcaSelectedMarkerPlotObj <- reactive({
         req(pcaSelectedMarkerData$pm)
         pm <- pcaSelectedMarkerData$pm
           plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
@@ -911,6 +929,9 @@ output$cor_correlatedMarkerTable = renderDT(
                    yaxis = list(title = "Intensity"))
         })
 
+        output$pcaSelectedMarkerPlot <- renderPlotly({
+          pcaSelectedMarkerPlotObj()
+        })
 
     # OPLS-DA
     # -------
@@ -1040,13 +1061,13 @@ output$cor_correlatedMarkerTable = renderDT(
     )
 
     # OPLS plots
-    output$oplsScorePlotly <- renderPlotly({
+    oplsScorePlotlyObj <- reactive({
       req(input$oplscalcbutton)
       oplsScorePlot(res.opls(), selectedSampleNames(), groupIDs())
     })
-    output$oplsSPlotly <- renderPlotly({
+    oplsSPlotlyObj <- reactive({
       req(input$oplscalcbutton)
-      oplsSPlot(splotdt())
+      oplsSPlot(splotdt(), type = "scatter")
     })
 
     oplsSelectedMarkerData <- reactiveValues()
@@ -1112,7 +1133,7 @@ output$cor_correlatedMarkerTable = renderDT(
       oplsSelectedMarkerData$pm <- pm
     })
 
-    output$oplsSelectedMarkerPlot <- renderPlotly({
+    oplsSelectedMarkerPlotObj <- reactive({
       # event.data <- event_data("plotly_click", source = "oplsselect")
       #
       # if(is.null(event.data) == T) return(NULL)
@@ -1133,5 +1154,21 @@ output$cor_correlatedMarkerTable = renderDT(
                yaxis = list(title = "Intensity"))
 
     })
+
+    # rendering OPLS plots
+    output$oplsScorePlotly <- renderPlotly({
+      oplsScorePlotlyObj()
+    })
+    output$oplsSPlotly <- renderPlotly({
+      oplsSPlotlyObj()
+      oplsSPlot(splotdt(), type = "scattergl")
+    })
+    output$oplsSelectedMarkerPlot <- renderPlotly({
+        oplsSelectedMarkerPlotObj()
+    })
+    # download handlers for all OPLS plots
+        downloadSvgPlot("oplsScorePlot", oplsScorePlotlyObj())
+        downloadSvgPlot("oplsSPlot", oplsSPlotlyObj())
+        downloadSvgPlot("oplsSelectedMarkerPlot", oplsSelectedMarkerPlotObj())
 
 } #end of server function

@@ -8,8 +8,12 @@
 # - zip
 # - latest version of data.table from source
 
+# In addition, the kaleido library is required to save plots as svg
+# See details and installation at https://github.com/plotly/Kaleido
+# run py_install(python-kaleido) in R with the reticulate package
+
 # UI and graphs
-install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "shinydashboard", "shinyjqui", "zip", "ggplot2", "RColorBrewer", "sortable")) 
+install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "shinydashboard", "shinyjqui", "zip", "ggplot2", "RColorBrewer", "sortable"))
 install.packages(c("UpSetR", "proto", "ropls", "FactoMineR", "factoextra", "eulerr"))
 # data.table from source
 install.packages("data.table", type = "source",repos = "http://Rdatatable.github.io/data.table")

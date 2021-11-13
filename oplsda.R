@@ -39,7 +39,7 @@ oplsCalc <- function(dt, factors, variablemetadata){
 
   x.x <- data.table::as.data.table(t(tx))
   names(x.x) <- excludedt$PrimaryId
-  
+
   normalize <- TRUE
   if (normalize) {
     x.t <- t(x.x)
@@ -288,10 +288,10 @@ return(res.opls)
     splotdt[is.na(splotdt)] <- 0
     return(splotdt)
   }
-  oplsSPlot <- function(splotdt) {
+  oplsSPlot <- function(splotdt, type) {
     p <- plot_ly(splotdt, x = splotdt[,p1], y = splotdt[,pcorr1],
                  text=splotdt$names,
-                 type= "scattergl", mode = "markers", source = "oplsselect", marker = list(size = 3))
+                 type= type, mode = "markers", source = "oplsselect", marker = list(size = 3))
     p <- layout(p, xaxis=list(title="p[1]"), yaxis = list(title="p(corr)[1]"))
     return(p)
   }
