@@ -20,9 +20,11 @@ library(dplyr)
 library(dtplyr)
 library(limma)
 library(eulerr)
+library(factoextra)
 library(UpSetR)
 library(RColorBrewer)
 library(Rdisop)
+library(Morpho)
 source("load-data.R")
 source("kendrickCalc.R")
 source("kendrickPlot.R")
@@ -484,11 +486,11 @@ ui <- dashboardPage(skin = "blue",
 								              selectInput("ydim", label = "Dimension on Y axis",
 								                          choices = list(1, 2, 3, 4, 5, 6),
 								                          selected = 2),
-selectInput("scale", label = "Scaling data",
-choices = list("Yes" = TRUE, "No" = FALSE),
-selected = "Yes"),
-actionButton("selectall", label="Select/Deselect all"),
-checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+                                              selectInput("scale", label = "Scaling data",
+                                                choices = list("Yes" = TRUE, "No" = FALSE),
+                                                selected = 1),
+                                              actionButton("selectall", label="Select/Deselect all"),
+                                              checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
 								              actionButton("pcacalcbutton", "Calculate and plot")
 								          ),

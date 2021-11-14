@@ -11,7 +11,7 @@ oplsCalc <- function(dt, factors, variablemetadata){
   #factors <- as.factor(c(rep(1, 18), rep(2, 18)))
   factors <- as.numeric(factors)
  #factors <- Kclass
-  # dt <- readRDS("/home/julien/SynologyDrive/markertables/PFA/oplsselectedsamples.RDS")
+  #dt <- readRDS("/mnt/ntfs/Cloudstation/markertables/PFA/oplsselectedsamples.RDS")
   # remove variables with only 0s in all samples
   dt <- cbind(variablemetadata, dt)
   #excludedt <- dt[rowSums(dt==0, na.rm=TRUE)<ncol(dt), ]
@@ -29,7 +29,7 @@ oplsCalc <- function(dt, factors, variablemetadata){
 
   # using code adapted from muma package
 
-  # transpose for faster replacement of all negative or zero values using data.table
+  # transpose only afterwards for faster replacement of all negative or zero values using data.table
   # muma used a for loop with a matrix, much slower
 
   tx <- excludedt[,-c(1:5)]
@@ -67,23 +67,24 @@ oplsCalc <- function(dt, factors, variablemetadata){
     all.processed <- as.data.table(all.pareto)
   }
 
-  pc.all <- prcomp(all.processed, center = FALSE, scale = FALSE)
-  p.v <- matrix(((pc.all$sdev^2)/(sum(pc.all$sdev^2))), ncol = 1)
-  p.i <- round(p.v * 100, 1)
-  p.z <- matrix(1, nrow(p.i), 1)
-  p.f <- cbind(p.i, p.z)
+  #PCA
+  # pc.all <- prcomp(all.processed, center = FALSE, scale = FALSE)
+  # p.v <- matrix(((pc.all$sdev^2)/(sum(pc.all$sdev^2))), ncol = 1)
+  # p.i <- round(p.v * 100, 1)
+  # p.z <- matrix(1, nrow(p.i), 1)
+  # p.f <- cbind(p.i, p.z)
 
-  pwd.loadings <- pc.all$rotation
-  pwd.score <- pc.all$x
+  # pwd.loadings <- pc.all$rotation
+  # pwd.score <- pc.all$x
 
-  Score.x <- pwd.score[, 2:ncol(pwd.score)]
-  rownames(Score.x) <- pwd.score[, 1]
+  # Score.x <- pwd.score[, 2:ncol(pwd.score)]
+  # rownames(Score.x) <- pwd.score[, 1]
 
-  Loading <- pwd.loadings
-  Loading.x <- Loading[, 2:ncol(Loading)]
-  rownames(Loading.x) <- Loading[, 1]
+  # Loading <- pwd.loadings
+  # Loading.x <- Loading[, 2:ncol(Loading)]
+  # rownames(Loading.x) <- Loading[, 1]
 
-  Pvar <- p.f
+  # Pvar <- p.f
 
   #names(all.processed) <- excludedt[,PrimaryId]
   #x <- cbind(names(tx), all.processed)

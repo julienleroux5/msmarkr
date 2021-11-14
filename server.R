@@ -804,17 +804,26 @@ output$cor_correlatedMarkerTable = renderDT(
 })
 
   #return data table with intensities for samples selected by user in statSamples input
-  pcaSelectedSamples <- reactive({
-    statdt <- mt_dataTable()[[1]][,input$pcaSamples, with=F]
+  pcaSelectedSamples <- eventReactive(input$pcacalcbutton, {
+    req(input$pcacalcbutton)
+      dt <- mt_dataTable()[[1]]
+      variables <- variableMetadata()
+      # remove variables with only 0s in all samples.
+      dt <- dt[rowSums(abs(dt[, -c(1:5)]))>0, ]
+      remainingmarkers <- dt[,PrimaryId]
+      variables <- variableMetadata()[PrimaryId %in% remainingmarkers,]
+    statdt <- dt[,input$pcaSamples, with=F]
+    statdt <- cbind(variables, statdt)
     return(statdt)
   })
 
   # get highest intensity of each marker in all samples selected for pca calculation to plot pca markers with bubbles proportional to this highest intensity
   markerMaxIntensity <- eventReactive(input$pcamarkerplottype,
     {
+    req(input$pcacalcbutton)
     if (input$pcamarkerplottype == 2) {
-    primary_id <- variableMetadata()[,1]
-    selectedsamples <- pcaSelectedSamples()
+    primary_id <- pcaSelectedSamples()[,1]
+    selectedsamples <- pcaSelectedSamples()[,-c(1:5)]
     # get index of column (sample) with highest intensity of marker (for each marker/line)
     indx <- max.col(selectedsamples, ties.method='first')
     selectedsamples <- as.data.frame(selectedsamples)
@@ -841,8 +850,7 @@ output$cor_correlatedMarkerTable = renderDT(
         screePlot(res.pca())
     })
     pcaVarPlotlyObj <- reactive({
-       req(res.pca())
-       pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
+       pcaVarPlot(res.pca(), pcaSelectedSamples(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
     })
     output$pcaIndPlotly <- renderPlotly({
         pcaIndPlotlyObj()
@@ -1045,7 +1053,7 @@ output$cor_correlatedMarkerTable = renderDT(
       groupIDs()
     })
 
-    # pass data table with intensities for samples selected by user in statSamples input to opls function
+    # pass data table with intensities for samples selected by user in statSamples as input to opls function
 
     res.opls <- eventReactive(input$oplscalcbutton,
                               {
