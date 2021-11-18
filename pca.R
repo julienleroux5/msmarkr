@@ -14,7 +14,20 @@ for(i in seq_along(tx)) tx[[i]][tx[[i]] <= 0] <- runif(nrow(tx), 0, 0.0000000001
   res.pca <- Morpho::prcompfast(tdt, center = TRUE, scale = scale)
 #  , times=5
 #  )
-  return(res.pca)
+ # microbenchmark::microbenchmark(
+#library("bigalgebra")
+#library("bigpca")
+#  tx <- tdt[, -c(1:5)],
+#  ttx <- t(tx),
+#  ttx <- scale(ttx),
+#  x <- t(ttx),
+
+#res.pca <- bigpca::big.PCA(x, center = TRUE, svd=FALSE),
+#res.pca.scores <- data.frame(res.pca$PCs),
+#plot_ly(res.pca.scores, x = res.pca.scores$PC1, y = res.pca.scores$PC2),
+#times=5)
+# works 
+return(res.pca)
 }
 
 pcaIndPlot <- function(res.pca, xdim, ydim, samplemetadata){
