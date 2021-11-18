@@ -17,7 +17,7 @@ install.packages(c('shiny', 'plotly', 'DT', "shinythemes", "shinydashboard", "sh
 install.packages(c("UpSetR", "proto", "Morpho", "FactoMineR", "factoextra", "eulerr"))
 # data.table from source
 install.packages("data.table", type = "source",repos = "http://Rdatatable.github.io/data.table")
-install.packages("dplyr", "dtplyr")
+install.packages(c("dplyr", "dtplyr"))
 devtools::install_github('andrewsali/shinycssloaders')
 
 if (!requireNamespace("BiocManager", quietly = TRUE)) {install.packages("BiocManager")}
