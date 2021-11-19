@@ -39,6 +39,8 @@ source("preprocessing.R")
 source("sample comparison fonction.R")
 source("basic stats fonctions.R")
 source("svgDownloadHandlers.R")
+source("csvDownloadHandlers.R")
+
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -526,7 +528,8 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
                            width = 9,
                            status = "primary",
                            dataTableOutput("pcaSelectedMarkerTable"),
-                           actionButton("pca_resetSelection", "Reset selection")
+                           actionButton("pca_resetSelection", "Reset selection"),
+                           downloadCsvButton("pcaSelMarkers", "Download table as csv file")
          ),				          box(
 								            title = "Selected marker summary plot",
 								            width = 9,
@@ -586,7 +589,8 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								            width = 12,
 								            status = "primary",
 								            dataTableOutput("oplsSelectedMarkerTable"),
-								            actionButton("opls_resetSelection", "Reset selection")
+								            actionButton("opls_resetSelection", "Reset selection"),
+                                                                            downloadCsvButton("oplsSelMarkers", "Download table as csv file")
 								          ),
 								          box(
 								            title = "Selected marker summary plot",

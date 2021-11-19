@@ -869,6 +869,7 @@ output$cor_correlatedMarkerTable = renderDT(
     downloadSvgPlot("pcaSelectedMarkerPlot", pcaSelectedMarkerPlotObj())
 
 
+# render table of selected markers
       output$pcaSelectedMarkerTable <- renderDT(
       pcaSelectedMarkerData$datamatrix,
       style = "bootstrap",
@@ -883,6 +884,7 @@ output$cor_correlatedMarkerTable = renderDT(
         proxyPca %>% selectRows("")
       })
 
+      # selection events on markers plot
       pca.event.data.clicked <- reactive({
         req(res.pca())
         event_data("plotly_click", source = "pcaselect")
@@ -891,6 +893,7 @@ output$cor_correlatedMarkerTable = renderDT(
         req(res.pca())
         event_data("plotly_selected", source = "pcaselect")
       })
+      # store selected markers data in reactive values object
       pcaSelectedMarkerData <- reactiveValues()
       observeEvent(pca.event.data.clicked(), {
         req(res.pca())
@@ -912,6 +915,10 @@ output$cor_correlatedMarkerTable = renderDT(
         pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
         # do not plot directly, wait for selection of a line in the table
       })
+
+      # download handler for PCA selected marker table
+          downloadCsvPlot("pcaSelMarkers", pcaSelectedMarkerData$datamatrix)
+
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
         s = input$pcaSelectedMarkerTable_rows_selected
@@ -1078,6 +1085,7 @@ output$cor_correlatedMarkerTable = renderDT(
       oplsSPlot(splotdt(), type = "scatter")
     })
 
+    # store table of selected markers in reactivevalues object
     oplsSelectedMarkerData <- reactiveValues()
 
     output$oplsSelectedMarkerTable <- renderDT(
@@ -1094,6 +1102,7 @@ output$cor_correlatedMarkerTable = renderDT(
       proxyOpls %>% selectRows("")
     })
 
+    # marker selection events
     opls.event.data.clicked <- reactive({
       req(res.opls())
       event_data("plotly_click", source = "oplsselect")
@@ -1140,6 +1149,9 @@ output$cor_correlatedMarkerTable = renderDT(
           }
       oplsSelectedMarkerData$pm <- pm
     })
+
+    # download handler for opls selected marker table
+        downloadCsvPlot("oplsSelMarkers", oplsSelectedMarkerData$datamatrix)
 
     oplsSelectedMarkerPlotObj <- reactive({
       # event.data <- event_data("plotly_click", source = "oplsselect")
