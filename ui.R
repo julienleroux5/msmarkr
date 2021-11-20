@@ -86,8 +86,14 @@ ui <- dashboardPage(skin = "blue",
 																		  tags$ul(
 																			  tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
                                     	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
-																		  ), br(),
-                                      tags$li("an RDS file exported from a featureGroups object created in R with the patRoon package. It should contain:"),br()
+																		  ),br(), 
+																		  tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
+                                      tags$li("an RDS file exported from a featureGroups object (S4) created in R with the patRoon package. It should contain:"),
+																		  tags$ul(
+                                        tags$li("a ",tags$i("groups")," slot containing intensity values of each marker for each sample"),
+                                        tags$li("an ",tags$i("analysisInfo")," slot containing sample names (\"analysis\") and group IDs (\"group\")"),
+                                        tags$li("a ",tags$i("groupInfo")," slot containing m/z (\"mzs\") and Retention time (\"rts\") values of all markers")
+                                      ),
                                     ),
 																		"Choose the type of marker table file you want to upload:",br(),
 																		selectInput("dataType", label = "Data type",
