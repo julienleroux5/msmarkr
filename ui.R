@@ -581,6 +581,9 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
 								            width = 12,
 								            status = "primary",
+                                            selectInput("oplsmarkerplottype", label = "Type of marker",
+                                                        choices = list("point" = 1, "proportional to max intensity" = 2),
+                                                        selected = 1),
 								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%"))),
                                             downloadSvgButton("oplsSPlot", "Download plot as svg (vector format)")
 								          ),

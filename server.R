@@ -1036,7 +1036,20 @@ output$cor_correlatedMarkerTable = renderDT(
     variableMetadata <- reactive({
       mt_dataTable()[[1]][,1:5]
     })
-
+    # get highest intensity of each marker in all samples selected for opls calculation, to get S-plot with bubbles proportional to the highest intensity
+    oplsMarkerMaxIntensity <- reactive({
+      req(input$oplscalcbutton)
+      selectedsamples <- oplsSelectedSamples()
+      primary_id <- mt_dataTable()[[1]][,1]
+      # get index of column (sample) with highest intensity of marker (for each marker/line)
+      indx <- max.col(selectedsamples, ties.method='first')
+      selectedsamples <- as.data.frame(selectedsamples)
+      # get table of max values from their indexes
+      max <- as.data.table(selectedsamples[cbind(1:nrow(selectedsamples), indx)])
+      setnames(max, "max")
+      dt <- cbind(primary_id, max)
+      return(dt)
+    })
 
 
     # observe changes in samples selection to update groups available in select input menus
@@ -1071,6 +1084,8 @@ output$cor_correlatedMarkerTable = renderDT(
     splotdt <- reactive(
       {
         splotdt <- oplsSPlotCalc(variableMetadata(), res.opls())
+        maxintensity <- oplsMarkerMaxIntensity()[PrimaryId %in% splotdt$PrimaryId, ]
+        splotdt <- merge(splotdt, maxintensity, by = "PrimaryId")
         return(splotdt)
       }
     )
@@ -1082,7 +1097,7 @@ output$cor_correlatedMarkerTable = renderDT(
     })
     oplsSPlotlyObj <- reactive({
       req(input$oplscalcbutton)
-      oplsSPlot(splotdt(), type = "scatter")
+      oplsSPlot(splotdt(), type = "scatter", input$oplsmarkerplottype)
     })
 
     # store table of selected markers in reactivevalues object
@@ -1115,9 +1130,9 @@ output$cor_correlatedMarkerTable = renderDT(
     observeEvent(opls.event.data.clicked(), {
       req(res.opls())
       event <- opls.event.data.clicked()
-      s <- as.numeric(event$pointNumber) + 2
+      s <- as.numeric(event$pointNumber) + 1
       # save in reactiveValues object as datamatrix for table display
-      selectedMarkerId <- names(res.opls()[[1]])[[s]]
+      selectedMarkerId <- splotdt()[s,PrimaryId]
       oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
       # then preparing data for plotting
       data <- oplsSelectedMarkerData$datamatrix
@@ -1128,8 +1143,8 @@ output$cor_correlatedMarkerTable = renderDT(
     })
     observeEvent(opls.event.data.selected(), {
       event <- opls.event.data.selected()
-      s <- as.numeric(event$pointNumber) + 2
-      selectedMarkerId <- names(res.opls()[[1]])[s]
+      s <- as.numeric(event$pointNumber) + 1
+      selectedMarkerId <- splotdt()[s,PrimaryId]
       # save in reactiveValues object as datamatrix for table display
       oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
       # do not plot directly, wait for selection of a line in the table
@@ -1181,7 +1196,7 @@ output$cor_correlatedMarkerTable = renderDT(
     })
     output$oplsSPlotly <- renderPlotly({
       oplsSPlotlyObj()
-      oplsSPlot(splotdt(), type = "scattergl")
+      oplsSPlot(splotdt(), type = "scattergl", input$oplsmarkerplottype)
     })
     output$oplsSelectedMarkerPlot <- renderPlotly({
         oplsSelectedMarkerPlotObj()

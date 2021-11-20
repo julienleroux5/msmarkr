@@ -282,17 +282,28 @@ return(res.opls)
 
       "p1" = p1,
       "pcorr1" = pcorr1,
-      "names" = names(s)
+      "PrimaryId" = names(s)
       #"pcorr1" = (pcorr - min(pcorr))/(max(pcorr) - min(pcorr))
     )
     # manage NA values to get same row number than pointNumber selected from plot
     splotdt[is.na(splotdt)] <- 0
     return(splotdt)
   }
-  oplsSPlot <- function(splotdt, type) {
+  oplsSPlot <- function(splotdt, type, markertype) {
+    if (markertype == 2) {
+      markersize = splotdt$max
+      markersizes <- c(0,50)
+      markersizelist <- list(symbol = 'circle', sizemode = 'diameter')
+    }
+    else {
+      markersize = 3
+      markersizes <- 3
+      markersizelist <- NULL
+    }
+  # type <- "scattergl"
     p <- plot_ly(splotdt, x = splotdt[,p1], y = splotdt[,pcorr1],
-                 text=splotdt$names,
-                 type= type, mode = "markers", source = "oplsselect", marker = list(size = 3))
+      text=paste("Marker PrimaryID:", splotdt[,PrimaryId], "; Maximum intensity among samples :", splotdt[,max]),
+                 type= type, mode = "markers", source = "oplsselect", size = markersize, sizes = markersizes, marker = markersizelist)
     p <- layout(p, xaxis=list(title="p[1]"), yaxis = list(title="p(corr)[1]"))
     return(p)
   }
