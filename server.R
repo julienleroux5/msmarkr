@@ -656,6 +656,46 @@ output$rawPlotly3D <- renderPlotly({
       Grpcomp(dataTable0()[[1]], compgroupsamples(), input$Graphtype)
     })
 
+# Correlations
+# ---
+
+# Render the markertable for marker selection
+output$cor_datatable <- renderDT(
+      mt_dataTable()[[1]],
+style = "bootstrap",
+filter = "top",
+options = list(scrollX = TRUE),
+selection = "single"
+)
+
+# needed to reset selection of rows
+proxyMt = dataTableProxy('cor_datatable')
+
+observeEvent(input$cor_resetSelection, {
+  proxyMt %>% selectRows("")
+})
+
+correlatedMarkers <- reactive({
+  req(input$cor_datatable_rows_selected)
+  s = input$cor_datatable_rows_selected
+  #selectedMarker <- dtlist[[1]][PrimaryId == "212.11777_5.021_4.52"]
+  y <- t(mt_dataTable()[[1]][s, 6:ncol(mt_dataTable()[[1]])])
+  b = apply(t(mt_dataTable()[[1]][, 6:ncol(mt_dataTable()[[1]])]), 2, function(x) {
+    cor.test(y, x, method = "pearson", use = "pairwise")
+  })
+  p.values <- sapply(b, "[[", "p.value")
+  datamatrix <- cbind(mt_dataTable()[[1]][, 1], p.values)
+  datamatrix <- datamatrix[p.values < input$pvalue,]
+})
+
+output$cor_correlatedMarkerTable = renderDT(
+  correlatedMarkers(),
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+ )
+
+
 # PCA
 # ---
 

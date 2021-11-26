@@ -54,9 +54,10 @@ ui <- dashboardPage(skin = "blue",
 												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("bar-chart"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Summary statistics", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
-						    menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
+                            menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
+						    menuSubItem("Correlations", tabName = "correlations", icon = icon("chart-line")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
-  								        menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
+  						    menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
                       )
                       )
                     ),
@@ -316,7 +317,7 @@ ui <- dashboardPage(skin = "blue",
 								              selectInput("yratio", label = "Ratio for y axis",
 								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
 								                          selected = 2),
-								              checkboxGroupInput("vanKrevelenSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+								              checkboxGroupInput("vanKrevelenSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
 								              ),
 								          box(width=9,
 								              title = "Van Krevelen plot",
@@ -324,13 +325,13 @@ ui <- dashboardPage(skin = "blue",
 								              collapsible = T)
 								        )
 								        ),
-																								# Fifth tab content: summary statistics
+																								# summary statistics
 								tabItem(tabName = "basicstats",
 								        fluidRow(
 								          box(width=3,
 								              title = "Basic stats",
 								              status="primary",
-								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
 								          ),
 								          box(width = 9,
 								              title = "Number of marker per sample",
@@ -388,8 +389,9 @@ ui <- dashboardPage(skin = "blue",
 								          box(width = 9,
 								              title = "Comparison plot",
 								              plotOutput("comparisonplot", height = 500)
-)
-),
+                                          )
+                                      )
+                                  ),
 
 								       # ),
 								        #      collapsible = TRUE,
@@ -408,11 +410,46 @@ ui <- dashboardPage(skin = "blue",
 								            #  actionButton("statplot", "New plot")
 								        #  ),
 								        #)
-								), #end tabItem
+								#), #end tabItem
 
+                                # correlations
+                                tabItem(tabName = "correlations",
+                                        fluidRow(
+                                            column(
+                                                width = 3,
+                                                box(
+                                                    width = 12,
+                                                    title = "Statistics: correlations",
+                                                    status = "primary",
+                                                    p("Find correlations between markers."),
+                                                    selectInput("pvalue", label = "Select p-value threshold:",
+      								                          choices = list(0.05, 0.01, 0.001, 0.0001),
+      								                          selected = 1)
+                                                )
+                                            ),
+                                            column(
+                                                width = 9,
+                                                box(
+                                                    width = 12,
+                                                    status = "primary",
+                                                    title = "Correlations between markers",
+                                                    p("Please select a marker in the table."),
+                                                    dataTableOutput("cor_datatable"),
+                                                    actionButton("cor_resetSelection", "Reset selection")
+                                                ),
+                                                box(
+                                                    width = 12,
+                                                    status = "primary",
+                                                    title = "Markers correlated with the selected marker",
+                                                    dataTableOutput("cor_correlatedMarkerTable"),
+                                                    actionButton("cor2_resetSelection", "Reset selection")
+                                                )
+                                            )
 
+                            )
+                        ),
 
-#Sixth tab-content: PCA
+# PCA
 
 								tabItem(tabName = "pca",
 								        fluidRow(
