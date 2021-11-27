@@ -2,10 +2,31 @@
 
 pcaCalc <- function(dt, scale){
 
-library("FactoMineR")
-library("factoextra")
-tdt <- t(dt)
-res.pca <- PCA(tdt, scale.unit = scale,  graph = FALSE)
+scale <- as.logical(scale)
+#scale <- TRUE
+# replace zero values by small values
+tx <- dt[, -c(1:5)]
+for(i in seq_along(tx)) tx[[i]][tx[[i]] <= 0] <- runif(nrow(tx), 0, 0.0000000001)
+
+# microbenchmark::microbenchmark(
+  #library("Morpho") #,
+  tdt <- t(tx) #,
+  res.pca <- Morpho::prcompfast(tdt, center = TRUE, scale = scale)
+#  , times=5
+#  )
+ # microbenchmark::microbenchmark(
+#library("bigalgebra")
+#library("bigpca")
+#  tx <- tdt[, -c(1:5)],
+#  ttx <- t(tx),
+#  ttx <- scale(ttx),
+#  x <- t(ttx),
+
+#res.pca <- bigpca::big.PCA(x, center = TRUE, svd=FALSE),
+#res.pca.scores <- data.frame(res.pca$PCs),
+#plot_ly(res.pca.scores, x = res.pca.scores$PC1, y = res.pca.scores$PC2),
+#times=5)
+# works 
 return(res.pca)
 }
 
@@ -13,15 +34,15 @@ pcaIndPlot <- function(res.pca, xdim, ydim, samplemetadata){
 
   xdim <- as.numeric(xdim)
   ydim <- as.numeric(ydim)
-  res.pca.scores <- data.frame(res.pca$ind)
-  res.pca.eig <- data.frame(res.pca$eig)
+  res.pca.scores <- data.frame(res.pca$x)
+  res.pca.eig <- data.frame(get_eigenvalue(res.pca))
   # get percentage of variance explained by components displayed on x and y axes
   xvarianceperc <- round(res.pca.eig[xdim, 2], 1)
   yvarianceperc <- round(res.pca.eig[ydim, 2], 1)
 
-  xaxis <- paste("coord.Dim.",xdim,sep="")
-  yaxis <- paste("coord.Dim.",ydim,sep="")
-  p <- plot_ly(res.pca.scores, x = res.pca.scores[[xaxis]], y = res.pca.scores[[yaxis]], text=row.names(res.pca.scores),
+  #xaxis <- paste("coord.Dim.",xdim,sep="")
+  #yaxis <- paste("coord.Dim.",ydim,sep="")
+  p <- plot_ly(res.pca.scores, x = res.pca.scores[[xdim]], y = res.pca.scores[[ydim]], text=row.names(res.pca.scores),
               color = samplemetadata[samplemetadata[,SampleName] %in% row.names(res.pca.scores), GroupID],
                type= "scattergl", mode = "markers", marker = list(size = 11))
 
@@ -33,7 +54,7 @@ pcaIndPlot <- function(res.pca, xdim, ydim, samplemetadata){
 }
 screePlot <- function(res.pca){
 
-  res.pca.eig <- data.frame(res.pca$eig)
+  res.pca.eig <- data.frame(get_eigenvalue(res.pca))
 
   p <- plot_ly(x= row.names(res.pca.eig[1:6,]), y = res.pca.eig[1:6, 2],
                type= "bar")
@@ -46,13 +67,15 @@ screePlot <- function(res.pca){
 }
 
 # variables plot (markers plot)
-pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim, markertype, markermaxintensity) {
+pcaVarPlot <- function(res.pca, pcaselectedsamples, xdim, ydim, markertype, markermaxintensity) {
   xdim <- as.numeric(xdim)
   ydim <- as.numeric(ydim)
-  res.pca.var <- data.frame(res.pca$var)
-  varnames = variablemetadata[,PrimaryId]
-  xaxis <- paste("coord.Dim.",xdim,sep="")
-  yaxis <- paste("coord.Dim.",ydim,sep="")
+  res.pca.var <- get_pca_var(res.pca)
+  res.pca.var.coord <- data.frame(res.pca.var$coord)
+
+  varnames = pcaselectedsamples[,PrimaryId]
+  #xaxis <- paste("coord.Dim.",xdim,sep="")
+  #yaxis <- paste("coord.Dim.",ydim,sep="")
 
   if (markertype == 2) {
     maxintensity <- markermaxintensity[,max]
@@ -66,7 +89,7 @@ pcaVarPlot <- function(res.pca, variablemetadata, xdim, ydim, markertype, marker
     markersizes <- 3
     markersizelist <- NULL
   }
-  p <- plot_ly(res.pca.var, x = res.pca.var[[xaxis]], y = res.pca.var[[yaxis]], text=paste("Marker PrimaryID:", varnames, "; Maximum intensity among samples :", maxintensity),
+  p <- plot_ly(res.pca.var.coord, x = res.pca.var.coord[[xdim]], y = res.pca.var.coord[[ydim]], text=paste("Marker PrimaryID:", varnames, "; Maximum intensity among samples :", maxintensity),
                 size = markersize, sizes = markersizes, marker = markersizelist,
                type= "scattergl", mode = "markers", source = "pcaselect"
                # marker = list(size = 3)

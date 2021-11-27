@@ -19,9 +19,9 @@ plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, thresh
   updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
 
 
-  p <- plot_ly(selecteddata, type=type, mode="markers", x = xaxis, y = yaxis, split = ~variable, size=~value, key = ~PrimaryId, source = "rawplotselect",
+  p <- plot_ly(selecteddata, type=type, mode="markers", x = xaxis, y = yaxis, size=~value, split = ~variable, key = ~PrimaryId, source = "rawplotselect",
                #Choosing the range of the bubbles' sizes:
-               sizes = c(0,50),
+               sizes = bubblesize,
                marker = list(
                  symbol = 'circle',
                  sizemode = 'diameter',
@@ -33,7 +33,12 @@ plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, thresh
 
               )
         )
-  p <- layout(p, xaxis=list(title=xaxistitle), yaxis = list(title=yaxistitle), legend = list(x=0, y=-0.3, orientation = 'h', itemsizing='constant'))
+  p <- layout(p, xaxis=list(title=xaxistitle 
+                            #,range=c(0,26)
+                            ), 
+                  yaxis = list(title=yaxistitle 
+                            #,range=c(0,910)
+                            ), legend = list(x=0, y=-0.3, orientation = 'h', itemsizing='constant'))
 
   return(p)
 }

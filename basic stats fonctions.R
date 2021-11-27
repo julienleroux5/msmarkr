@@ -10,11 +10,14 @@ NbMarker<-function(datamatrix, samplemetadata){
   Number<-as.data.table(colSums(datamatrix > 0))
   Number<-Number[-1,]
   Number$sample<-sort(samplemetadata$GroupID)
-  Number<-setDT(Number)[, mean(V1), by=sample]
+  dt <- setDT(Number)[, .(mean(V1)), by=sample]
+  stdev <- setDT(Number)[, .(stdev = sd(V1)), by=sample]
+  dt <- cbind(dt, stdev$stdev)
   fig <- plot_ly(
-    x = Number$sample,
-    y = Number$V1,
-    type = "bar"
+    x = dt$sample,
+    y = dt$V1,
+    type = "bar",
+    error_y = ~list(array = dt$V2, color = '#000000')
   )
   fig <- fig %>% layout(yaxis = list(title = 'Number of markers'), xaxis = list(title = 'Samples'))
   return(fig)
@@ -31,6 +34,7 @@ distribution<-function(datamatrix, samplelist, distributionaxis){
   selectedsampledata <- datamatrix[, c("RetentionTime", "mz", "DriftTime", noquote(samplelist)), with=F]
   datastack2 <- melt(selectedsampledata, id=c("RetentionTime","mz","DriftTime"))
   datastack2<-datastack2%>%dplyr::filter(value>0)
+  datastack2 <- as.data.table(datastack2)
   if(distributionaxis==1){xaxis <- datastack2$mz; bin=10; xaxistitle<-"m/z"}
   if(distributionaxis==2){xaxis <- datastack2$RetentionTime; bin=15; xaxistitle<-"Retention Time (min)"}
   if(distributionaxis==3){xaxis <- datastack2$DriftTime; bin=15; xaxistitle<-"Drift Time (ms)"}
@@ -56,9 +60,11 @@ distribution<-function(datamatrix, samplelist, distributionaxis){
 Propaverage<-function(datamatrix, samplelist){
   selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
   datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
-  datastack3 <- datastack3%>%dplyr::filter(value>0)
-  datastack3 <- datastack3%>%select(variable, everything())
-  average <- aggregate(datastack3[, 2:5], list(datastack3$variable), mean)
+  dt <- datastack3 %>% 
+    dplyr::filter(value>0) %>% 
+    dplyr::select(variable, everything())
+  dt <- as.data.table(dt)
+  average <- aggregate(dt[, 2:5], list(dt$variable), mean)
   colnames(average)<-cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Drift Time (ms)", "Average Area")
   return(average)
 }

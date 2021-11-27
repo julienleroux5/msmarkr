@@ -20,12 +20,13 @@ library(dplyr)
 library(dtplyr)
 library(limma)
 library(eulerr)
+library(factoextra)
 library(UpSetR)
 library(RColorBrewer)
 library(Rdisop)
+library(Morpho)
 source("load-data.R")
-source("kendrickCalc.R")
-source("kendrickPlot.R")
+source("kendrick.R")
 source("rawPlot.R")
 # source("markerSummaryPlot.R")
 source("statPlot.R")
@@ -36,6 +37,9 @@ source("summaryStats.R")
 source("preprocessing.R")
 source("sample comparison fonction.R")
 source("basic stats fonctions.R")
+source("svgDownloadHandlers.R")
+source("csvDownloadHandlers.R")
+
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -81,8 +85,14 @@ ui <- dashboardPage(skin = "blue",
 																		  tags$ul(
 																			  tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
                                     	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
-																		  ), br(),
-                                      tags$li("an RDS file exported from a featureGroups object created in R with the patRoon package. It should contain:"),br()
+																		  ),br(),
+																		  tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
+                                      tags$li("an RDS file exported from a featureGroups object (S4) created in R with the patRoon package. It should contain:"),
+																		  tags$ul(
+                                        tags$li("a ",tags$i("groups")," slot containing intensity values of each marker for each sample"),
+                                        tags$li("an ",tags$i("analysisInfo")," slot containing sample names (\"analysis\") and group IDs (\"group\")"),
+                                        tags$li("a ",tags$i("groupInfo")," slot containing m/z (\"mzs\") and Retention time (\"rts\") values of all markers")
+                                      ),
                                     ),
 																		"Choose the type of marker table file you want to upload:",br(),
 																		selectInput("dataType", label = "Data type",
@@ -253,19 +263,27 @@ ui <- dashboardPage(skin = "blue",
 												            status = "primary",
 												            conditionalPanel("input.rawplottype == 1",
 												                             jqui_resizable(plotlyOutput("rawPlotly", height="100%")),
-												                             downloadButton("download2Dscatterplot", "Download plot as svg (vector format)")
+												                             downloadSvgButton("2Drawplot", "Download plot as svg (vector format)")
 												            ),
 												            conditionalPanel("input.rawplottype == 2",
 												                             jqui_resizable(plotlyOutput("rawPlotly3D", height="100%"))
 
 												            )
-                                                                                                                                                                                                                  ),  # end box
-                                                                                                                                                                                                                  box(title = "Selected marker(s)",
-                                                                                                                                                                                                                     width = 9,
-                                                                                                                                                                                                                     p("Select (click) a marker in the plot above"),
-                                                                                                                                                                                                                     plotlyOutput("raw_selectedMarkerPlot")
-
-                                                                                                                                                                                                                       )											        )
+                                                           ),  # end box
+                                                           box(
+                                                             title = "Selected marker(s) table",
+                                                             width = 9,
+                                                             status = "primary",
+                                                             dataTableOutput("rawSelectedMarkerTable"),
+                                                             actionButton("raw_resetSelection", "Reset selection"),
+                                                             downloadCsvButton("rawSelMarkers", "Download table as csv file")
+                                                           ),
+                                                          box(title = "Selected marker(s)",
+                                                             width = 9,
+                                                             p("Select (click) a marker in the plot above"),
+                                                             jqui_resizable(plotlyOutput("rawSelectedMarkerPlot"))
+                                                               )
+                                                           ) # end fluidRow
 												),
 
 											  # Fourth tab content
@@ -281,6 +299,7 @@ ui <- dashboardPage(skin = "blue",
                                       #            choices = list("Classic" = 1, "Plotly" = 2),
                                       #            selected = 2),
                                       textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                      p("Kendrick mass:", textOutput("kendrickmass", inline=T)),
                                       sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
                                       sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
@@ -293,12 +312,21 @@ ui <- dashboardPage(skin = "blue",
                                     title = "Kendrick plot",
                                     width = 9,
                                     status = "primary",
-                                    plotlyOutput("kendrickPlot", height = 500)
+                                    jqui_resizable(plotlyOutput("kendrickPlot", height="100%")),
+                                    downloadSvgButton("kendrickplot", "Download plot as svg (vector format)")
+                  ),
+                  box(
+                    title = "Selected marker(s) table",
+                    width = 9,
+                    status = "primary",
+                    dataTableOutput("kendrickSelectedMarkerTable"),
+                    actionButton("kendrick_resetSelection", "Reset selection"),
+                    downloadCsvButton("kendrickSelMarkers", "Download table as csv file")
                   ),
                   box(title = "Selected marker(s)",
                      width = 9,
                      p("Select (click) a marker in the plot above"),
-                     plotlyOutput("kendrick_selectedMarkerPlot")
+                     jqui_resizable(plotlyOutput("kendrickSelectedMarkerPlot"))
 
                        )
 
@@ -482,10 +510,11 @@ ui <- dashboardPage(skin = "blue",
 								              selectInput("ydim", label = "Dimension on Y axis",
 								                          choices = list(1, 2, 3, 4, 5, 6),
 								                          selected = 2),
-selectInput("scale", label = "Scaling data",
-choices = list("Yes" = TRUE, "No" = FALSE),
-selected = "Yes"),
-checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+                                              selectInput("scale", label = "Scaling data",
+                                                choices = list("Yes" = TRUE, "No" = FALSE),
+                                                selected = 1),
+                                              actionButton("selectall", label="Select/Deselect all"),
+                                              checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
 								              actionButton("pcacalcbutton", "Calculate and plot")
 								          ),
@@ -495,13 +524,15 @@ checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Sa
 								            title = "Principal Component Analysis - Samples plot",
 								            width = 9,
 								            status = "primary",
-								            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%")))
+								            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%"))),
+                                            downloadSvgButton("pcaIndPlot", "Download plot as svg (vector format)")
 ),
 box(
 title = "Scree plot",
 width = 9,
 status = "primary",
-withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
+withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%"))),
+downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 ),
 								          box(
 								            title = "PCA - Markers plot",
@@ -511,19 +542,23 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
                                         choices = list("point" = 1, "proportional to max intensity" = 2),
                                         selected = 1),
 								            textOutput("pcatype"),
-								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%")))
+								            withSpinner(jqui_resizable(plotlyOutput("pcaVarPlotly", height = "100%"))),
+                                            downloadSvgButton("pcaVarPlot", "Download plot as svg (vector format)")
 								          ),
             box(
                            title = "Selected marker(s) table",
                            width = 9,
                            status = "primary",
                            dataTableOutput("pcaSelectedMarkerTable"),
-                           actionButton("pca_resetSelection", "Reset selection")
+                           actionButton("pca_resetSelection", "Reset selection"),
+                           downloadCsvButton("pcaSelMarkers", "Download table as csv file")
          ),				          box(
 								            title = "Selected marker summary plot",
 								            width = 9,
 								            status = "primary",
-								            plotlyOutput("pcaSelectedMarkerPlot")
+								            jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot")),
+                                            downloadSvgButton("pcaSelectedMarkerPlot", "Download plot as svg (vector format)")
+
 
                                                                                                                                           )					          )
 								        ),
@@ -561,27 +596,33 @@ withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%")))
 								            title = "Orthogonal Partial Least Square - Discriminant Analysis - Score plot",
 								            width = 12,
 								            status = "primary",
-								            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%")))
+								            withSpinner(jqui_resizable(plotlyOutput("oplsScorePlotly", height = "100%"))),
+                                            downloadSvgButton("oplsScorePlot", "Download plot as svg (vector format)")
 								          ),
 								          box(
 								            title = "Orthogonal Partial Least Square - Discriminant Analysis - S-plot",
 								            width = 12,
 								            status = "primary",
-								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%")))
+                                            selectInput("oplsmarkerplottype", label = "Type of marker",
+                                                        choices = list("point" = 1, "proportional to max intensity" = 2),
+                                                        selected = 1),
+								            withSpinner(jqui_resizable(plotlyOutput("oplsSPlotly", height = "100%"))),
+                                            downloadSvgButton("oplsSPlot", "Download plot as svg (vector format)")
 								          ),
 								          box(
 								            title = "Selected marker(s) table",
 								            width = 12,
 								            status = "primary",
 								            dataTableOutput("oplsSelectedMarkerTable"),
-								            actionButton("opls_resetSelection", "Reset selection")
+								            actionButton("opls_resetSelection", "Reset selection"),
+                                                                            downloadCsvButton("oplsSelMarkers", "Download table as csv file")
 								          ),
 								          box(
 								            title = "Selected marker summary plot",
 								            width = 12,
 								            status = "primary",
-								            plotlyOutput("oplsSelectedMarkerPlot")
-
+								            jqui_resizable(plotlyOutput("oplsSelectedMarkerPlot")),
+                                            downloadSvgButton("oplsSelectedMarkerPlot", "Download plot as svg (vector format)")
 								          )
 
 								          ) # end FluidRow
