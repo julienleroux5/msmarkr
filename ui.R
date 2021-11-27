@@ -269,13 +269,21 @@ ui <- dashboardPage(skin = "blue",
 												                             jqui_resizable(plotlyOutput("rawPlotly3D", height="100%"))
 
 												            )
-                                                                                                                                                                                                                  ),  # end box
-                                                                                                                                                                                                                  box(title = "Selected marker(s)",
-                                                                                                                                                                                                                     width = 9,
-                                                                                                                                                                                                                     p("Select (click) a marker in the plot above"),
-                                                                                                                                                                                                                     plotlyOutput("raw_selectedMarkerPlot")
-
-                                                                                                                                                                                                                       )											        )
+                                                           ),  # end box
+                                                           box(
+                                                             title = "Selected marker(s) table",
+                                                             width = 9,
+                                                             status = "primary",
+                                                             dataTableOutput("rawSelectedMarkerTable"),
+                                                             actionButton("raw_resetSelection", "Reset selection"),
+                                                             downloadCsvButton("rawSelMarkers", "Download table as csv file")
+                                                           ),
+                                                          box(title = "Selected marker(s)",
+                                                             width = 9,
+                                                             p("Select (click) a marker in the plot above"),
+                                                             jqui_resizable(plotlyOutput("rawSelectedMarkerPlot"))
+                                                               )
+                                                           ) # end fluidRow
 												),
 
 											  # Fourth tab content
