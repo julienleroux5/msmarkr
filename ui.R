@@ -326,7 +326,7 @@ ui <- dashboardPage(skin = "blue",
                   box(title = "Selected marker(s)",
                      width = 9,
                      p("Select (click) a marker in the plot above"),
-                     plotlyOutput("kendrickSelectedMarkerPlot")
+                     jqui_resizable(plotlyOutput("kendrickSelectedMarkerPlot"))
 
                        )
 
@@ -556,7 +556,7 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								            title = "Selected marker summary plot",
 								            width = 9,
 								            status = "primary",
-								            plotlyOutput("pcaSelectedMarkerPlot"),
+								            jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot")),
                                             downloadSvgButton("pcaSelectedMarkerPlot", "Download plot as svg (vector format)")
 
 
@@ -621,7 +621,7 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								            title = "Selected marker summary plot",
 								            width = 12,
 								            status = "primary",
-								            plotlyOutput("oplsSelectedMarkerPlot"),
+								            jqui_resizable(plotlyOutput("oplsSelectedMarkerPlot")),
                                             downloadSvgButton("oplsSelectedMarkerPlot", "Download plot as svg (vector format)")
 								          )
 
