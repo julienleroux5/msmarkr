@@ -424,7 +424,8 @@ ui <- dashboardPage(skin = "blue",
                                                     p("Find correlations between markers."),
                                                     selectInput("pvalue", label = "Select p-value threshold:",
       								                          choices = list(0.05, 0.01, 0.001, 0.0001),
-      								                          selected = 1)
+      								                          selected = 1),
+                                                          actionButton("corcalcbutton", "Calculate")
                                                 )
                                             ),
                                             column(

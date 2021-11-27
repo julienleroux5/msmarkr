@@ -683,7 +683,8 @@ observe({
   corSelectedMarkerData$selectedMarker <- mt_dataTable()[[1]][s, ]
 })
 # generate the table of cor.test results between all markers aznd the selected one (with p-values and r Pearson)
-correlatedMarkers <- reactive({
+correlatedMarkers <- eventReactive(input$corcalcbutton,
+  {
   req(input$cor_datatable_rows_selected)
   #selectedMarker <- dtlist[[1]][PrimaryId == "212.11777_5.021_4.52"]
   sel <- corSelectedMarkerData$selectedMarker[, 6:ncol(mt_dataTable()[[1]])]
