@@ -656,6 +656,121 @@ output$rawPlotly3D <- renderPlotly({
       Grpcomp(dataTable0()[[1]], compgroupsamples(), input$Graphtype)
     })
 
+# Correlations
+# ---
+
+# Render the markertable for marker selection
+output$cor_datatable <- renderDT(
+      mt_dataTable()[[1]],
+style = "bootstrap",
+filter = "top",
+options = list(scrollX = TRUE),
+selection = "single"
+)
+
+# needed to reset selection of rows
+proxyMt = dataTableProxy('cor_datatable')
+
+observeEvent(input$cor_resetSelection, {
+  proxyMt %>% selectRows("")
+})
+
+corSelectedMarkerData <- reactiveValues()
+
+observe({
+  req(input$cor_datatable_rows_selected)
+  s = input$cor_datatable_rows_selected
+  corSelectedMarkerData$selectedMarker <- mt_dataTable()[[1]][s, ]
+})
+# generate the table of cor.test results between all markers aznd the selected one (with p-values and r Pearson)
+correlatedMarkers <- eventReactive(input$corcalcbutton,
+  {
+  req(input$cor_datatable_rows_selected)
+  #selectedMarker <- dtlist[[1]][PrimaryId == "212.11777_5.021_4.52"]
+  sel <- corSelectedMarkerData$selectedMarker[, 6:ncol(mt_dataTable()[[1]])]
+  y <- t(sel)
+  b = apply(t(mt_dataTable()[[1]][, 6:ncol(mt_dataTable()[[1]])]), 2, function(x) {
+    cor.test(y, x, method = "pearson")
+  })
+  p.values <- sapply(b, "[[", "p.value")
+  datamatrix <- cbind(mt_dataTable()[[1]], p.values)
+})
+
+# prepare table with only markerId and p-value to display
+
+filteredMarkers <- reactive({
+  req(correlatedMarkers())
+  filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+  datamatrix <- cbind(filteredMarkers[, 1], filteredMarkers[, ncol(filteredMarkers), with=F])
+})
+
+# render the table
+output$cor_correlatedMarkerTable = renderDT(
+  filteredMarkers(),
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+ )
+
+ # save markertable in memory
+ observeEvent(input$save_cor_table,
+   {
+     filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+     datamatrix <- filteredMarkers[,1:ncol(filteredMarkers)-1, with=F]
+     samplemetadata <- mt_dataTable()[[2]]
+     mt_list[["correlated markers"]] <- list(datamatrix, samplemetadata)
+     output$saved_cor_table <- renderUI({
+       tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+     })
+   }
+ )
+
+ observe({
+   req(input$cor_correlatedMarkerTable_rows_selected)
+   s = input$cor_correlatedMarkerTable_rows_selected
+   corMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+   selectedMarkers <- corMarkers[s,]
+   corSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkers[,PrimaryId], ]
+   data <- corSelectedMarkerData$datamatrix
+   datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+     if(length(s)) {
+       #s <- c(1,2,3)
+         p <- datamatrix
+         #p$id = row.names(p)
+         pm <- melt(p, id = c("PrimaryId"))
+       } else {
+         pm <- NULL
+       }
+   corSelectedMarkerData$pm <- pm
+ })
+
+# summary plot of selected markers
+ output$corSelectedMarkerPlot <- renderPlotly({
+   req(corSelectedMarkerData$pm)
+   pm <- corSelectedMarkerData$pm
+   plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+     layout(title = paste("Selected marker(s) summary plot", sep=""),
+            xaxis = list(title = ""),
+            yaxis = list(title = "Intensity"))
+   })
+
+# correlation plot
+   output$corPlot <- renderPlotly({
+     req(corSelectedMarkerData$pm)
+     pm <- corSelectedMarkerData$pm
+     marker2 <- corSelectedMarkerData$datamatrix
+     marker1 <- corSelectedMarkerData$selectedMarker
+     marker1Id <- marker1[1,PrimaryId]
+     data2 <- cbind(marker2[, 1], marker2[, 6:ncol(marker2)])
+     sel <- melt(data2, id = c("PrimaryId"))
+     data1 <- marker1[, 6:ncol(marker1)]
+     data1t <- as.numeric(rep(data1, each=nrow(data2)))
+     data <- cbind(sel, data1t)
+     plot_ly(data = data, x = ~data1t, y = ~value, split = ~PrimaryId, type="scatter", mode = "markers", text=paste0(data$variable)) %>%
+        layout(
+               xaxis = list(title = paste0("Marker 1: ", marker1Id," intensities")),
+               yaxis = list(title = paste0("Marker(s) 2 intensities")))
+     })
 # PCA
 # ---
 
