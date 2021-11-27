@@ -419,7 +419,7 @@ ui <- dashboardPage(skin = "blue",
                                                 width = 3,
                                                 box(
                                                     width = 12,
-                                                    title = "Statistics: correlations",
+                                                    title = "Statistics: correlations between markers",
                                                     status = "primary",
                                                     p("Find correlations between markers."),
                                                     selectInput("pvalue", label = "Select p-value threshold:",
@@ -432,18 +432,31 @@ ui <- dashboardPage(skin = "blue",
                                                 box(
                                                     width = 12,
                                                     status = "primary",
-                                                    title = "Correlations between markers",
-                                                    p("Please select a marker in the table."),
+                                                    title = "Marker 1 selection",
+                                                    p("Please select a marker (marker 1) in the table."),
                                                     dataTableOutput("cor_datatable"),
                                                     actionButton("cor_resetSelection", "Reset selection")
                                                 ),
                                                 box(
                                                     width = 12,
                                                     status = "primary",
-                                                    title = "Markers correlated with the selected marker",
-                                                    dataTableOutput("cor_correlatedMarkerTable"),
+                                                    title = "Markers correlated with marker 1",
+                                                    p("Please select a marker (marker 2) in the table."),
+                                                    withSpinner(dataTableOutput("cor_correlatedMarkerTable")),
                                                     actionButton("cor2_resetSelection", "Reset selection")
-                                                )
+                                                ),
+                                                box(
+           								            title = "Marker(s) 2 summary plot",
+           								            width = 12,
+           								            status = "primary",
+           								            jqui_resizable(plotlyOutput("corSelectedMarkerPlot", height = "100%"))
+                                                ),
+                                                box(
+           								            title = "Correlation plot between marker 1 and marker(s) 2",
+           								            width = 12,
+           								            status = "primary",
+           								            jqui_resizable(plotlyOutput("corPlot", height = "100%"))
+                                                 )
                                             )
 
                             )
