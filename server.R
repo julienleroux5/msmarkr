@@ -675,6 +675,16 @@ observeEvent(input$cor_resetSelection, {
   proxyMt %>% selectRows("")
 })
 
+# warning message if calculate button clicked but no marker selected
+
+output$cor_warning <- renderText({
+    validate(
+      need(input$cor_datatable_rows_selected != '', 'Please first select a marker in the table.'
+      )
+    )
+  })
+
+
 corSelectedMarkerData <- reactiveValues()
 
 observe({

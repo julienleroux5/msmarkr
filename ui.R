@@ -425,7 +425,10 @@ ui <- dashboardPage(skin = "blue",
                                                     selectInput("pvalue", label = "Select p-value threshold:",
       								                          choices = list(0.05, 0.01, 0.001, 0.0001),
       								                          selected = 1),
-                                                          actionButton("corcalcbutton", "Calculate")
+                                                          actionButton("corcalcbutton", "Calculate"),
+                                                          conditionalPanel("input.corcalcbutton >= 1",
+                                                          textOutput('cor_warning')
+                                                            )
                                                 )
                                             ),
                                             column(
