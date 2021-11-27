@@ -26,8 +26,7 @@ library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
 source("load-data.R")
-source("kendrickCalc.R")
-source("kendrickPlot.R")
+source("kendrick.R")
 source("rawPlot.R")
 # source("markerSummaryPlot.R")
 source("statPlot.R")
@@ -86,7 +85,7 @@ ui <- dashboardPage(skin = "blue",
 																		  tags$ul(
 																			  tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
                                     	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
-																		  ),br(), 
+																		  ),br(),
 																		  tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
                                       tags$li("an RDS file exported from a featureGroups object (S4) created in R with the patRoon package. It should contain:"),
 																		  tags$ul(
@@ -292,6 +291,7 @@ ui <- dashboardPage(skin = "blue",
                                       #            choices = list("Classic" = 1, "Plotly" = 2),
                                       #            selected = 2),
                                       textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                      p("Kendrick mass:", textOutput("kendrickmass", inline=T)),
                                       sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
 												                          value = 0, step = 0.1, round = 0),
                                       sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
@@ -307,10 +307,18 @@ ui <- dashboardPage(skin = "blue",
                                     jqui_resizable(plotlyOutput("kendrickPlot", height="100%")),
                                     downloadSvgButton("kendrickplot", "Download plot as svg (vector format)")
                   ),
+                  box(
+                    title = "Selected marker(s) table",
+                    width = 9,
+                    status = "primary",
+                    dataTableOutput("kendrickSelectedMarkerTable"),
+                    actionButton("kendrick_resetSelection", "Reset selection"),
+                    downloadCsvButton("kendrickSelMarkers", "Download table as csv file")
+                  ),
                   box(title = "Selected marker(s)",
                      width = 9,
                      p("Select (click) a marker in the plot above"),
-                     plotlyOutput("kendrick_selectedMarkerPlot")
+                     plotlyOutput("kendrickSelectedMarkerPlot")
 
                        )
 

@@ -424,23 +424,21 @@ downloadSvgPlot("2Drawplot", rawPlotlyObj())
 
   })
 
-#    df <- mt_dataTable()
-#    ratiogroup <- input$ratiogroup
-#    calculKendrick(df, ratiogroup)
-#    calculKendrick(dataTable0()[[1]], output$KendrickSamples, input$ratiogroup)
- # })
-  # dropdown menu for plot type
- # plotType <- reactive({
-  #  if(input$plottype == 1) {pt <- "classic"}
-  #  else {pt <- "plotly"}
-  #  return(pt)
-   # })
-
 # calculate KM, NKM, KMD and add columns to a kendrickResults table
+
+  kendrickMasses <- reactive({
+    req(input$ratiogroup)
+    masses <- kendrickMassCalc(input$ratiogroup)
+  })
+
+  output$kendrickmass <- renderText({
+    masses <- kendrickMasses()
+    masses["exactmass"][1,]
+  })
 
   kendrickResults <- reactive({
     req(input$kendrickSamples)
-      datastack <- calculKendrick(mt_dataTable()[[1]], input$kendrickSamples, input$ratiogroup)
+      datastack <- calcKendrick(mt_dataTable()[[1]], input$kendrickSamples, kendrickMasses())
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
   })
 
@@ -455,26 +453,102 @@ downloadSvgPlot("2Drawplot", rawPlotlyObj())
   # download Handler for Kendrick Plot
 downloadSvgPlot("kendrickplot", kendrickPlotlyObj())
 
-  # selected marker plot
-  output$kendrick_selectedMarkerPlot <- renderPlotly({
+  # render table of selected markers
+  output$kendrickSelectedMarkerTable <- renderDT(
+    kendrickSelectedMarkerData$datamatrix,
+    style = "bootstrap",
+    filter = "top",
+    options = list(scrollX = TRUE)
+  )
+
+  # needed to reset selection of rows
+  proxyKendrick = dataTableProxy('kendrickSelectedMarkerTable')
+
+  observeEvent(input$kendrick_resetSelection, {
+    proxyKendrick %>% selectRows("")
+  })
+
+  # selection events on markers plot
+  kendrick.event.data.clicked <- reactive({
     req(input$kendrickSamples)
-    req(kendrickResults())
-    event.data <- event_data("plotly_click", source = "kendrickplotselect")
+    event_data("plotly_click", source = "kendrickselect")
+  })
+  kendrick.event.data.selected <- reactive({
+    req(input$kendrickSamples)
+    event_data("plotly_selected", source = "kendrickselect")
+  })
+  # store selected markers data in reactive values object
+  kendrickSelectedMarkerData <- reactiveValues()
 
-    if(is.null(event.data) == T) return(NULL)
-    #print(event.data$pointNumber[1])
-    selectedMarkerId <- event.data$key
-
-    selectedMarkerLine <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
-    datamatrix <- cbind(selectedMarkerLine[, 1], selectedMarkerLine[, 6:ncol(selectedMarkerLine)])
+  observeEvent(kendrick.event.data.clicked(), {
+    event <- kendrick.event.data.clicked()
+    s <- as.numeric(event$pointNumber) + 1
+    selectedMarkerId <- event$key
+    # save in reactiveValues object as datamatrix for table display
+    kendrickSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+    # then preparing data for plotting
+    data <- kendrickSelectedMarkerData$datamatrix
+    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
     pm <- melt(datamatrix, id = c("PrimaryId"))
+    # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
+    kendrickSelectedMarkerData$pm <- pm
+  })
+  observeEvent(kendrick.event.data.selected(), {
+    event <- kendrick.event.data.selected()
+    s <- as.numeric(event$pointNumber) + 1
+    selectedMarkerId <- event$key
+    # save in reactiveValues object as datamatrix for table display
+    kendrickSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
+    # do not plot directly, wait for selection of a line in the table
+  })
 
+  # download handler for selected marker table
+  downloadCsvPlot("kendrickSelMarkers", kendrickSelectedMarkerData$datamatrix)
+
+  observe({
+    req(input$kendrickSelectedMarkerTable_rows_selected)
+    s = input$kendrickSelectedMarkerTable_rows_selected
+    data <- kendrickSelectedMarkerData$datamatrix
+    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+    if(length(s)) {
+      #s <- c(1,2,3)
+      p <- datamatrix[s, , drop = F]
+      #p$id = row.names(p)
+      pm <- melt(p, id = c("PrimaryId"))
+    } else {
+      pm <- NULL
+    }
+    kendrickSelectedMarkerData$pm <- pm
+  })
+
+  kendrickSelectedMarkerPlotObj <- reactive({
+    req(kendrickSelectedMarkerData$pm)
+    pm <- kendrickSelectedMarkerData$pm
     plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
       layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
              xaxis = list(title = ""),
              yaxis = list(title = "Intensity"))
-
   })
+
+  output$kendrickSelectedMarkerPlot <- renderPlotly({
+    kendrickSelectedMarkerPlotObj()
+  })
+
+
+
+      #print(event.data$pointNumber[1])
+    #  selectedMarkerId <- event.data$key
+
+  #  selectedMarkerLine <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+  #  datamatrix <- cbind(selectedMarkerLine[, 1], selectedMarkerLine[, 6:ncol(selectedMarkerLine)])
+  #  pm <- melt(datamatrix, id = c("PrimaryId"))
+
+   # plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+  #    layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+   #          xaxis = list(title = ""),
+  #           yaxis = list(title = "Intensity"))
+
+#  })
 
 # Stats panel
 # ===========
@@ -903,7 +977,7 @@ output$cor_correlatedMarkerTable = renderDT(
         pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
         # then preparing data for plotting
         data <- pcaSelectedMarkerData$datamatrix
-        datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
+        datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
         pm <- melt(datamatrix, id = c("PrimaryId"))
         # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
         pcaSelectedMarkerData$pm <- pm
@@ -1136,7 +1210,7 @@ output$cor_correlatedMarkerTable = renderDT(
       oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
       # then preparing data for plotting
       data <- oplsSelectedMarkerData$datamatrix
-      datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
+      datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
       pm <- melt(datamatrix, id = c("PrimaryId"))
       # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
       oplsSelectedMarkerData$pm <- pm
