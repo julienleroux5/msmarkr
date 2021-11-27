@@ -349,6 +349,12 @@ output$mt_selectedMarkerPlot = renderPlotly({
   }
 })
 
+# render menu item (sidebar) with count of markertables available in memory
+output$markertables <- renderMenu({
+  menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
+  })
+
+
 # needed to reset selection of rows
 proxyMt = dataTableProxy('mt_datatable')
 
@@ -449,6 +455,18 @@ downloadSvgPlot("2Drawplot", rawPlotlyObj())
 
   # download handler for selected marker table
   downloadCsvPlot("rawSelMarkers", rawSelectedMarkerData$datamatrix)
+
+  # save markertable in memory
+  observeEvent(input$save_raw_table,
+    {
+      selectedMarkers <- rawSelectedMarkerData$datamatrix
+      samplemetadata <- mt_dataTable()[[2]]
+      mt_list[["Selected markers from raw plot"]] <- list(selectedMarkers, samplemetadata)
+      output$saved_raw_table <- renderUI({
+        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+      })
+    }
+  )
 
   observe({
     req(input$rawSelectedMarkerTable_rows_selected)
@@ -564,6 +582,18 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj())
 
   # download handler for selected marker table
   downloadCsvPlot("kendrickSelMarkers", kendrickSelectedMarkerData$datamatrix)
+
+  # save markertable in memory
+  observeEvent(input$save_kendrick_table,
+    {
+      selectedMarkers <- kendrickSelectedMarkerData$datamatrix
+      samplemetadata <- mt_dataTable()[[2]]
+      mt_list[["Selected markers from Kendrick plot"]] <- list(selectedMarkers, samplemetadata)
+      output$saved_kendrick_table <- renderUI({
+        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+      })
+    }
+  )
 
   observe({
     req(input$kendrickSelectedMarkerTable_rows_selected)
