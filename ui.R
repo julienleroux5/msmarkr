@@ -434,7 +434,7 @@ ui <- dashboardPage(skin = "blue",
                                                     width = 12,
                                                     status = "primary",
                                                     title = "Marker 1 selection",
-                                                    p("Please select a marker (marker 1) in the table."),
+                                                    p("Please select a marker (marker 1) in the table and click on the ", tags$i("Calculate")," button in the left column."),
                                                     dataTableOutput("cor_datatable"),
                                                     actionButton("cor_resetSelection", "Reset selection")
                                                 ),
