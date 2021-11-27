@@ -1,11 +1,11 @@
-plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, threshold, bubblesize, session) {
+plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, threshold, bubblesize, type, session) {
 
   require(dplyr)
 
-  if(selectedxaxis=="m/z"){xaxis <- ~`m/z`; xaxistitle <- "m/z"}
+  if(selectedxaxis=="m/z"){xaxis <- ~mz; xaxistitle <- "m/z"}
   if(selectedxaxis=="DriftTime"){xaxis <- ~DriftTime; xaxistitle <- "Drift Time (ms)"}
   if(selectedxaxis=="RetentionTime"){xaxis <- ~RetentionTime; xaxistitle <- "Retention Time (min)"}
-  if(selectedyaxis=="m/z"){yaxis <- ~`m/z`; yaxistitle <- "m/z"}
+  if(selectedyaxis=="m/z"){yaxis <- ~mz; yaxistitle <- "m/z"}
   if(selectedyaxis=="DriftTime"){yaxis <- ~DriftTime; yaxistitle <- "Drift Time (ms)"}
   if(selectedyaxis=="RetentionTime"){yaxis <- ~RetentionTime; yaxistitle <- "Retention Time (min)"}
 
@@ -19,7 +19,7 @@ plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, thresh
   updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
 
 
-  p <- plot_ly(selecteddata, type='scattergl', mode="markers", x = xaxis, y = yaxis, split = ~variable, size=~value, key = ~PrimaryId, source = "rawplotselect",
+  p <- plot_ly(selecteddata, type=type, mode="markers", x = xaxis, y = yaxis, size=~value, split = ~variable, key = ~PrimaryId, source = "rawplotselect",
                #Choosing the range of the bubbles' sizes:
                sizes = bubblesize,
                marker = list(
@@ -29,11 +29,16 @@ plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, thresh
                  line = list(width = 0.5, color = 'rgba(100, 100, 100,0.5)')
                  ),
 
-                 text = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,`m/z`], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value]
+                 text = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value]
 
               )
         )
-  p <- layout(p, xaxis=list(title=xaxistitle), yaxis = list(title=yaxistitle), legend = list(x=0, y=-0.3, orientation = 'h', itemsizing='constant'))
+  p <- layout(p, xaxis=list(title=xaxistitle 
+                            #,range=c(0,26)
+                            ), 
+                  yaxis = list(title=yaxistitle 
+                            #,range=c(0,910)
+                            ), legend = list(x=0, y=-0.3, orientation = 'h', itemsizing='constant'))
 
   return(p)
 }

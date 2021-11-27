@@ -13,12 +13,12 @@
 #plot marker if intensity higher than defined threshold in any sample
 threshold <- 100000
 sel_markers <- tdt[apply(tdt[, 6:ncol(tdt)], MARGIN = 1, function(x) any(x > threshold)), ]
-sel_markers[,.(plot(RetentionTime,`m/z`))]
+sel_markers[,.(plot(RetentionTime,mz))]
 typeof(tdt$`Blanc EUP 2 POS_replicate_1`)
 str(tdt)
 #Select one sample
 sample1 <- "SIAAP 0gO3 POS_replicate_1"
-dtsample1 <- sel_markers[,.(RetentionTime,`m/z`, intensity=as.numeric(get(sample1)))]
+dtsample1 <- sel_markers[,.(RetentionTime,mz, intensity=as.numeric(get(sample1)))]
 #Create a function to generate a continuous color palette
 rbPal <- colorRampPalette(c('red','blue'))
 typeof(dtsample1[,.(intensity)])
@@ -26,14 +26,14 @@ typeof(dtsample1$intensity)
 #This adds a column of color values
 # based on the y values
 ColRamp <- rbPal(10)[as.numeric(cut(dtsample1$intensity, breaks = 200))]
-dtsample1[,.(plot(RetentionTime,`m/z`, pch=20, col=ColRamp))]
-plot(dtsample1$RetentionTime,dtsample1$`m/z`,col=ColRamp)
+dtsample1[,.(plot(RetentionTime,mz, pch=20, col=ColRamp))]
+plot(dtsample1$RetentionTime,dtsample1$mz,col=ColRamp)
 
-#ACP 
+#ACP
 library("FactoMineR")
 library("factoextra")
 tdf2 <- tdf[,-20]
-tdf3 <- tdf2[,5:19] / apply(tdf2[,5:19], 2, sum)  # => normalisation, même chose que scale.unit dans factominer 
+tdf3 <- tdf2[,5:19] / apply(tdf2[,5:19], 2, sum)  # => normalisation, même chose que scale.unit dans factominer
 
 res.pca <- PCA(t(tdf2[,5:19]), scale.unit = T,  graph = FALSE)
 fviz_pca(res.pca)
@@ -81,12 +81,12 @@ library(plotly)
 
 library(scatterplot3d)
 library(plotrix) # for rescale()
-with(mtcars, 
-     scatterplot3d(disp, 
-                   hp, 
-                   wt, 
+with(mtcars,
+     scatterplot3d(disp,
+                   hp,
+                   wt,
                    cex.symbol = rescale(qsec, c(.5, 5)), # .5 <= size <= 5
-                   color = "#00000066", # overplotting, so add transparency 
+                   color = "#00000066", # overplotting, so add transparency
                    pch = 19)
 )
 
@@ -221,18 +221,18 @@ samplemetadatalab <- samplemetadatalab[(2:7),]
 tdtindus <- tdt
 tdtindus[, `pool_replicate_1`:=NULL]
 
-library(data.table)  
+library(data.table)
 fGroups3 <- readRDS("fGroups3.rds")
 tdtmatrix <- tdt[,-(1:5)]
 fGroups3PFAneg@groups <- transpose(dtstackfiltereddcast)
 samplemetadatalab$path <- rep("path")
-fGroups3PFAneg@analysisInfo$group <- c(rep("blanc", 3), rep("V0.3",3), rep("V0.2-d", 3), 
-                                       rep("V3", 3), rep("V0.1", 3), rep("V0.4-d2", 3), 
-                                       rep("V2", 3), rep("Sc1", 3), rep("V3-d", 3), 
+fGroups3PFAneg@analysisInfo$group <- c(rep("blanc", 3), rep("V0.3",3), rep("V0.2-d", 3),
+                                       rep("V3", 3), rep("V0.1", 3), rep("V0.4-d2", 3),
+                                       rep("V2", 3), rep("Sc1", 3), rep("V3-d", 3),
                                        rep("V0.2", 3), "blanc", rep("V0.4-d1", 3), rep("Sc2", 3),
-                                       rep("V2-d", 3), rep("Sc2-d", 3), rep("V0.3-d", 3), 
-                                       rep("V4-d1", 3), rep("Sc1-d", 3), rep("V4-d2", 3), 
-                                       rep("V1", 3), rep("V0.1-d", 3), rep("V1-d", 3), 
+                                       rep("V2-d", 3), rep("Sc2-d", 3), rep("V0.3-d", 3),
+                                       rep("V4-d1", 3), rep("Sc1-d", 3), rep("V4-d2", 3),
+                                       rep("V1", 3), rep("V0.1-d", 3), rep("V1-d", 3),
                                        rep("blanc",4), rep("pool", 3), "blanc", rep("EI", 6))
 test <- tdtlabmatrix
 test[] <- replace(row.names(test)[row(test)], !test, 0)
@@ -243,23 +243,23 @@ fGroups3@ftindex <- transpose(test)
 fGroups3PFApos <- fGroups3PFAneg
 fGroups3PFApos@groups <- transpose(dtstackfiltereddcast)
 
-fGroups3PFApos@analysisInfo$analysis <- NULL 
+fGroups3PFApos@analysisInfo$analysis <- NULL
 fGroups3PFApos@analysisInfo$group <- NULL
 fGroups3PFApos@analysisInfo$ref <- NULL
 fGroups3PFApos@analysisInfo$path <- NULL
 fGroups3PFApos@analysisInfo <- data.frame(path=rep("path", 67),
                                     analysis=samplemetadata$SampleName,
-                                    group=samplemetadata$GroupID, 
-                                    ref=rep("blanc", 67), 
-                                    stringsAsFactors=FALSE) 
+                                    group=samplemetadata$GroupID,
+                                    ref=rep("blanc", 67),
+                                    stringsAsFactors=FALSE)
 
-fGroups3PFApos@analysisInfo$group <- c("blanc", rep("V0.3", 3), rep("V0.3-d",3), rep("V0.1", 3), 
-                                       rep("V0.1-d", 3), rep("Sc1", 3), rep("Sc1-d", 3), 
-                                       rep("V0.2", 3), rep("V0.2-d", 3), "blanc", rep("V2", 3), 
+fGroups3PFApos@analysisInfo$group <- c("blanc", rep("V0.3", 3), rep("V0.3-d",3), rep("V0.1", 3),
+                                       rep("V0.1-d", 3), rep("Sc1", 3), rep("Sc1-d", 3),
+                                       rep("V0.2", 3), rep("V0.2-d", 3), "blanc", rep("V2", 3),
                                        rep("V2-d", 2), rep("Sc2", 3), rep("Sc2-d", 3),
-                                       rep("V3", 3), rep("V3-d", 3), rep("V0.4-d1", 3), 
-                                       rep("V0.4-d2", 3), rep("V4-d1", 3), rep("V4-d2", 3), 
-                                       rep("V1", 3), rep("V1-d", 3), 
+                                       rep("V3", 3), rep("V3-d", 3), rep("V0.4-d1", 3),
+                                       rep("V0.4-d2", 3), rep("V4-d1", 3), rep("V4-d2", 3),
+                                       rep("V1", 3), rep("V1-d", 3),
                                        rep("blanc",3), rep("pool", 3))
 library(data.table)
 test <- as.data.frame(dtstackfiltereddcast)
@@ -273,7 +273,7 @@ saveRDS(fGroups3, "fGroups3PFAneg.rds")
 
 plotVenn(fGroups3PFAneg, which = c("V0.3","V0.3-d"))
 plotVenn(fGroups3PFApos, which = c("V0.3","V0.3-d"))
-# avec cette méthode par patroon qui prend en compte les triplicats, on obtient : 
+# avec cette méthode par patroon qui prend en compte les triplicats, on obtient :
 # ech V0.1 mode neg 207/443/50
 # ech V0.1 mode pos 8051/4575/733
 # ech V0.3 mode neg 418/460/48
@@ -306,7 +306,7 @@ library(venneuler)
 ve <- venneuler(venncount)
 plot(ve)
 
-meanmz <- dtstackfiltered[,mean(`m/z`), by = sample]
+meanmz <- dtstackfiltered[,mean(mz), by = sample]
 meanrt <- dtstackfiltered[,mean(RetentionTime), by = sample]
 
 # reorganiser toute cette partie suivante, pour faire les choses par duo d'échantillon avant/après
@@ -365,41 +365,39 @@ uniquemeans <- rbind(uniquemeans, colMeans(V3duniquevarmeta[,2:4]))
 colMeans(uniquemeans)
 
 nmarkersbef <- as.data.frame(nrow(V01unique))
-nmarkersbef <- rbind(nmarkersbef, nrow(V02unique)) 
-nmarkersbef <- rbind(nmarkersbef, nrow(V03unique)) 
-nmarkersbef <- rbind(nmarkersbef, nrow(V1unique)) 
-nmarkersbef <- rbind(nmarkersbef, nrow(V2unique)) 
-nmarkersbef <- rbind(nmarkersbef, nrow(V3unique)) 
+nmarkersbef <- rbind(nmarkersbef, nrow(V02unique))
+nmarkersbef <- rbind(nmarkersbef, nrow(V03unique))
+nmarkersbef <- rbind(nmarkersbef, nrow(V1unique))
+nmarkersbef <- rbind(nmarkersbef, nrow(V2unique))
+nmarkersbef <- rbind(nmarkersbef, nrow(V3unique))
 colMeans(nmarkersbef)
 
 imarkersbef <- as.data.frame(mean(colSums(V01unique[,c(2,4,6)])))
-imarkersbef <- rbind(imarkersbef, mean(colSums(V02unique[,c(2,4,6)]))) 
-imarkersbef <- rbind(imarkersbef, mean(colSums(V03unique[,c(2,4,6)]))) 
-imarkersbef <- rbind(imarkersbef, mean(colSums(V1unique[,c(2,4,6)]))) 
-imarkersbef <- rbind(imarkersbef, mean(colSums(V2unique[,c(2,4,6)]))) 
-imarkersbef <- rbind(imarkersbef, mean(colSums(V3unique[,c(2,4,6)]))) 
+imarkersbef <- rbind(imarkersbef, mean(colSums(V02unique[,c(2,4,6)])))
+imarkersbef <- rbind(imarkersbef, mean(colSums(V03unique[,c(2,4,6)])))
+imarkersbef <- rbind(imarkersbef, mean(colSums(V1unique[,c(2,4,6)])))
+imarkersbef <- rbind(imarkersbef, mean(colSums(V2unique[,c(2,4,6)])))
+imarkersbef <- rbind(imarkersbef, mean(colSums(V3unique[,c(2,4,6)])))
 colMeans(imarkersbef)
 
 nmarkers <- as.data.frame(nrow(V01dunique))
-nmarkers <- rbind(nmarkers, nrow(V02dunique)) 
-nmarkers <- rbind(nmarkers, nrow(V03dunique)) 
+nmarkers <- rbind(nmarkers, nrow(V02dunique))
+nmarkers <- rbind(nmarkers, nrow(V03dunique))
 nmarkers <- rbind(nmarkers, nrow(V1dunique))
-nmarkers <- rbind(nmarkers, nrow(V2dunique)) 
-nmarkers <- rbind(nmarkers, nrow(V3dunique)) 
+nmarkers <- rbind(nmarkers, nrow(V2dunique))
+nmarkers <- rbind(nmarkers, nrow(V3dunique))
 colMeans(nmarkers)
 
 
 imarkers <- as.data.frame(mean(colSums(V01dunique[,c(3,5,7)])))
-imarkers <- rbind(imarkers, mean(colSums(V02dunique[,c(3,5,7)]))) 
-imarkers <- rbind(imarkers, mean(colSums(V03dunique[,c(3,5,7)]))) 
-imarkers <- rbind(imarkers, mean(colSums(V1dunique[,c(3,5,7)]))) 
-imarkers <- rbind(imarkers, mean(colSums(V2dunique[,c(3,5)]))) 
-imarkers <- rbind(imarkers, mean(colSums(V3dunique[,c(3,5,7)]))) 
+imarkers <- rbind(imarkers, mean(colSums(V02dunique[,c(3,5,7)])))
+imarkers <- rbind(imarkers, mean(colSums(V03dunique[,c(3,5,7)])))
+imarkers <- rbind(imarkers, mean(colSums(V1dunique[,c(3,5,7)])))
+imarkers <- rbind(imarkers, mean(colSums(V2dunique[,c(3,5)])))
+imarkers <- rbind(imarkers, mean(colSums(V3dunique[,c(3,5,7)])))
 colMeans(imarkers)
 plot(V02uniquevarmeta[,2]~V02uniquevarmeta[,3],pch=20)
 points(V02duniquevarmeta[,2]~V02duniquevarmeta[,3],col='red', pch=20)
 #or :
 symbols(x=tdfsubsample1[,1], y=tdfsubsample1[,2], circles=tdfsubsample1[,4], inches=1/5, bg="steelblue2", fg=NULL)
 symbols(x=tdfsubsample2[,1], y=tdfsubsample2[,2], circles=tdfsubsample2[,4], inches=1/5, bg="tomato", fg=NULL, add=T)
-
-

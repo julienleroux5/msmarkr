@@ -29,7 +29,7 @@ server <- function(input, output, session) {
         dt <- markertablePrepRds(datafile)
       }
       else {
-        datafile <- fread("PFApos.csv")
+        datafile <- fread("markertablePFA.csv")
         dt <- markertablePrep(datafile)
       }
       return(dt)
@@ -172,7 +172,42 @@ server <- function(input, output, session) {
     dataTable1()[[1]][,.N]
   })
 
-  # save filtered table
+  # download filtered table as csv file (same format than output from Unifi)
+
+  output$downloadfilteredmatrix <- downloadHandler(
+
+    filename = "filtered_markertable.csv",
+    content = function(file) {
+      #tdt <- dtlist[[1]]
+      #samplemetadata <- dtlist[[2]]
+      tdt <- dataTable1()[[1]]
+      samplemetadata <- dataTable1()[[2]]
+      dt <- transpose(tdt)
+      cols <- as.data.frame(names(tdt))
+      cols <- as.data.frame(cols[-1,])
+      names(cols) <- "PrimaryId"
+      nulls <- rep(NA, 4)
+      nulls <- as.data.frame(cbind(nulls,nulls,nulls))
+      names(nulls) <- names(samplemetadata)
+      samplemetadata <- rbind(nulls, samplemetadata)
+      samplemetadata['Item description'] <- NA
+      samplemetadata['Gender'] <- NA
+      samplemetadata['Species'] <- NA
+      samplemetadata['Dose'] <- NA
+      samplemetadata['Study ID'] <- NA
+      samplemetadata['Subject ID'] <- NA
+      samplemetadata <- samplemetadata[,-1]
+      colnames(samplemetadata)[1] <- "Group ID"
+      colnames(samplemetadata)[2] <- "Sample type"
+      top <- cbind(cols, samplemetadata)
+      top2 <- rbind(names(top), top)
+      names(top2) <- NULL
+      finaldt <- cbind(top2, dt)
+      write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+    }
+  )
+
+  # save filtered table in memory
   observeEvent(input$save_filtered_table,
     {
       mt_list[["filtered data"]] <- dataTable1()
@@ -314,6 +349,12 @@ output$mt_selectedMarkerPlot = renderPlotly({
   }
 })
 
+# render menu item (sidebar) with count of markertables available in memory
+output$markertables <- renderMenu({
+  menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
+  })
+
+
 # needed to reset selection of rows
 proxyMt = dataTableProxy('mt_datatable')
 
@@ -340,9 +381,9 @@ observeEvent(input$mt_resetSelection, {
   })
 
   selecteddata <- reactive({
-    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "RetentionTime", "m/z", "DriftTime", noquote(input$Samples)), with=F]
+    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "RetentionTime", "mz", "DriftTime", noquote(input$Samples)), with=F]
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
-    datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","m/z","DriftTime"))
+    datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
   })
 
@@ -350,84 +391,254 @@ output$rawPlotly3D <- renderPlotly({
     req(input$Samples)
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
   })
-  output$rawPlotly <- renderPlotly({
+rawPlotlyObj <- reactive({
     req(input$Samples)
-    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, session)
+    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
+  })
+output$rawPlotly <- renderPlotly({
+  req(input$Samples)
+  rawPlotlyObj()
+  plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
+})
+
+downloadSvgPlot("2Drawplot", rawPlotlyObj())
+
+
+  # render table of selected markers
+  output$rawSelectedMarkerTable <- renderDT(
+    rawSelectedMarkerData$datamatrix,
+    style = "bootstrap",
+    filter = "top",
+    options = list(scrollX = TRUE)
+  )
+
+  # needed to reset selection of rows
+  proxyRaw = dataTableProxy('rawSelectedMarkerTable')
+
+  observeEvent(input$raw_resetSelection, {
+    proxyRaw %>% selectRows("")
   })
 
-  output$raw_selectedMarkerPlot <- renderPlotly({
+  # selection events on markers plot
+  raw.event.data.clicked <- reactive({
     req(input$Samples)
-    event.data <- event_data("plotly_click", source = "rawplotselect")
+    event_data("plotly_click", source = "rawplotselect")
+  })
+  raw.event.data.selected <- reactive({
+    req(input$Samples)
+    event_data("plotly_selected", source = "rawplotselect")
+  })
+  # store selected markers data in reactive values object
+  rawSelectedMarkerData <- reactiveValues()
 
-    if(is.null(event.data) == T) return(NULL)
-    #print(event.data$pointNumber[1])
-
-    # à modifier pour n'avoir que la table des échantillons considérés pour le calcul (et donc affichés)
-    #datamatrix <- cbind(dataTable0()[[1]][s, 1], dataTable0()[[1]][s, 6:ncol(dataTable0()[[1]])])
-    # datamatrix <- merge(mt_dataTable()[[1]][s, 1], mt_dataTable()[[1]][, -(2:5)], by = "PrimaryId")
-
-    #s <- as.numeric(event.data$pointNumber) + 1
-    #selectedMarkerId <- selecteddata()[s, 1]
-
-    selectedMarkerId <- event.data$key
-
-    selectedMarkerLine <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
-    datamatrix <- cbind(selectedMarkerLine[, 1], selectedMarkerLine[, 6:ncol(selectedMarkerLine)])
+  observeEvent(raw.event.data.clicked(), {
+    event <- raw.event.data.clicked()
+    s <- as.numeric(event$pointNumber) + 1
+    selectedMarkerId <- event$key
+    # save in reactiveValues object as datamatrix for table display
+    rawSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+    # then preparing data for plotting
+    data <- rawSelectedMarkerData$datamatrix
+    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
     pm <- melt(datamatrix, id = c("PrimaryId"))
+    # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
+    rawSelectedMarkerData$pm <- pm
+  })
+  observeEvent(raw.event.data.selected(), {
+    event <- raw.event.data.selected()
+    s <- as.numeric(event$pointNumber) + 1
+    selectedMarkerId <- event$key
+    # save in reactiveValues object as datamatrix for table display
+    rawSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
+    # do not plot directly, wait for selection of a line in the table
+  })
 
+  # download handler for selected marker table
+  downloadCsvPlot("rawSelMarkers", rawSelectedMarkerData$datamatrix)
+
+  # save markertable in memory
+  observeEvent(input$save_raw_table,
+    {
+      selectedMarkers <- rawSelectedMarkerData$datamatrix
+      samplemetadata <- mt_dataTable()[[2]]
+      mt_list[["Selected markers from raw plot"]] <- list(selectedMarkers, samplemetadata)
+      output$saved_raw_table <- renderUI({
+        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+      })
+    }
+  )
+
+  observe({
+    req(input$rawSelectedMarkerTable_rows_selected)
+    s = input$rawSelectedMarkerTable_rows_selected
+    data <- rawSelectedMarkerData$datamatrix
+    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+    if(length(s)) {
+      #s <- c(1,2,3)
+      p <- datamatrix[s, , drop = F]
+      #p$id = row.names(p)
+      pm <- melt(p, id = c("PrimaryId"))
+    } else {
+      pm <- NULL
+    }
+    rawSelectedMarkerData$pm <- pm
+  })
+
+  rawSelectedMarkerPlotObj <- reactive({
+    req(rawSelectedMarkerData$pm)
+    pm <- rawSelectedMarkerData$pm
     plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
       layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
              xaxis = list(title = ""),
              yaxis = list(title = "Intensity"))
-
   })
 
-#    df <- mt_dataTable()
-#    ratiogroup <- input$ratiogroup
-#    calculKendrick(df, ratiogroup)
-#    calculKendrick(dataTable0()[[1]], output$KendrickSamples, input$ratiogroup)
- # })
-  # dropdown menu for plot type
- # plotType <- reactive({
-  #  if(input$plottype == 1) {pt <- "classic"}
-  #  else {pt <- "plotly"}
-  #  return(pt)
-   # })
+  output$rawSelectedMarkerPlot <- renderPlotly({
+    rawSelectedMarkerPlotObj()
+  })
+
+
+  # Kendrick Plot
+  # ---
+
 
 # calculate KM, NKM, KMD and add columns to a kendrickResults table
 
+  kendrickMasses <- reactive({
+    req(input$ratiogroup)
+    masses <- kendrickMassCalc(input$ratiogroup)
+  })
+
+  output$kendrickmass <- renderText({
+    masses <- kendrickMasses()
+    masses["exactmass"][1,]
+  })
+
   kendrickResults <- reactive({
     req(input$kendrickSamples)
-      datastack <- calculKendrick(mt_dataTable()[[1]], input$kendrickSamples, input$ratiogroup)
+      datastack <- calcKendrick(mt_dataTable()[[1]], input$kendrickSamples, kendrickMasses())
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
   })
 
     # render Kendrick plot
-  output$kendrickPlot <- renderPlotly({
+  kendrickPlotlyObj <- reactive({
     req(input$kendrickSamples)
     kendrickPlot(kendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
   })
+  output$kendrickPlot <- renderPlotly({
+     kendrickPlotlyObj()
+  })
+  # download Handler for Kendrick Plot
+downloadSvgPlot("kendrickplot", kendrickPlotlyObj())
 
-  # selected marker plot
-  output$kendrick_selectedMarkerPlot <- renderPlotly({
+  # render table of selected markers
+  output$kendrickSelectedMarkerTable <- renderDT(
+    kendrickSelectedMarkerData$datamatrix,
+    style = "bootstrap",
+    filter = "top",
+    options = list(scrollX = TRUE)
+  )
+
+  # needed to reset selection of rows
+  proxyKendrick = dataTableProxy('kendrickSelectedMarkerTable')
+
+  observeEvent(input$kendrick_resetSelection, {
+    proxyKendrick %>% selectRows("")
+  })
+
+  # selection events on markers plot
+  kendrick.event.data.clicked <- reactive({
     req(input$kendrickSamples)
-    req(kendrickResults())
-    event.data <- event_data("plotly_click", source = "kendrickplotselect")
+    event_data("plotly_click", source = "kendrickselect")
+  })
+  kendrick.event.data.selected <- reactive({
+    req(input$kendrickSamples)
+    event_data("plotly_selected", source = "kendrickselect")
+  })
+  # store selected markers data in reactive values object
+  kendrickSelectedMarkerData <- reactiveValues()
 
-    if(is.null(event.data) == T) return(NULL)
-    #print(event.data$pointNumber[1])
-    selectedMarkerId <- event.data$key
-
-    selectedMarkerLine <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
-    datamatrix <- cbind(selectedMarkerLine[, 1], selectedMarkerLine[, 6:ncol(selectedMarkerLine)])
+  observeEvent(kendrick.event.data.clicked(), {
+    event <- kendrick.event.data.clicked()
+    s <- as.numeric(event$pointNumber) + 1
+    selectedMarkerId <- event$key
+    # save in reactiveValues object as datamatrix for table display
+    kendrickSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+    # then preparing data for plotting
+    data <- kendrickSelectedMarkerData$datamatrix
+    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
     pm <- melt(datamatrix, id = c("PrimaryId"))
+    # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
+    kendrickSelectedMarkerData$pm <- pm
+  })
+  observeEvent(kendrick.event.data.selected(), {
+    event <- kendrick.event.data.selected()
+    s <- as.numeric(event$pointNumber) + 1
+    selectedMarkerId <- event$key
+    # save in reactiveValues object as datamatrix for table display
+    kendrickSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
+    # do not plot directly, wait for selection of a line in the table
+  })
 
+  # download handler for selected marker table
+  downloadCsvPlot("kendrickSelMarkers", kendrickSelectedMarkerData$datamatrix)
+
+  # save markertable in memory
+  observeEvent(input$save_kendrick_table,
+    {
+      selectedMarkers <- kendrickSelectedMarkerData$datamatrix
+      samplemetadata <- mt_dataTable()[[2]]
+      mt_list[["Selected markers from Kendrick plot"]] <- list(selectedMarkers, samplemetadata)
+      output$saved_kendrick_table <- renderUI({
+        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+      })
+    }
+  )
+
+  observe({
+    req(input$kendrickSelectedMarkerTable_rows_selected)
+    s = input$kendrickSelectedMarkerTable_rows_selected
+    data <- kendrickSelectedMarkerData$datamatrix
+    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+    if(length(s)) {
+      #s <- c(1,2,3)
+      p <- datamatrix[s, , drop = F]
+      #p$id = row.names(p)
+      pm <- melt(p, id = c("PrimaryId"))
+    } else {
+      pm <- NULL
+    }
+    kendrickSelectedMarkerData$pm <- pm
+  })
+
+  kendrickSelectedMarkerPlotObj <- reactive({
+    req(kendrickSelectedMarkerData$pm)
+    pm <- kendrickSelectedMarkerData$pm
     plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
       layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
              xaxis = list(title = ""),
              yaxis = list(title = "Intensity"))
-
   })
+
+  output$kendrickSelectedMarkerPlot <- renderPlotly({
+    kendrickSelectedMarkerPlotObj()
+  })
+
+
+
+      #print(event.data$pointNumber[1])
+    #  selectedMarkerId <- event.data$key
+
+  #  selectedMarkerLine <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+  #  datamatrix <- cbind(selectedMarkerLine[, 1], selectedMarkerLine[, 6:ncol(selectedMarkerLine)])
+  #  pm <- melt(datamatrix, id = c("PrimaryId"))
+
+   # plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+  #    layout(title = paste("Selected marker (", pm$PrimaryId[1] ,") - summary plot", sep=""),
+   #          xaxis = list(title = ""),
+  #           yaxis = list(title = "Intensity"))
+
+#  })
 
 # Stats panel
 # ===========
@@ -611,21 +822,172 @@ output$rawPlotly3D <- renderPlotly({
       Grpcomp(dataTable0()[[1]], compgroupsamples(), input$Graphtype)
     })
 
+# Correlations
+# ---
+
+# Render the markertable for marker selection
+output$cor_datatable <- renderDT(
+      mt_dataTable()[[1]],
+style = "bootstrap",
+filter = "top",
+options = list(scrollX = TRUE),
+selection = "single"
+)
+
+# needed to reset selection of rows
+proxyMt = dataTableProxy('cor_datatable')
+
+observeEvent(input$cor_resetSelection, {
+  proxyMt %>% selectRows("")
+})
+
+# warning message if calculate button clicked but no marker selected
+
+output$cor_warning <- renderText({
+    validate(
+      need(input$cor_datatable_rows_selected != '', 'Please first select a marker in the table.'
+      )
+    )
+  })
+
+
+corSelectedMarkerData <- reactiveValues()
+
+observe({
+  req(input$cor_datatable_rows_selected)
+  s = input$cor_datatable_rows_selected
+  corSelectedMarkerData$selectedMarker <- mt_dataTable()[[1]][s, ]
+})
+# generate the table of cor.test results between all markers aznd the selected one (with p-values and r Pearson)
+correlatedMarkers <- eventReactive(input$corcalcbutton,
+  {
+  req(input$cor_datatable_rows_selected)
+  #selectedMarker <- dtlist[[1]][PrimaryId == "212.11777_5.021_4.52"]
+  sel <- corSelectedMarkerData$selectedMarker[, 6:ncol(mt_dataTable()[[1]])]
+  y <- t(sel)
+  b = apply(t(mt_dataTable()[[1]][, 6:ncol(mt_dataTable()[[1]])]), 2, function(x) {
+    cor.test(y, x, method = "pearson")
+  })
+  p.values <- sapply(b, "[[", "p.value")
+  datamatrix <- cbind(mt_dataTable()[[1]], p.values)
+})
+
+# prepare table with only markerId and p-value to display
+
+filteredMarkers <- reactive({
+  req(correlatedMarkers())
+  filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+  datamatrix <- cbind(filteredMarkers[, 1], filteredMarkers[, ncol(filteredMarkers), with=F])
+})
+
+# render the table
+output$cor_correlatedMarkerTable = renderDT(
+  filteredMarkers(),
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+ )
+
+ # save markertable in memory
+ observeEvent(input$save_cor_table,
+   {
+     filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+     datamatrix <- filteredMarkers[,1:ncol(filteredMarkers)-1, with=F]
+     samplemetadata <- mt_dataTable()[[2]]
+     mt_list[["correlated markers"]] <- list(datamatrix, samplemetadata)
+     output$saved_cor_table <- renderUI({
+       tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+     })
+   }
+ )
+
+ observe({
+   req(input$cor_correlatedMarkerTable_rows_selected)
+   s = input$cor_correlatedMarkerTable_rows_selected
+   corMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+   selectedMarkers <- corMarkers[s,]
+   corSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkers[,PrimaryId], ]
+   data <- corSelectedMarkerData$datamatrix
+   datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+     if(length(s)) {
+       #s <- c(1,2,3)
+         p <- datamatrix
+         #p$id = row.names(p)
+         pm <- melt(p, id = c("PrimaryId"))
+       } else {
+         pm <- NULL
+       }
+   corSelectedMarkerData$pm <- pm
+ })
+
+# summary plot of selected markers
+ output$corSelectedMarkerPlot <- renderPlotly({
+   req(corSelectedMarkerData$pm)
+   pm <- corSelectedMarkerData$pm
+   plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
+     layout(title = paste("Selected marker(s) summary plot", sep=""),
+            xaxis = list(title = ""),
+            yaxis = list(title = "Intensity"))
+   })
+
+# correlation plot
+   output$corPlot <- renderPlotly({
+     req(corSelectedMarkerData$pm)
+     pm <- corSelectedMarkerData$pm
+     marker2 <- corSelectedMarkerData$datamatrix
+     marker1 <- corSelectedMarkerData$selectedMarker
+     marker1Id <- marker1[1,PrimaryId]
+     data2 <- cbind(marker2[, 1], marker2[, 6:ncol(marker2)])
+     sel <- melt(data2, id = c("PrimaryId"))
+     data1 <- marker1[, 6:ncol(marker1)]
+     data1t <- as.numeric(rep(data1, each=nrow(data2)))
+     data <- cbind(sel, data1t)
+     plot_ly(data = data, x = ~data1t, y = ~value, split = ~PrimaryId, type="scatter", mode = "markers", text=paste0(data$variable)) %>%
+        layout(
+               xaxis = list(title = paste0("Marker 1: ", marker1Id," intensities")),
+               yaxis = list(title = paste0("Marker(s) 2 intensities")))
+     })
 # PCA
 # ---
 
+ # select/deselect all button
+
+ observe({
+  if (input$selectall > 0) {
+    if (input$selectall %% 2 == 0){
+      updateCheckboxGroupInput(session=session,
+                               inputId="pcaSamples",
+                               selected=mt_samplelist())
+
+    } else {
+      updateCheckboxGroupInput(session=session,
+                               inputId="pcaSamples",
+                               selected = "")
+
+    }}
+})
+
   #return data table with intensities for samples selected by user in statSamples input
-  pcaSelectedSamples <- reactive({
-    statdt <- mt_dataTable()[[1]][,input$pcaSamples, with=F]
+  pcaSelectedSamples <- eventReactive(input$pcacalcbutton, {
+    req(input$pcacalcbutton)
+      dt <- mt_dataTable()[[1]]
+      variables <- variableMetadata()
+      # remove variables with only 0s in all samples.
+      dt <- dt[rowSums(abs(dt[, -c(1:5)]))>0, ]
+      remainingmarkers <- dt[,PrimaryId]
+      variables <- variableMetadata()[PrimaryId %in% remainingmarkers,]
+    statdt <- dt[,input$pcaSamples, with=F]
+    statdt <- cbind(variables, statdt)
     return(statdt)
   })
 
   # get highest intensity of each marker in all samples selected for pca calculation to plot pca markers with bubbles proportional to this highest intensity
   markerMaxIntensity <- eventReactive(input$pcamarkerplottype,
     {
+    req(input$pcacalcbutton)
     if (input$pcamarkerplottype == 2) {
-    primary_id <- variableMetadata()[,1]
-    selectedsamples <- pcaSelectedSamples()
+    primary_id <- pcaSelectedSamples()[,1]
+    selectedsamples <- pcaSelectedSamples()[,-c(1:5)]
     # get index of column (sample) with highest intensity of marker (for each marker/line)
     indx <- max.col(selectedsamples, ties.method='first')
     selectedsamples <- as.data.frame(selectedsamples)
@@ -645,17 +1007,33 @@ output$rawPlotly3D <- renderPlotly({
   )
 
     #PCA plot
-  output$pcaIndPlotly <- renderPlotly({
+    pcaIndPlotlyObj <- reactive({
       pcaIndPlot(res.pca(), input$xdim, input$ydim, mt_samplemetadata())
     })
-    output$screePlotly <- renderPlotly({
+    screePlotlyObj <- reactive({
         screePlot(res.pca())
-      })
+    })
+    pcaVarPlotlyObj <- reactive({
+       pcaVarPlot(res.pca(), pcaSelectedSamples(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
+    })
+    output$pcaIndPlotly <- renderPlotly({
+        pcaIndPlotlyObj()
+    })
+    output$screePlotly <- renderPlotly({
+        screePlotlyObj()
+    })
     output$pcaVarPlotly <- renderPlotly({
-      req(res.pca())
-      pcaVarPlot(res.pca(), variableMetadata(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
+        pcaVarPlotlyObj()
     })
 
+# download handlers for all PCA plots
+    downloadSvgPlot("pcaIndPlot", pcaIndPlotlyObj())
+    downloadSvgPlot("pcaScreePlot", screePlotlyObj())
+    downloadSvgPlot("pcaVarPlot", pcaVarPlotlyObj())
+    downloadSvgPlot("pcaSelectedMarkerPlot", pcaSelectedMarkerPlotObj())
+
+
+# render table of selected markers
       output$pcaSelectedMarkerTable <- renderDT(
       pcaSelectedMarkerData$datamatrix,
       style = "bootstrap",
@@ -670,6 +1048,7 @@ output$rawPlotly3D <- renderPlotly({
         proxyPca %>% selectRows("")
       })
 
+      # selection events on markers plot
       pca.event.data.clicked <- reactive({
         req(res.pca())
         event_data("plotly_click", source = "pcaselect")
@@ -678,6 +1057,7 @@ output$rawPlotly3D <- renderPlotly({
         req(res.pca())
         event_data("plotly_selected", source = "pcaselect")
       })
+      # store selected markers data in reactive values object
       pcaSelectedMarkerData <- reactiveValues()
       observeEvent(pca.event.data.clicked(), {
         req(res.pca())
@@ -687,7 +1067,7 @@ output$rawPlotly3D <- renderPlotly({
         pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
         # then preparing data for plotting
         data <- pcaSelectedMarkerData$datamatrix
-        datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
+        datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
         pm <- melt(datamatrix, id = c("PrimaryId"))
         # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
         pcaSelectedMarkerData$pm <- pm
@@ -699,6 +1079,10 @@ output$rawPlotly3D <- renderPlotly({
         pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
         # do not plot directly, wait for selection of a line in the table
       })
+
+      # download handler for PCA selected marker table
+          downloadCsvPlot("pcaSelMarkers", pcaSelectedMarkerData$datamatrix)
+
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
         s = input$pcaSelectedMarkerTable_rows_selected
@@ -715,7 +1099,7 @@ output$rawPlotly3D <- renderPlotly({
         pcaSelectedMarkerData$pm <- pm
       })
 
-      output$pcaSelectedMarkerPlot <- renderPlotly({
+      pcaSelectedMarkerPlotObj <- reactive({
         req(pcaSelectedMarkerData$pm)
         pm <- pcaSelectedMarkerData$pm
           plot_ly(data = pm, x = pm$variable, y = pm$value, split = pm$PrimaryId, type="bar") %>%
@@ -724,6 +1108,9 @@ output$rawPlotly3D <- renderPlotly({
                    yaxis = list(title = "Intensity"))
         })
 
+        output$pcaSelectedMarkerPlot <- renderPlotly({
+          pcaSelectedMarkerPlotObj()
+        })
 
     # OPLS-DA
     # -------
@@ -732,6 +1119,7 @@ output$rawPlotly3D <- renderPlotly({
 
     # OPLS-DA choose group 1 among list of GroupID
     output$oplsGroup1 <- renderUI({
+
       selectizeInput("oplsgroup1", "Select group 1:",
                      choices = unique(mt_samplemetadata()[,GroupID]),
                      options = list(
@@ -754,15 +1142,36 @@ output$rawPlotly3D <- renderPlotly({
     #OPLS-DA sample choice
     output$oplsGroupList1 <- renderUI({
       #checkboxGroupInput("oplsSamples", "Select sample(s):", samplelist(), selected=samplelist())
-      selectizeInput(
-        'oplsgrouplist1', 'Select samples in group 1', choices = mt_samplelist(), multiple = TRUE
-      )
+      bucket_list(
+                           header = NULL,
+                           group_name = "opls_groups",
+                           orientation = "horizontal",
+                           add_rank_list(
+                               text = "Drag from here",
+                               labels = mt_samplelist(),
+                               input_id = "opls_rank_list_1"
+                             )
+                             ,
+                             add_rank_list(
+                                 text = "to group 1",
+                                 labels = NULL,
+                                 input_id = "oplsgrouplist1"
+                             ),
+                             add_rank_list(
+                               text = "to group 2",
+                               labels = NULL,
+                               input_id = "oplsgrouplist2"
+                           )
+                         )
+      # selectizeInput(
+      #   'oplsgrouplist1', 'Select samples in group 1', choices = mt_samplelist(), multiple = TRUE
+      # )
       })
-    output$oplsGroupList2 <- renderUI({
-      selectizeInput(
-        'oplsgrouplist2', 'Select samples in group 2', choices = mt_samplelist(), multiple = TRUE
-      )
-    })
+    # output$oplsGroupList2 <- renderUI({
+    #   selectizeInput(
+    #     'oplsgrouplist2', 'Select samples in group 2', choices = mt_samplelist(), multiple = TRUE
+    #   )
+    # })
     # todo: grouplist2 = samplelist() - selected samples in grouplist1
 
     #return data table with intensities for samples from the two selected groups
@@ -791,7 +1200,20 @@ output$rawPlotly3D <- renderPlotly({
     variableMetadata <- reactive({
       mt_dataTable()[[1]][,1:5]
     })
-
+    # get highest intensity of each marker in all samples selected for opls calculation, to get S-plot with bubbles proportional to the highest intensity
+    oplsMarkerMaxIntensity <- reactive({
+      req(input$oplscalcbutton)
+      selectedsamples <- oplsSelectedSamples()
+      primary_id <- mt_dataTable()[[1]][,1]
+      # get index of column (sample) with highest intensity of marker (for each marker/line)
+      indx <- max.col(selectedsamples, ties.method='first')
+      selectedsamples <- as.data.frame(selectedsamples)
+      # get table of max values from their indexes
+      max <- as.data.table(selectedsamples[cbind(1:nrow(selectedsamples), indx)])
+      setnames(max, "max")
+      dt <- cbind(primary_id, max)
+      return(dt)
+    })
 
 
     # observe changes in samples selection to update groups available in select input menus
@@ -799,12 +1221,13 @@ output$rawPlotly3D <- renderPlotly({
       if(input$oplsRadioGroups == 1) {
         # get factor column from selected samples
         groupIDs <- mt_samplemetadata()[mt_samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
+        # TODO :convert groupIDs names to numeric factor
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
       }
       if(input$oplsRadioGroups == 2) {
         # create factor list from number of selected samples assigned to the two groups
-        groupIDs <- c(rep("Group1", length(input$oplsgrouplist1)), rep("Group2", length(input$oplsgrouplist2)))
+        groupIDs <- c(rep(1, length(input$oplsgrouplist1)), rep(2,length(input$oplsgrouplist2)))
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
       }
@@ -814,35 +1237,34 @@ output$rawPlotly3D <- renderPlotly({
       groupIDs()
     })
 
-    # pass data table with intensities for samples selected by user in statSamples input to opls function
-
-    # try other opls package for faster calculation (based on data.table and not matrix?)
-    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Iris%20O-PLS-DA/O-PLS%20modeling%20of%20Iris%20data.md#prep
-    # https://github.com/dgrapov/TeachingDemos/blob/master/Demos/Predictive%20Modeling/Single%20and%20multiple%20Y%20O-PLS%20modeling/OPLS%20example.md
+    # pass data table with intensities for samples selected by user in statSamples as input to opls function
 
     res.opls <- eventReactive(input$oplscalcbutton,
                               {
-                                res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs())
+                                res.opls <- oplsCalc(oplsSelectedSamples(), groupIDs(), variableMetadata())
                                 return(res.opls)
                               }
     )
     splotdt <- reactive(
       {
-        splotdt <- oplsSPlotCalc(oplsSelectedSamples(), variableMetadata(), res.opls())
+        splotdt <- oplsSPlotCalc(variableMetadata(), res.opls())
+        maxintensity <- oplsMarkerMaxIntensity()[PrimaryId %in% splotdt$PrimaryId, ]
+        splotdt <- merge(splotdt, maxintensity, by = "PrimaryId")
         return(splotdt)
       }
     )
 
     # OPLS plots
-    output$oplsScorePlotly <- renderPlotly({
+    oplsScorePlotlyObj <- reactive({
       req(input$oplscalcbutton)
       oplsScorePlot(res.opls(), selectedSampleNames(), groupIDs())
     })
-    output$oplsSPlotly <- renderPlotly({
+    oplsSPlotlyObj <- reactive({
       req(input$oplscalcbutton)
-      oplsSPlot(splotdt())
+      oplsSPlot(splotdt(), type = "scatter", input$oplsmarkerplottype)
     })
 
+    # store table of selected markers in reactivevalues object
     oplsSelectedMarkerData <- reactiveValues()
 
     output$oplsSelectedMarkerTable <- renderDT(
@@ -859,6 +1281,7 @@ output$rawPlotly3D <- renderPlotly({
       proxyOpls %>% selectRows("")
     })
 
+    # marker selection events
     opls.event.data.clicked <- reactive({
       req(res.opls())
       event_data("plotly_click", source = "oplsselect")
@@ -873,10 +1296,11 @@ output$rawPlotly3D <- renderPlotly({
       event <- opls.event.data.clicked()
       s <- as.numeric(event$pointNumber) + 1
       # save in reactiveValues object as datamatrix for table display
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+      selectedMarkerId <- splotdt()[s,PrimaryId]
+      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
       # then preparing data for plotting
       data <- oplsSelectedMarkerData$datamatrix
-      datamatrix <- cbind(data[s, 1], data[, 6:ncol(data)])
+      datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
       pm <- melt(datamatrix, id = c("PrimaryId"))
       # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
       oplsSelectedMarkerData$pm <- pm
@@ -884,8 +1308,9 @@ output$rawPlotly3D <- renderPlotly({
     observeEvent(opls.event.data.selected(), {
       event <- opls.event.data.selected()
       s <- as.numeric(event$pointNumber) + 1
+      selectedMarkerId <- splotdt()[s,PrimaryId]
       # save in reactiveValues object as datamatrix for table display
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
       # do not plot directly, wait for selection of a line in the table
     })
     observe({
@@ -904,7 +1329,10 @@ output$rawPlotly3D <- renderPlotly({
       oplsSelectedMarkerData$pm <- pm
     })
 
-    output$oplsSelectedMarkerPlot <- renderPlotly({
+    # download handler for opls selected marker table
+        downloadCsvPlot("oplsSelMarkers", oplsSelectedMarkerData$datamatrix)
+
+    oplsSelectedMarkerPlotObj <- reactive({
       # event.data <- event_data("plotly_click", source = "oplsselect")
       #
       # if(is.null(event.data) == T) return(NULL)
@@ -925,5 +1353,21 @@ output$rawPlotly3D <- renderPlotly({
                yaxis = list(title = "Intensity"))
 
     })
+
+    # rendering OPLS plots
+    output$oplsScorePlotly <- renderPlotly({
+      oplsScorePlotlyObj()
+    })
+    output$oplsSPlotly <- renderPlotly({
+      oplsSPlotlyObj()
+      oplsSPlot(splotdt(), type = "scattergl", input$oplsmarkerplottype)
+    })
+    output$oplsSelectedMarkerPlot <- renderPlotly({
+        oplsSelectedMarkerPlotObj()
+    })
+    # download handlers for all OPLS plots
+        downloadSvgPlot("oplsScorePlot", oplsScorePlotlyObj())
+        downloadSvgPlot("oplsSPlot", oplsSPlotlyObj())
+        downloadSvgPlot("oplsSelectedMarkerPlot", oplsSelectedMarkerPlotObj())
 
 } #end of server function

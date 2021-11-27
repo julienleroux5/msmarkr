@@ -8,10 +8,10 @@ plotly3Dscatter <- function(selecteddata, threshold, bubblesize, session) {
   tmax <- max(selecteddata[,value])
   updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
 
-p <- plot_ly(selecteddata, type='scatter3d', mode='markers', x = ~RetentionTime, y = ~`m/z`, z = ~DriftTime, split = ~variable, size = ~value, colors = '#4AC6B7', key = ~PrimaryId, source = "rawplotselect",
+p <- plot_ly(selecteddata, type='scatter3d', mode='markers', x = ~RetentionTime, y = ~mz, z = ~DriftTime, split = ~variable, size = ~value, colors = '#4AC6B7', key = ~PrimaryId, source = "rawplotselect",
              marker = list(symbol = 'circle', sizemode = 'diameter'),
              sizes = bubblesize,
-             text = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,`m/z`], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value])
+             text = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value])
              ) %>%
   layout(
          scene = list(xaxis = list(title = 'RT (min)',

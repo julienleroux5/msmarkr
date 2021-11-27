@@ -29,7 +29,7 @@ repfilter<-function(dt, variablemetadata, samplemetadata){
   }
   tdtfiltered[] <- lapply(tdtfiltered, as.numeric)
   tdtfiltered <- cbind(dt[,1], tdtfiltered)
-  tdtfiltered<-tdtfiltered%>%filter_if(is.numeric, any_vars(.>0))
+  tdtfiltered<-tdtfiltered%>%filter_if(is.numeric, any_vars(.>0))%>%as.data.table()
   tdtfiltered<-merge(variablemetadata, tdtfiltered, by = "PrimaryId")
   dtfilteredlist <- list(tdtfiltered, samplemetadata)
   return(dtfilteredlist)
