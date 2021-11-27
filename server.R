@@ -692,17 +692,37 @@ correlatedMarkers <- reactive({
     cor.test(y, x, method = "pearson")
   })
   p.values <- sapply(b, "[[", "p.value")
-  datamatrix <- cbind(mt_dataTable()[[1]][, 1], p.values)
+  datamatrix <- cbind(mt_dataTable()[[1]], p.values)
+})
+
+# prepare table with only markerId and p-value to display
+
+filteredMarkers <- reactive({
+  req(correlatedMarkers())
+  filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+  datamatrix <- cbind(filteredMarkers[, 1], filteredMarkers[, ncol(filteredMarkers), with=F])
 })
 
 # render the table
 output$cor_correlatedMarkerTable = renderDT(
-  correlatedMarkers()[p.values < as.numeric(input$pvalue),],
+  filteredMarkers(),
   style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
  )
 
+ # save markertable in memory
+ observeEvent(input$save_cor_table,
+   {
+     filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+     datamatrix <- filteredMarkers[,1:ncol(filteredMarkers)-1, with=F]
+     samplemetadata <- mt_dataTable()[[2]]
+     mt_list[["correlated markers"]] <- list(datamatrix, samplemetadata)
+     output$saved_cor_table <- renderUI({
+       tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+     })
+   }
+ )
 
  observe({
    req(input$cor_correlatedMarkerTable_rows_selected)
@@ -743,7 +763,7 @@ output$cor_correlatedMarkerTable = renderDT(
      data2 <- cbind(marker2[, 1], marker2[, 6:ncol(marker2)])
      sel <- melt(data2, id = c("PrimaryId"))
      data1 <- marker1[, 6:ncol(marker1)]
-     data1t <- as.numeric(rep(data1, each=nrow(data2))) 
+     data1t <- as.numeric(rep(data1, each=nrow(data2)))
      data <- cbind(sel, data1t)
      plot_ly(data = data, x = ~data1t, y = ~value, split = ~PrimaryId, type="scatter", mode = "markers", text=paste0(data$variable)) %>%
         layout(

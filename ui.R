@@ -443,7 +443,9 @@ ui <- dashboardPage(skin = "blue",
                                                     title = "Markers correlated with marker 1",
                                                     p("Please select a marker (marker 2) in the table."),
                                                     withSpinner(dataTableOutput("cor_correlatedMarkerTable")),
-                                                    actionButton("cor2_resetSelection", "Reset selection")
+                                                    actionButton("cor2_resetSelection", "Reset selection"),
+                                                    actionButton("save_cor_table", "Save markertable in memory"),
+                                                    htmlOutput("saved_cor_table", inline = T)
                                                 ),
                                                 box(
            								            title = "Marker(s) 2 summary plot",
