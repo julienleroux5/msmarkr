@@ -47,11 +47,11 @@ ui <- dashboardPage(skin = "blue",
                     dashboardSidebar(
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
+                        menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
 												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
 												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												   #      ),
-												menuItemOutput("markertables"),
                         menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("chart-bar")),
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("chart-bar")),

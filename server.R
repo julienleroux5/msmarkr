@@ -350,10 +350,12 @@ output$mt_selectedMarkerPlot = renderPlotly({
 })
 
 # render menu item (sidebar) with count of markertables available in memory
+
+observeEvent(dataTable0(), {
 output$markertables <- renderMenu({
   menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
   })
-
+})
 
 # needed to reset selection of rows
 proxyMt = dataTableProxy('mt_datatable')
