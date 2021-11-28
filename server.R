@@ -388,15 +388,15 @@ observeEvent(input$mt_resetSelection, {
   })
 
 output$rawPlotly3D <- renderPlotly({
-    req(input$Samples)
+    req(selecteddata())
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
   })
 rawPlotlyObj <- reactive({
-    req(input$Samples)
+    req(selecteddata())
     plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
   })
 output$rawPlotly <- renderPlotly({
-  req(input$Samples)
+  req(selecteddata())
   rawPlotlyObj()
   plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
 })
@@ -559,6 +559,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj())
   kendrickSelectedMarkerData <- reactiveValues()
 
   observeEvent(kendrick.event.data.clicked(), {
+    req(input$kendrickSamples)
     event <- kendrick.event.data.clicked()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
