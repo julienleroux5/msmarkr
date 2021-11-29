@@ -403,7 +403,7 @@ output$rawPlotly <- renderPlotly({
   plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
 })
 
-downloadSvgPlot("2Drawplot", rawPlotlyObj())
+downloadSvgPlot("raw2Dplot", rawPlotlyObj)
 
 
   # render table of selected markers
@@ -456,7 +456,7 @@ downloadSvgPlot("2Drawplot", rawPlotlyObj())
   })
 
   # download handler for selected marker table
-  downloadCsvPlot("rawSelMarkers", rawSelectedMarkerData$datamatrix)
+  downloadCsvPlot("rawSelMarkers", reactive(rawSelectedMarkerData$datamatrix))
 
   # save markertable in memory
   observeEvent(input$save_raw_table,
@@ -531,7 +531,7 @@ downloadSvgPlot("2Drawplot", rawPlotlyObj())
      kendrickPlotlyObj()
   })
   # download Handler for Kendrick Plot
-downloadSvgPlot("kendrickplot", kendrickPlotlyObj())
+downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 
   # render table of selected markers
   output$kendrickSelectedMarkerTable <- renderDT(
@@ -584,7 +584,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj())
   })
 
   # download handler for selected marker table
-  downloadCsvPlot("kendrickSelMarkers", kendrickSelectedMarkerData$datamatrix)
+  downloadCsvPlot("kendrickSelMarkers", reactive(kendrickSelectedMarkerData$datamatrix))
 
   # save markertable in memory
   observeEvent(input$save_kendrick_table,
@@ -1030,10 +1030,10 @@ output$cor_correlatedMarkerTable = renderDT(
     })
 
 # download handlers for all PCA plots
-    downloadSvgPlot("pcaIndPlot", pcaIndPlotlyObj())
-    downloadSvgPlot("pcaScreePlot", screePlotlyObj())
-    downloadSvgPlot("pcaVarPlot", pcaVarPlotlyObj())
-    downloadSvgPlot("pcaSelectedMarkerPlot", pcaSelectedMarkerPlotObj())
+    downloadSvgPlot("pcaIndPlot", pcaIndPlotlyObj)
+    downloadSvgPlot("pcaScreePlot", screePlotlyObj)
+    downloadSvgPlot("pcaVarPlot", pcaVarPlotlyObj)
+    downloadSvgPlot("pcaSelectedMarkerPlot", pcaSelectedMarkerPlotObj)
 
 
 # render table of selected markers
@@ -1084,7 +1084,7 @@ output$cor_correlatedMarkerTable = renderDT(
       })
 
       # download handler for PCA selected marker table
-          downloadCsvPlot("pcaSelMarkers", pcaSelectedMarkerData$datamatrix)
+          downloadCsvPlot("pcaSelMarkers", reactive(pcaSelectedMarkerData$datamatrix))
 
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
@@ -1333,7 +1333,7 @@ output$cor_correlatedMarkerTable = renderDT(
     })
 
     # download handler for opls selected marker table
-        downloadCsvPlot("oplsSelMarkers", oplsSelectedMarkerData$datamatrix)
+        downloadCsvPlot("oplsSelMarkers", reactive(oplsSelectedMarkerData$datamatrix))
 
     oplsSelectedMarkerPlotObj <- reactive({
       # event.data <- event_data("plotly_click", source = "oplsselect")
@@ -1369,8 +1369,8 @@ output$cor_correlatedMarkerTable = renderDT(
         oplsSelectedMarkerPlotObj()
     })
     # download handlers for all OPLS plots
-        downloadSvgPlot("oplsScorePlot", oplsScorePlotlyObj())
-        downloadSvgPlot("oplsSPlot", oplsSPlotlyObj())
-        downloadSvgPlot("oplsSelectedMarkerPlot", oplsSelectedMarkerPlotObj())
+        downloadSvgPlot("oplsScorePlot", oplsScorePlotlyObj)
+        downloadSvgPlot("oplsSPlot", oplsSPlotlyObj)
+        downloadSvgPlot("oplsSelectedMarkerPlot", oplsSelectedMarkerPlotObj)
 
 } #end of server function

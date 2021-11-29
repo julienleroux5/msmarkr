@@ -263,7 +263,7 @@ ui <- dashboardPage(skin = "blue",
 												            status = "primary",
 												            conditionalPanel("input.rawplottype == 1",
 												                             jqui_resizable(plotlyOutput("rawPlotly", height="100%")),
-												                             downloadSvgButton("2Drawplot", "Download plot as svg (vector format)")
+												                             downloadSvgButton("raw2Dplot", "Download plot as svg (vector format)")
 												            ),
 												            conditionalPanel("input.rawplottype == 2",
 												                             jqui_resizable(plotlyOutput("rawPlotly3D", height="100%"))

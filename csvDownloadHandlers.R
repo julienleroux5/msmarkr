@@ -13,7 +13,7 @@ downloadCsvPlot <- function(id, table) {
               paste(ns("csvexport"), ".csv", sep="")
             },
             content = function(file) {
-              write.csv(table, file, sep = ",", row.names = FALSE)
+              write.csv(table(), file, row.names = FALSE)
             }
       )
   })

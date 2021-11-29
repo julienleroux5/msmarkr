@@ -14,7 +14,7 @@ downloadSvgPlot <- function(id, plot) {
             },
             content = function(file) {
               filepath <- paste("exported_fig/", ns("svgexport"), ".svg", sep="")
-              save_image(plot, filepath)
+              save_image(plot(), filepath)
               file.copy(filepath, file)
             }
       )
