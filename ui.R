@@ -370,7 +370,7 @@ ui <- dashboardPage(skin = "blue",
 								              status = "primary",
 								              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
 								              collapsible = T,
-								              plotlyOutput("MarkersbySample", height = 500)
+								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500))
 								          ),
 								          box(width = 9,
 								              title = "Properties of markers - Average table",
@@ -385,7 +385,7 @@ ui <- dashboardPage(skin = "blue",
 								              selectInput("distributionaxis", label = "Distribution type",
 								                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
 								                          selected = 1),
-								              plotlyOutput("distribution", height = 500)
+								              jqui_resizable(plotlyOutput("distribution", height = 500))
 								              )
 								          )
 								        ),
@@ -420,7 +420,7 @@ ui <- dashboardPage(skin = "blue",
 								              ),
 								          box(width = 9,
 								              title = "Comparison plot",
-								              plotOutput("comparisonplot", height = 500)
+								              jqui_resizable(plotOutput("comparisonplot", height = 500))
                                           )
                                       )
                                   ),
