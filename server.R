@@ -169,7 +169,7 @@ server <- function(input, output, session) {
   )
 
   output$markernumberafter <- renderText({
-    dataTable1()[[1]][,.N]
+    dataTable1()[,.N]
   })
 
   # download filtered table as csv file (same format than output from Unifi)
@@ -207,15 +207,9 @@ server <- function(input, output, session) {
     }
   )
 
-  # save filtered table in memory
-  observeEvent(input$save_filtered_table,
-    {
-      mt_list[["filtered data"]] <- dataTable1()
-      output$saved_filtered_table <- renderUI({
-        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Filtered table saved'), style = "color: green")
-      })
-    }
-  )
+  # save markertable in memory
+  saveMt("Filtered markertable", dataTable1, mt_dataTable, reactive(mt_list))
+
   #my code ? if need to keep, modify dataTable1$df by mt_dataTable
   observeEvent(input$missingvaluesbutton,
                            {
@@ -456,19 +450,10 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   })
 
   # download handler for selected marker table
-  downloadCsvPlot("rawSelMarkers", reactive(rawSelectedMarkerData$datamatrix))
+  downloadCsvTable("rawSelMarkers", reactive(rawSelectedMarkerData$datamatrix))
 
   # save markertable in memory
-  observeEvent(input$save_raw_table,
-    {
-      selectedMarkers <- rawSelectedMarkerData$datamatrix
-      samplemetadata <- mt_dataTable()[[2]]
-      mt_list[["Selected markers from raw plot"]] <- list(selectedMarkers, samplemetadata)
-      output$saved_raw_table <- renderUI({
-        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
-      })
-    }
-  )
+  saveMt("Selected markers from raw plot", reactive(rawSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
 
   observe({
     req(input$rawSelectedMarkerTable_rows_selected)
@@ -584,19 +569,10 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
   })
 
   # download handler for selected marker table
-  downloadCsvPlot("kendrickSelMarkers", reactive(kendrickSelectedMarkerData$datamatrix))
+  downloadCsvTable("kendrickSelMarkers", reactive(kendrickSelectedMarkerData$datamatrix))
 
   # save markertable in memory
-  observeEvent(input$save_kendrick_table,
-    {
-      selectedMarkers <- kendrickSelectedMarkerData$datamatrix
-      samplemetadata <- mt_dataTable()[[2]]
-      mt_list[["Selected markers from Kendrick plot"]] <- list(selectedMarkers, samplemetadata)
-      output$saved_kendrick_table <- renderUI({
-        tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
-      })
-    }
-  )
+  saveMt("Selected markers from Kendrick plot", reactive(kendrickSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
 
   observe({
     req(input$kendrickSelectedMarkerTable_rows_selected)
@@ -861,7 +837,7 @@ observe({
   s = input$cor_datatable_rows_selected
   corSelectedMarkerData$selectedMarker <- mt_dataTable()[[1]][s, ]
 })
-# generate the table of cor.test results between all markers aznd the selected one (with p-values and r Pearson)
+# generate the table of cor.test results between all markers and the selected one (with p-values and r Pearson)
 correlatedMarkers <- eventReactive(input$corcalcbutton,
   {
   req(input$cor_datatable_rows_selected)
@@ -875,34 +851,39 @@ correlatedMarkers <- eventReactive(input$corcalcbutton,
   datamatrix <- cbind(mt_dataTable()[[1]], p.values)
 })
 
-# prepare table with only markerId and p-value to display
+# table with p-values filtered with threshold defined by user
 
 filteredMarkers <- reactive({
   req(correlatedMarkers())
   filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+})
+
+# prepare table with only markerId and p-value to display
+
+filteredMarkersDisplay <- reactive({
+  req(filteredMarkers())
+  filteredMarkers <- filteredMarkers()
   datamatrix <- cbind(filteredMarkers[, 1], filteredMarkers[, ncol(filteredMarkers), with=F])
 })
 
 # render the table
 output$cor_correlatedMarkerTable = renderDT(
-  filteredMarkers(),
+  filteredMarkersDisplay(),
   style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
  )
 
+ # prepare table without p-value for saving
+
+ filteredMarkersSave <- reactive({
+   req(filteredMarkers())
+   filteredMarkers <- filteredMarkers()
+   datamatrix <- filteredMarkers[,1:ncol(filteredMarkers)-1, with=F]
+ })
+
  # save markertable in memory
- observeEvent(input$save_cor_table,
-   {
-     filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
-     datamatrix <- filteredMarkers[,1:ncol(filteredMarkers)-1, with=F]
-     samplemetadata <- mt_dataTable()[[2]]
-     mt_list[["correlated markers"]] <- list(datamatrix, samplemetadata)
-     output$saved_cor_table <- renderUI({
-       tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
-     })
-   }
- )
+ saveMt("Correlated markers", filteredMarkersSave, mt_dataTable, reactive(mt_list))
 
  observe({
    req(input$cor_correlatedMarkerTable_rows_selected)
@@ -1084,7 +1065,10 @@ output$cor_correlatedMarkerTable = renderDT(
       })
 
       # download handler for PCA selected marker table
-          downloadCsvPlot("pcaSelMarkers", reactive(pcaSelectedMarkerData$datamatrix))
+          downloadCsvTable("pcaSelMarkers", reactive(pcaSelectedMarkerData$datamatrix))
+
+          # save markertable in memory
+          saveMt("Selected markers from PCA", reactive(pcaSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
 
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
@@ -1333,7 +1317,11 @@ output$cor_correlatedMarkerTable = renderDT(
     })
 
     # download handler for opls selected marker table
-        downloadCsvPlot("oplsSelMarkers", reactive(oplsSelectedMarkerData$datamatrix))
+        downloadCsvTable("oplsSelMarkers", reactive(oplsSelectedMarkerData$datamatrix))
+
+    # save markertable in memory
+    saveMt("Selected markers from OPLS-DA", reactive(oplsSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+
 
     oplsSelectedMarkerPlotObj <- reactive({
       # event.data <- event_data("plotly_click", source = "oplsselect")

@@ -37,8 +37,7 @@ source("summaryStats.R")
 source("preprocessing.R")
 source("sample comparison fonction.R")
 source("basic stats fonctions.R")
-source("svgDownloadHandlers.R")
-source("csvDownloadHandlers.R")
+source("modules.R")
 
 
 # Define UI for application that draws a histogram
@@ -49,7 +48,7 @@ ui <- dashboardPage(skin = "blue",
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+						menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
 												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												   #      ),
                         menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
@@ -172,8 +171,8 @@ ui <- dashboardPage(skin = "blue",
                                       p(strong("Download the filtered marker table as a CSV file for future reimportation in the app, or save it to the memory for further processing")),
                                       p("Once saved into the memory, the filtered marker table can be selected in the ", em("Available marker tables"), " panel"),
 												              downloadButton("downloadfilteredmatrix","Download as csv file"),
-												              actionButton("save_filtered_table", "Save filtered table", icon = icon("database")),
-												              htmlOutput("saved_filtered_table", inline = T)
+                                                              saveMtButton("Filtered markertable", "Save markertable in memory"),
+                                                              htmlOutput("Filtered markertable-savemt", inline = T)
 												          ),
 												          box(width = 12,
 												              title = "Blank substraction",
@@ -277,8 +276,8 @@ ui <- dashboardPage(skin = "blue",
                                                              dataTableOutput("rawSelectedMarkerTable"),
                                                              actionButton("raw_resetSelection", "Reset selection"),
                                                              downloadCsvButton("rawSelMarkers", "Download table as csv file"),
-                                                             actionButton("save_raw_table", "Save markertable in memory", icon = icon("database")),
-                                                             htmlOutput("saved_raw_table", inline = T)
+                                                             saveMtButton("Selected markers from raw plot", "Save markertable in memory"),
+                                                             htmlOutput("Selected markers from raw plot-savemt", inline = T)
                                                            ),
                                                           box(title = "Selected marker(s)",
                                                              width = 9,
@@ -324,8 +323,8 @@ ui <- dashboardPage(skin = "blue",
                     dataTableOutput("kendrickSelectedMarkerTable"),
                     actionButton("kendrick_resetSelection", "Reset selection"),
                     downloadCsvButton("kendrickSelMarkers", "Download table as csv file"),
-                    actionButton("save_kendrick_table", "Save markertable in memory", icon = icon("database")),
-                    htmlOutput("saved_kendrick_table", inline = T)
+                    saveMtButton("Selected markers from Kendrick plot", "Save markertable in memory"),
+                    htmlOutput("Selected markers from Kendrick plot-savemt", inline = T)
                   ),
                   box(title = "Selected marker(s)",
                      width = 9,
@@ -480,8 +479,8 @@ ui <- dashboardPage(skin = "blue",
                                                     p("Please select a marker (marker 2) in the table."),
                                                     withSpinner(dataTableOutput("cor_correlatedMarkerTable")),
                                                     actionButton("cor2_resetSelection", "Reset selection"),
-                                                    actionButton("save_cor_table", "Save markertable in memory", icon = icon("database")),
-                                                    htmlOutput("saved_cor_table", inline = T)
+                                                    saveMtButton("Correlated markers", "Save markertable in memory"),
+                                                    htmlOutput("Correlated markers-savemt", inline = T)
                                                 ),
                                                 box(
            								            title = "Marker(s) 2 summary plot",
@@ -555,7 +554,9 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
                            status = "primary",
                            dataTableOutput("pcaSelectedMarkerTable"),
                            actionButton("pca_resetSelection", "Reset selection"),
-                           downloadCsvButton("pcaSelMarkers", "Download table as csv file")
+                           downloadCsvButton("pcaSelMarkers", "Download table as csv file"),
+                           saveMtButton("Selected markers from PCA", "Save markertable in memory"),
+                           htmlOutput("Selected markers from PCA-savemt", inline = T)
          ),				          box(
 								            title = "Selected marker summary plot",
 								            width = 9,
@@ -619,7 +620,9 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								            status = "primary",
 								            dataTableOutput("oplsSelectedMarkerTable"),
 								            actionButton("opls_resetSelection", "Reset selection"),
-                                                                            downloadCsvButton("oplsSelMarkers", "Download table as csv file")
+                                            downloadCsvButton("oplsSelMarkers", "Download table as csv file"),
+                                            saveMtButton("Selected markers from OPLS-DA", "Save markertable in memory"),
+                                            htmlOutput("Selected markers from OPLS-DA-savemt", inline = T)
 								          ),
 								          box(
 								            title = "Selected marker summary plot",
