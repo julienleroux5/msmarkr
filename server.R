@@ -311,12 +311,47 @@ mt_samplelist <- reactive(
   }
 )
 
-# Render the raw data table to display it on the first panel
+# Render the data table
 output$mt_datatable <- renderDT(
       mt_dataTable()[[1]],
 style = "bootstrap",
 filter = "top",
 options = list(scrollX = TRUE)
+)
+
+# download the table as csv file (same format than output from Unifi)
+
+output$downloadavailablemt <- downloadHandler(
+
+  filename = "markertable.csv",
+  content = function(file) {
+    #tdt <- dtlist[[1]]
+    #samplemetadata <- dtlist[[2]]
+    tdt <- mt_dataTable()[[1]]
+    samplemetadata <- mt_dataTable()[[2]]
+    dt <- transpose(tdt)
+    cols <- as.data.frame(names(tdt))
+    cols <- as.data.frame(cols[-1,])
+    names(cols) <- "PrimaryId"
+    nulls <- rep(NA, 4)
+    nulls <- as.data.frame(cbind(nulls,nulls,nulls))
+    names(nulls) <- names(samplemetadata)
+    samplemetadata <- rbind(nulls, samplemetadata)
+    samplemetadata['Item description'] <- NA
+    samplemetadata['Gender'] <- NA
+    samplemetadata['Species'] <- NA
+    samplemetadata['Dose'] <- NA
+    samplemetadata['Study ID'] <- NA
+    samplemetadata['Subject ID'] <- NA
+    samplemetadata <- samplemetadata[,-1]
+    colnames(samplemetadata)[1] <- "Group ID"
+    colnames(samplemetadata)[2] <- "Sample type"
+    top <- cbind(cols, samplemetadata)
+    top2 <- rbind(names(top), top)
+    names(top2) <- NULL
+    finaldt <- cbind(top2, dt)
+    write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+  }
 )
 
 output$mt_selectedMarkerPlot = renderPlotly({
