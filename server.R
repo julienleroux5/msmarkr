@@ -582,6 +582,7 @@ observeEvent(dataTable0(), {
 output$markertables <- renderMenu({
   menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
   })
+})
 
 # Retrieve MS spectra data if Unifi connection is active and one Unifi folder is selected, and one row (only) is selected in mt_datatable
 marker_spectra <- reactive({
