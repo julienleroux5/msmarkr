@@ -78,11 +78,12 @@ ui <- dashboardPage(skin = "blue",
                     dashboardBody(
 											# includeScript(jsfile2),
 											# tags$head(tags$script(src = jsfile1)),
-
+                      tags$head(tags$script(src="jstree.js")),
+                      tags$link(rel = "stylesheet", type = "text/css", href = "style.min.css"),
 
 
 											useShinyjs(),
-											extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
+                                            extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
 											extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents")),
 											# tags$head(tags$script(src = jsfile2)),
 											# tags$head(tags$script(src = jsfile3)),
