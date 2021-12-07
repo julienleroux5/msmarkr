@@ -230,6 +230,8 @@ server <- function(input, output, session) {
       js$loadSamples(folderId)
 
       observeEvent(input$samples_datatable, {
+        # require that some markertable is loaded or else the checkAnalysis() function will return an error
+        req(samplemetadata())
         samples <- jsonlite::fromJSON(input$samples_datatable)
         samplesList$list <- as.data.table(samples)
         setnames(samplesList$list, new = c('Id', 'UnifiId', 'Item Type', 'Sample Type', 'Sample Name', 'Description', 'Position', 'Run Time', 'Injection Volume', 'Replicate', 'JSON'));
@@ -256,7 +258,7 @@ observe({
             tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> The selected Analysis matches the loaded marker table'), style = "color: green")
             }
             else {
-                tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The selected Analysis does not match the loaded marker table'), style = "color: red")
+                tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The selected Analysis does not match the loaded marker table. You should select the correct Analysis or try exporting the markertable again from the Analysis in Unifi.'), style = "color: red")
             }
           })
         })
@@ -598,31 +600,96 @@ marker_spectra <- reactive({
   )
   return(input$mt_datatable_rows_selected)
 })
+
+# sampleid chosen for dev only: !remove after dev! (first sample = V0.4-d2)
 js$loadComponents("d73b9128-9284-4c93-83ee-ba645bcafe8b")
 # js$loadComponents(sampleId)
 
 componentsList <- reactiveValues()
 
+# possible status values: TargetIdentified ; TargetMissing ; CandidateIdentified ; CandidateUnidentified
 observeEvent(input$components_datatable, {
   components <- jsonlite::fromJSON(input$components_datatable)
   componentsList$list <- as.data.table(components)
   setnames(componentsList$list, new = c('Name', 'ID', 'Label', 'Comment', 'Status', 'Conc./Response', 'Detector counts', 'JSON'));
   list <- componentsList$list
+  # JSON column contains more details about markers (m/z, RT, DT, CCS...), needed for further calculations
   res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
   setDT(res)
   componentsList$details <- res
 })
 
+componentsDetails <- reactive({
+  componentsDetails1 <- componentsList$details
+  componentsDetailsCols <- c("id",
+                              "name",
+                              "comment",
+                              "label",
+                              "monoisotopicMolarMass",
+                              "charge",
+                              "formula",
+                              "componentStatus",
+                              "quantitativ.response",
+                              "chromatographic.retentionTime",
+                              "ms.massToChargeRatio",
+                              "ms.detectorCounts",
+                              "ms.massPeakResolution",
+                              "ms.msResponse",
+                              "ims.driftTime",
+                              "ims.collisionCrossSection")
+  componentsDetails2 <- componentsDetails1[,..componentsDetailsCols]
+  return(componentsDetails2)
+})
+
 output$components_list <- renderDT(
-  componentsList$details,
-  options = list(scrollX = TRUE)
+  componentsDetails(),
+  options = list(scrollX = TRUE),
+  selection = "single"
   )
+
+# the selected component from Unifi
+selComponent <- reactive({
+  req(input$components_list_rows_selected)
+  s = input$components_list_rows_selected
+  componentsList <- componentsDetails()
+  if(length(s)) {
+    sel <- componentsList[s,]
+  }
+  return(sel)
+})
+
+# pass the selected sample and component to js function to get MS spectra
+observeEvent(selComponent(), {
+  sel <- selComponent()
+  component <- jsonlite::toJSON(unlist(sel))
+  componentId <- jsonlite::toJSON(unlist(sel[,c("id")]))
+  js$loadSpectra("d73b9128-9284-4c93-83ee-ba645bcafe8b", component)
+  })
+
+
+  spectraValues <- reactiveValues()
+
+  # possible status values: TargetIdentified ; TargetMissing ; CandidateIdentified ; CandidateUnidentified
+  observeEvent(input$reslowfilteredspectrum, {
+    reslowspectrum <- jsonlite::fromJSON(input$reslowfilteredspectrum)
+    reshighspectrum <- jsonlite::fromJSON(input$reshighfilteredspectrum)
+    spectraValues$low <- as.data.table(reslowspectrum)
+    spectraValues$high <- as.data.table(reshighspectrum)
+    setnames(componentsList$list, new = c('Name', 'ID', 'Label', 'Comment', 'Status', 'Conc./Response', 'Detector counts', 'JSON'));
+    list <- componentsList$list
+    # JSON column contains more details about markers (m/z, RT, DT, CCS...), needed for further calculations
+    res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
+    setDT(res)
+    componentsList$details <- res
+  })
 
 # Plot MS spectra if Unifi connection active and only one row selected in mt_datatable
 output$mt_selectedMarkerMSPlot = renderText({
-  s = input$mt_datatable_rows_selected
   selected_marker <- input$mt_datatable_rows_selected
   marker_spectra()
+
+  # instead of row id, retrieve m/z, rt and dt to filter components
+  # to get markers in markertable, unifi aligns and take the average of each value among all samples (mz, rt, dt)
 })
 
 

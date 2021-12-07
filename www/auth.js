@@ -135,6 +135,11 @@
                 callback = data;
                 data = undefined;
             }
+            var token;
+
+            if (window.location.hash) {
+                token = processTokenCallback();
+            }
             return $.ajax({
                 beforeSend: function (xhr) { xhr.setRequestHeader("Authorization", "Bearer " + token) },
                 url: url,

@@ -440,3 +440,90 @@ shinyjs.loadSamples = function(folderId){
             }
 
              }
+
+             //-----------------------------------------------------------
+             // Show spectra
+             //-----------------------------------------------------------
+             shinyjs.loadSpectra = function(params){
+                 var defaultParams = {
+                  sample : null,
+                  component : null
+                };
+                 params = shinyjs.getParams(params, defaultParams);
+                  specIndex = 1;
+                  // rt = params.component.chromatographic.retentionTime.toFixed(3);
+                  rt = params.component[9];
+                  // need conversion of string to number:
+                  rt = (+rt).toFixed(3);
+
+                  var sampleId = params.sample;
+                  var componentId = params.component[0];
+
+                  function baseUrl() {
+                     var srv = document.getElementById("serverurl").value;
+                     return "http://" + srv +"/";
+                 }
+
+                      function isEmpty(value) {
+                          var result = (typeof (value) == 'undefined' || value == null || value.length == 0);
+                          return result;
+                      }
+
+                var urlconvdrifttobin = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse/convertdrifttimetobin";
+
+                // var return_first;
+                // function callbackfunction(response) {
+                //    return_first =
+                //    // console.log(return_first);
+                // };
+                var resconvdrifttobin = postJSONwithToken(urlconvdrifttobin, {"drifttimes":[5.204354]});
+                var dtscanvalue = JSON.stringify(resconvdrifttobin.responseJSON.value[0]);
+                // var dtscanvalue = 33;
+                var urlconvbintodrift = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse/convertbintodrifttime";
+                var resconvbintodrift = postJSONwithToken(urlconvbintodrift, {"bins":[dtscanvalue]});
+                // console.log(resconvbintodrift.success);
+
+                function filterSpectrum(spectra) {
+                   var sumscannum = 0;
+                   for (i = 0; i < dtscanvalue; i++) {
+                      sumscannum = sumscannum + spectra[0].scanSize[i];
+                   };
+                   var selectedscansize = spectra[0].scanSize[dtscanvalue];
+
+                   var selectedmassesarray = spectra[0].masses.slice(sumscannum,sumscannum+selectedscansize);
+                   var selectedintensitiesarray = spectra[0].intensities.slice(sumscannum,sumscannum+selectedscansize);
+                   var filteredspectrum = {
+                        "intensities": selectedintensitiesarray,
+                        "masses": selectedmassesarray,
+                        "retentionTime": spectra[0].retentionTime,
+                        "energyLevel": spectra[0].energyLevel,
+                        "ionizationPolarity": spectra[0].ionizationPolarity
+                   };
+                   return filteredspectrum;
+                };
+                var rtlow = rt - 0.02;
+                var rthigh = Number(rt) + 0.02;
+                var rthigh = rthigh.toFixed(3);
+                 // var url = baseUrl() + "sampleresults(" + item.id + ")/spectra/mass.mse/$count";
+                 var url = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse?$skip=" + specIndex + "&$top=1" + "&$filter=energyLevel eq 'Low' and retentiontime ge " + (rtlow) + " and retentiontime le " + (rthigh);
+                 var resLow = getJSONwithToken(url, function (data) {
+                     spectra = data.value;
+                     var filteredspectrum = filterSpectrum(spectra);
+                     var output = JSON.stringify(filteredspectrum);
+
+                     Shiny.setInputValue("reslowfilteredspectrum", output);
+
+                     // msSpectrumTimer = setInterval(showNextSpectrum, 250000);
+                 });
+                 var url2 = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse?$skip=" + specIndex + "&$top=1" + "&$filter=energyLevel eq 'High' and retentiontime ge " + (rtlow) + " and retentiontime le " + (rthigh);
+                 var resHigh = getJSONwithToken(url2, function (data) {
+                     spectra = data.value;
+                     var filteredspectrum = filterSpectrum(spectra);
+                     var output = JSON.stringify(filteredspectrum);
+
+                     Shiny.setInputValue("reshighfilteredspectrum", output);
+
+                     // msSpectrumTimer = setInterval(showNextSpectrum, 250000);
+                 });
+
+             }

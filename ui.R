@@ -42,7 +42,6 @@ source("preprocessing.R")
 source("groupComparison.R")
 source("modules.R")
 
-
 jsfile1 <- "www/googleload.js"
 jsfile2 <- "https://www.gstatic.com/charts/loader.js"
 jsfile3 <- "https://www.google.com/jsapi"
@@ -56,7 +55,7 @@ ui <- dashboardPage(skin = "blue",
                         menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
                         menuItem("Connect to UNIFI API", tabName = "unificonnect", icon = icon("plug")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+						menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
 												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												   #      ),
                         menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
@@ -84,7 +83,7 @@ ui <- dashboardPage(skin = "blue",
 
 											useShinyjs(),
                                             extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
-											extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents")),
+											extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra")),
 											# tags$head(tags$script(src = jsfile2)),
 											# tags$head(tags$script(src = jsfile3)),
 											# tags$head(includeScript(jsfile1)),
@@ -211,8 +210,8 @@ ui <- dashboardPage(skin = "blue",
                                                                 # verbatimTextOutput("samples_names"),
                                                                 htmlOutput("analysisCheck")
 
-															)
-														)
+															) #end box
+														) # end fluidrow
 												),
 												#Fourth tab-content: preprocess
 												tabItem(tabName = "preprocess",
