@@ -331,7 +331,8 @@ ui <- dashboardPage(skin = "blue",
                                                        box(width = 12,
                                                                          title = "Selected marker - MS spectra",
                                                                          textOutput("mt_selectedMarkerMSPlot"),
-                                                                         dataTableOutput("components_list")
+                                                                         dataTableOutput("components_list"),
+                                                                         plotlyOutput("mt_selectedMarkerMSPlotlyLow")
 
                                                             )
 

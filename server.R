@@ -691,6 +691,15 @@ output$mt_selectedMarkerMSPlot = renderText({
   # instead of row id, retrieve m/z, rt and dt to filter components
   # to get markers in markertable, unifi aligns and take the average of each value among all samples (mz, rt, dt)
 })
+output$mt_selectedMarkerMSPlotlyLow = renderPlotly({
+  req(spectraValues$low)
+
+plot_ly(data=spectraValues$low, x=~masses, y=~intensities, type="bar") %>%
+  layout(barmode = 'group',
+          bargap = 0.8,
+         xaxis = list(title = "m/z"),
+         yaxis = list(title = "Intensity"))
+})
 
 
 # Plots panel
