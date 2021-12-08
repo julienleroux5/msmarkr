@@ -353,6 +353,12 @@ output$downloadavailablemt <- downloadHandler(
     write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
   }
 )
+# needed to reset selection of rows
+proxyMt = dataTableProxy('mt_datatable')
+
+observeEvent(input$mt_resetSelection, {
+  proxyMt %>% selectRows("")
+})
 
 output$mt_selectedMarkerPlot = renderPlotly({
   req(input$mt_datatable_rows_selected)
@@ -386,12 +392,6 @@ output$markertables <- renderMenu({
   })
 })
 
-# needed to reset selection of rows
-proxyMt = dataTableProxy('mt_datatable')
-
-observeEvent(input$mt_resetSelection, {
-  proxyMt %>% selectRows("")
-})
 
 # Plots panel
 # ===========
@@ -849,10 +849,10 @@ selection = "single"
 )
 
 # needed to reset selection of rows
-proxyMt = dataTableProxy('cor_datatable')
+proxyCor = dataTableProxy('cor_datatable')
 
 observeEvent(input$cor_resetSelection, {
-  proxyMt %>% selectRows("")
+  proxyCor %>% selectRows("")
 })
 
 # warning message if calculate button clicked but no marker selected
