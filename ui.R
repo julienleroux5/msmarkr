@@ -12,6 +12,7 @@ library(shinydashboard)
 library(shinythemes)
 library(shinyjqui)
 library(shinycssloaders)
+library(shinyWidgets)
 library(plotly)
 library(DT)
 library(data.table)
@@ -159,6 +160,7 @@ ui <- dashboardPage(skin = "blue",
 												          box(width = 12,
 												              title = "Replicate filtration",
 												              status = "primary",
+                                                              collapsible = T,
 												              p("Markers that are not present in all replicates of the considered sample (defined by GroupID) are supressed by the replicate filtration"),
 												              p("For those markers that are not present in one of the sample, the missing value can be replaced by 0 (NULL), by an equivalent to the limit of detection (Min value (LD)) or by a defined area threshold (Area threshold)"),
 												              selectInput("Missingvaluetype", label = "Missing value type",
@@ -177,9 +179,25 @@ ui <- dashboardPage(skin = "blue",
 												          box(width = 12,
 												              title = "Blank substraction",
 												              status = "primary",
+                                                              collapsible = T,
 												              p("Blank substraction by removing all markers present in blank samples"),
 												              downloadButton("Download substracted matrix", "Dowload as csv file"),
 												              actionButton("update", "Update table")
+												          ),
+                                                          box(width = 12,
+												              title = "Markertable modifications",
+												              status = "primary",
+                                                              collapsible = T,
+                                                              h4("Sample selection"),
+                                                              uiOutput("sampleselection"),
+                                                              h4("Filtration by intensity"),
+                                                              p("Remove all markers with intensities lower than a specific intensity value"),
+                                                              numericInput("filtration_threshold", "Enter threshold value", 10000),
+                                                              p("Number of markers before filtration:", textOutput("markernumberbeforefiltration")),
+												              p("Number of markers after filtration:", textOutput("markernumberafterfiltration")),br(),
+                                                              downloadButton("downloadmodifiedmatrix","Download as csv file"),
+                                                              actionButton("modifiedmarkertable", "Save markertable in memory", icon = icon("database")),
+                                                              htmlOutput("Modified markertable-savemt", inline = T)
 												          )
 
 												        )
@@ -368,6 +386,7 @@ ui <- dashboardPage(skin = "blue",
 								          box(width = 9,
 								              title = "Number of marker per sample",
 								              status = "primary",
+                                              tableOutput("markernumbersinsamples"),
 								              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
 								              collapsible = T,
 								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500))

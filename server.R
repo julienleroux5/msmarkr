@@ -256,6 +256,84 @@ server <- function(input, output, session) {
                            }
   )
 
+  output$sampleselection <- renderUI({
+    pickerInput(
+      inputId = "sampleselection",
+      label = "Select sample(s) to keep",
+      choices = mt_samplelist(),
+      selected = mt_samplelist(),
+      options = list(
+        `actions-box` = TRUE,
+        size = 10,
+        `selected-text-format`= "count",
+        `count-selected-text` = "{0} samples selected  (on a total of {1})"
+      ),
+      multiple = TRUE
+    )
+    # selectizeInput(
+    #   'sampleselection', 'Select sample(s) to keep', choices = mt_samplelist(), multiple = TRUE
+    # )
+  })
+
+  preprocess_modifiedmt <- reactive({
+    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment", noquote(input$sampleselection)), with=F]
+    dtstack <- melt(selectedsampledata, id=c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment"))
+    dtstack <- dtstack[dtstack[, .SD[, value] > input$filtration_threshold]]
+    dt <- dcast(dtstack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
+  })
+  output$markernumberbeforefiltration <- renderText({
+    mt_dataTable()[[1]][,.N]
+  })
+  output$markernumberafterfiltration <- renderText({
+    req(input$sampleselection)
+    preprocess_modifiedmt()[,.N]
+  })
+
+  # download modified table as csv file (same format than output from Unifi)
+
+  output$downloadmodifiedmatrix <- downloadHandler(
+
+    filename = "modified_markertable.csv",
+    content = function(file) {
+      tdt <- preprocess_modifiedmt()
+      samplemetadata <- mt_dataTable()[[2]]
+      samplemetadata <- samplemetadata[SampleName %in% colnames(preprocess_modifiedmt()[,-(1:5)]), ]
+      dt <- transpose(tdt)
+      cols <- as.data.frame(names(tdt))
+      cols <- as.data.frame(cols[-1,])
+      names(cols) <- "PrimaryId"
+      nulls <- rep(NA, 4)
+      nulls <- as.data.frame(cbind(nulls,nulls,nulls))
+      names(nulls) <- names(samplemetadata)
+      samplemetadata <- rbind(nulls, samplemetadata)
+      samplemetadata['Item description'] <- NA
+      samplemetadata['Gender'] <- NA
+      samplemetadata['Species'] <- NA
+      samplemetadata['Dose'] <- NA
+      samplemetadata['Study ID'] <- NA
+      samplemetadata['Subject ID'] <- NA
+      samplemetadata <- samplemetadata[,-1]
+      colnames(samplemetadata)[1] <- "Group ID"
+      colnames(samplemetadata)[2] <- "Sample type"
+      top <- cbind(cols, samplemetadata)
+      top2 <- rbind(names(top), top)
+      names(top2) <- NULL
+      finaldt <- cbind(top2, dt)
+      write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+    }
+  )
+
+  # save markertable in memory
+  observeEvent(input$modifiedmarkertable, {
+  samplemetadata <- mt_dataTable()[[2]]
+  samplemetadata <- samplemetadata[SampleName %in% colnames(preprocess_modifiedmt()[,-(1:5)]), ]
+  mtname <- "Modified markertable"
+  mt_list[[mtname]] <- list(preprocess_modifiedmt(), samplemetadata)
+  output$`Modified markertable-savemt` <- renderUI({
+    tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
+  })
+})
+
 # Marker tables panel
 # ===================
 
@@ -682,6 +760,13 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 
 # Basic stats
 # ---
+
+
+output$markernumbersinsamples <- renderTable({
+  dt <- mt_dataTable()[[1]]
+  dt[, lapply(.SD, function(x) sum(x > 0) ), .SDcols=-(1:5)]
+})
+
     output$MarkersbySample <- renderPlotly({
       NbMarker(dataTable0()[[1]], dataTable0()[[2]])
     })
