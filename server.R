@@ -497,17 +497,21 @@ output$markertables <- renderMenu({
   })
 
 output$rawPlotly3D <- renderPlotly({
+  if(isTruthy(input$Samples)) {
     req(selecteddata())
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
+  }
   })
 rawPlotlyObj <- reactive({
     req(selecteddata())
     plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
   })
 output$rawPlotly <- renderPlotly({
+  if(isTruthy(input$Samples)) {
   req(selecteddata())
   rawPlotlyObj()
   plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
+  }
 })
 
 downloadSvgPlot("raw2Dplot", rawPlotlyObj)
