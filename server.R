@@ -644,6 +644,7 @@ componentsDetails <- reactive({
 output$components_list <- renderDT(
   componentsDetails(),
   options = list(scrollX = TRUE),
+  filter = "top",
   selection = "single"
   )
 
