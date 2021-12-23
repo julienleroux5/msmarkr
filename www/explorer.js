@@ -455,6 +455,9 @@ shinyjs.loadSamples = function(folderId){
                   rt = params.component[9];
                   // need conversion of string to number:
                   rt = (+rt).toFixed(3);
+                  dt = params.component[14];
+                  dt = (+dt).toFixed(4);
+                  console.log(dt);
 
                   var sampleId = params.sample;
                   var componentId = params.component[0];
@@ -476,7 +479,7 @@ shinyjs.loadSamples = function(folderId){
                 //    return_first =
                 //    // console.log(return_first);
                 // };
-                var resconvdrifttobin = postJSONwithToken(urlconvdrifttobin, {"drifttimes":[5.204354]});
+                var resconvdrifttobin = postJSONwithToken(urlconvdrifttobin, {"drifttimes":[dt]});
                 var dtscanvalue = JSON.stringify(resconvdrifttobin.responseJSON.value[0]);
                 // var dtscanvalue = 33;
                 var urlconvbintodrift = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse/convertbintodrifttime";
