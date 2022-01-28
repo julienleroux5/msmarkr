@@ -334,12 +334,69 @@ server <- function(input, output, session) {
   })
 })
 
-
+## blank substraction
   output$blankSamplesSelection <- renderUI({
     selectizeInput(
       'blankSamplesSelection', 'Select blank sample(s)', choices = mt_samplelist(), multiple = TRUE
     )
   })
+  preprocess_selectedblanksample <- reactive({
+    req(dataTable1())
+    noquote(input$blankSamplesSelection)
+  })
+  preprocess_substractedmt <- reactive({
+    req(dataTable1())
+    substractblank(mt_dataTable()[[1]], preprocess_selectedblanksample())
+  })
+
+  output$markernumberbeforesub <- renderText({
+    mt_dataTable()[[1]][,.N]
+  })
+
+  output$markernumberaftersub <- renderText({
+    validate(
+      need(!is.null(input$blankSamplesSelection), 'Please first filter replicates, and select a blank sample.')
+    )
+    preprocess_substractedmt()[,.N]
+  })
+
+  # download filtered table as csv file (same format than output from Unifi)
+
+  output$downloadsubstractedmatrix <- downloadHandler(
+
+    filename = "substracted_markertable.csv",
+    content = function(file) {
+      #tdt <- dtlist[[1]]
+      #samplemetadata <- dtlist[[2]]
+      tdt <- preprocess_substractedmt()
+      samplemetadata <- dataTable1()[[2]]
+      dt <- transpose(tdt)
+      cols <- as.data.frame(names(tdt))
+      cols <- as.data.frame(cols[-1,])
+      names(cols) <- "PrimaryId"
+      nulls <- rep(NA, 4)
+      nulls <- as.data.frame(cbind(nulls,nulls,nulls))
+      names(nulls) <- names(samplemetadata)
+      samplemetadata <- rbind(nulls, samplemetadata)
+      samplemetadata['Item description'] <- NA
+      samplemetadata['Gender'] <- NA
+      samplemetadata['Species'] <- NA
+      samplemetadata['Dose'] <- NA
+      samplemetadata['Study ID'] <- NA
+      samplemetadata['Subject ID'] <- NA
+      samplemetadata <- samplemetadata[,-1]
+      colnames(samplemetadata)[1] <- "Group ID"
+      colnames(samplemetadata)[2] <- "Sample type"
+      top <- cbind(cols, samplemetadata)
+      top2 <- rbind(names(top), top)
+      names(top2) <- NULL
+      finaldt <- cbind(top2, dt)
+      write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+    }
+  )
+  # save markertable in memory
+  saveMt("Blank-substracted markertable", preprocess_substractedmt, mt_dataTable, reactive(mt_list))
+
 
 # Marker tables panel
 # ===================

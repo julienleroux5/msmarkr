@@ -36,11 +36,11 @@ repfilter<-function(dt, variablemetadata, samplemetadata){
 }
 
 
-#substract blank sample en cours
-substractblank<-function(dt, samplemetadata){
-  blank<-samplemetadata[SampleType=="blank", SampleName]
-  dt<-dt%>%filter((dt[, names(dt)[names(dt) %in% blank]])==0)
-  return(dt)
+#substract blank sample
+substractblank <- function(dt, blanksample){
+ # dt<-dt%>%filter((dt[, names(dt)[names(dt) %in% blank]])==0)
+  dtsub <- dt[-which(dt[,..blanksample]!=0),]
+  return(dtsub)
 }
 
 
