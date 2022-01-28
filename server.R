@@ -487,6 +487,8 @@ output$markertables <- renderMenu({
     updateCheckboxGroupInput(session, "vanKrevelenSamples", "Select sample(s)", choices = x, selected=x[1])
     updateCheckboxGroupInput(session, "basicStatsSamples", "Select sample(s)", choices = x, selected=x[1])
     updateCheckboxGroupInput(session, "pcaSamples", "Select sample(s)", choices = x, selected=x)
+    updateSelectInput(session, "ka_sample1", choices = x, selected = NULL)
+    updateSelectInput(session, "ka_sample2", choices = x, selected = NULL)
   })
 
   selecteddata <- reactive({
@@ -1491,5 +1493,22 @@ output$cor_correlatedMarkerTable = renderDT(
         downloadSvgPlot("oplsScorePlot", oplsScorePlotlyObj)
         downloadSvgPlot("oplsSPlot", oplsSPlotlyObj)
         downloadSvgPlot("oplsSelectedMarkerPlot", oplsSelectedMarkerPlotObj)
+
+
+
+     # Kendrick analysis
+     # -----------------
+
+     output$ka_sample1 <- renderUI({
+      selectizeInput(
+        'ka_sample1', 'Select first sample:', choices = mt_samplelist(), multiple = FALSE
+      )
+     })
+     output$ka_sample2 <- renderUI({
+      selectizeInput(
+        'ka_sample2', 'Select second sample:', choices = mt_samplelist(), multiple = FALSE
+      )
+     })
+
 
 } #end of server function
