@@ -1509,6 +1509,38 @@ output$cor_correlatedMarkerTable = renderDT(
         'ka_sample2', 'Select second sample:', choices = mt_samplelist(), multiple = FALSE
       )
      })
+     kaKendrickMasses <- reactive({
+       req(input$ka_ratiogroup)
+       masses <- kendrickMassCalc(input$ka_ratiogroup)
+     })
 
+     output$ka_kendrickmass <- renderText({
+       masses <- kaKendrickMasses()
+       masses["exactmass"][1,]
+     })
+
+     kaKendrickResults <- eventReactive(input$ka_calcbutton, {
+       req(input$ka_sample1)
+       req(input$ka_sample2)
+       kendrickComp(mt_dataTable()[[1]], input$ka_sample1, input$ka_sample2, kaKendrickMasses(), input$ka_diffthreshold)
+     })
+
+     output$ka_datatable <- renderDT(
+     kaKendrickResults(),
+     style = "bootstrap",
+     filter = "top",
+     options = list(scrollX = TRUE)
+     )
+
+     # render Kendrick plot
+   ka_kendrickPlotlyObj <- reactive({
+     req(input$kendrickSamples)
+     ka_kendrickPlot(kaKendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
+   })
+   output$ka_kendrickPlot <- renderPlotly({
+      ka_kendrickPlotlyObj()
+   })
+   # download Handler for Kendrick Plot
+ downloadSvgPlot("ka_kendrickplot", ka_kendrickPlotlyObj)
 
 } #end of server function

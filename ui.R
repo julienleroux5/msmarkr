@@ -703,10 +703,9 @@ ui <- dashboardPage(skin = "blue",
                                                             p("Kendrick mass:", textOutput("ka_kendrickmass", inline=T)),
                                                             uiOutput("ka_sample1"),
                                                             uiOutput("ka_sample2"),
-                                                                  actionButton("ka_calcbutton", "Calculate"),
-                                                                  conditionalPanel("input.ka_calcbutton >= 1",
-                                                                  textOutput('ka_warning')
-                                                                    )
+                                                            sliderInput("ka_diffthreshold", "Difference threshold (%)", min = 0, max = 100,
+                                                                        value = 20, step = 5, round = 0),
+                                                                  actionButton("ka_calcbutton", "Calculate")
                                                         )
                                                     ),
                                                     column(
@@ -716,9 +715,10 @@ ui <- dashboardPage(skin = "blue",
                                                             collapsible = TRUE,
                                                             status = "primary",
                                                             title = "Marker 1 selection",
-                                                            p("Select two samples."),
                                                             dataTableOutput("ka_datatable"),
-                                                            actionButton("ka_resetSelection", "Reset selection")
+                                                            actionButton("ka_resetSelection", "Reset selection"),
+                                                            withSpinner(jqui_resizable(plotlyOutput("ka_kendrickPlot", height = "100%"))),
+                                                            downloadSvgButton("ka_kendrickplot", "Download plot as svg (vector format)")
                                                         )
                                                        )
                                                    ) # end fluidRow
