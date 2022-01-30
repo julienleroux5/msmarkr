@@ -250,7 +250,9 @@ ui <- dashboardPage(skin = "blue",
 
 												tabItem(tabName = "rawplot",
 												        fluidRow(
-												          box(width = 3,
+                                                            column(
+                                                                width=3,
+												          box(width = 12,
 												              title = "Raw Plot",
 												              status = "primary",
 												              collapsible = TRUE,
@@ -272,11 +274,14 @@ ui <- dashboardPage(skin = "blue",
 												              ),
                                       checkboxGroupInput("Samples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 												              hr()
-												          ),
+												          )
+                                                      ),
+                                                      column(
+                                                          width = 9,
 
 												          box(
 												            title = "Markers plot",
-												            width = 9,
+												            width = 12,
 												            height = "100%",
 												            status = "primary",
 												            conditionalPanel("input.rawplottype == 1",
@@ -290,7 +295,7 @@ ui <- dashboardPage(skin = "blue",
                                                            ),  # end box
                                                            box(
                                                              title = "Selected marker(s) table",
-                                                             width = 9,
+                                                             width = 12,
                                                              status = "primary",
                                                              dataTableOutput("rawSelectedMarkerTable"),
                                                              actionButton("raw_resetSelection", "Reset selection"),
@@ -299,147 +304,169 @@ ui <- dashboardPage(skin = "blue",
                                                              htmlOutput("Selected markers from raw plot-savemt", inline = T)
                                                            ),
                                                           box(title = "Selected marker(s)",
-                                                             width = 9,
+                                                             width = 12,
                                                              p("Select (click) a marker in the plot above"),
                                                              jqui_resizable(plotlyOutput("rawSelectedMarkerPlot"))
                                                                )
+                                                           ) # end column
                                                            ) # end fluidRow
 												),
 
 											  # Fourth tab content
                         tabItem(tabName = "kendrickplot",
                                 fluidRow(
-                                  box(width = 3,
-                                      title = "Kendrick Plot",
-                                      #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
-                                      status = "primary",
-                                      # solidHeader = TRUE,
-                                      collapsible = TRUE,
-                                      #selectInput("plottype", label = "Plot type",
-                                      #            choices = list("Classic" = 1, "Plotly" = 2),
-                                      #            selected = 2),
-                                      textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
-                                      p("Kendrick mass:", textOutput("kendrickmass", inline=T)),
-                                      sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
-												                          value = 0, step = 0.1, round = 0),
-                                      sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
-                                      checkboxGroupInput("kendrickSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
-                                      hr()
-                                     # actionButton("calculbutton", label = "Calculate and Plot")
-                                  ),
-
-                                  box(
-                                    title = "Kendrick plot",
-                                    width = 9,
-                                    status = "primary",
-                                    jqui_resizable(plotlyOutput("kendrickPlot", height="100%")),
-                                    downloadSvgButton("kendrickplot", "Download plot as svg (vector format)")
-                  ),
-                  box(
-                    title = "Selected marker(s) table",
-                    width = 9,
-                    status = "primary",
-                    dataTableOutput("kendrickSelectedMarkerTable"),
-                    actionButton("kendrick_resetSelection", "Reset selection"),
-                    downloadCsvButton("kendrickSelMarkers", "Download table as csv file"),
-                    saveMtButton("Selected markers from Kendrick plot", "Save markertable in memory"),
-                    htmlOutput("Selected markers from Kendrick plot-savemt", inline = T)
-                  ),
-                  box(title = "Selected marker(s)",
-                     width = 9,
-                     p("Select (click) a marker in the plot above"),
-                     jqui_resizable(plotlyOutput("kendrickSelectedMarkerPlot"))
-
-                       )
-
+                                    column(
+                                        width = 3,
+                                          box(width = 12,
+                                              title = "Kendrick Plot",
+                                              #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                              status = "primary",
+                                              # solidHeader = TRUE,
+                                              collapsible = TRUE,
+                                              #selectInput("plottype", label = "Plot type",
+                                              #            choices = list("Classic" = 1, "Plotly" = 2),
+                                              #            selected = 2),
+                                              textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                              p("Kendrick mass:", textOutput("kendrickmass", inline=T)),
+                                              sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
+        												                          value = 0, step = 0.1, round = 0),
+                                              sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
+                                              checkboxGroupInput("kendrickSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+                                              hr()
+                                             # actionButton("calculbutton", label = "Calculate and Plot")
+                                          )
+                                      ),
+                                      column(
+                                          width = 9,
+                                          box(
+                                            title = "Kendrick plot",
+                                            width = 12,
+                                            status = "primary",
+                                            jqui_resizable(plotlyOutput("kendrickPlot", height="100%")),
+                                            downloadSvgButton("kendrickplot", "Download plot as svg (vector format)")
+                                          ),
+                                          box(
+                                            title = "Selected marker(s) table",
+                                            width = 12,
+                                            status = "primary",
+                                            dataTableOutput("kendrickSelectedMarkerTable"),
+                                            actionButton("kendrick_resetSelection", "Reset selection"),
+                                            downloadCsvButton("kendrickSelMarkers", "Download table as csv file"),
+                                            saveMtButton("Selected markers from Kendrick plot", "Save markertable in memory"),
+                                            htmlOutput("Selected markers from Kendrick plot-savemt", inline = T)
+                                          ),
+                                          box(title = "Selected marker(s)",
+                                             width = 12,
+                                             p("Select (click) a marker in the plot above"),
+                                             jqui_resizable(plotlyOutput("kendrickSelectedMarkerPlot"))
+                                          )
+                                      )
                                 )
                         ),
 
 
 								tabItem(tabName = "vankrevelenplot",
 								        fluidRow(
-								          box(width=3,
-								              title = "Van Krevelen plot",
-								              status = "primary",
-								              selectInput("xratio", label = "Ratio for x axis",
-								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
-								                          selected = 1),
-								              selectInput("yratio", label = "Ratio for y axis",
-								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
-								                          selected = 2),
-								              checkboxGroupInput("vanKrevelenSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
-								              ),
-								          box(width=9,
-								              title = "Van Krevelen plot",
-								              status= "primary",
-								              collapsible = T)
+                                            column(
+                                                width = 3,
+        								          box(width=12,
+        								              title = "Van Krevelen plot",
+        								              status = "primary",
+        								              selectInput("xratio", label = "Ratio for x axis",
+        								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+        								                          selected = 1),
+        								              selectInput("yratio", label = "Ratio for y axis",
+        								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+        								                          selected = 2),
+        								              checkboxGroupInput("vanKrevelenSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
+        								              )
+                                                  ),
+                                                  column(
+                                                      width = 9,
+            								          box(width=12,
+            								              title = "Van Krevelen plot",
+            								              status= "primary",
+            								              collapsible = T)
+                                                  )
 								        )
 								        ),
 																								# summary statistics
 								tabItem(tabName = "basicstats",
 								        fluidRow(
-								          box(width=3,
-								              title = "Basic stats",
-								              status="primary",
-								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
-								          ),
-								          box(width = 9,
-								              title = "Number of marker per sample",
-								              status = "primary",
-                                              tableOutput("markernumbersinsamples"),
-								              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
-								              collapsible = T,
-								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500))
-								          ),
-								          box(width = 9,
-								              title = "Properties of markers - Average table",
-								              status = "primary",
-								              collapsible = T,
-								              tableOutput("average")
-								          ),
-								          box(width = 9,
-								              title = "Properties of markers - Distribution",
-								              status = "primary",
-								              collapsible = T,
-								              selectInput("distributionaxis", label = "Distribution type",
-								                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
-								                          selected = 1),
-								              jqui_resizable(plotlyOutput("distribution", height = 500))
-								              )
+                                            column(
+                                                width = 3,
+        								          box(width=12,
+        								              title = "Basic stats",
+        								              status="primary",
+        								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
+        								          )
+                                              ),
+                                            column(
+                                               width = 9,
+        								          box(width = 12,
+        								              title = "Number of marker per sample",
+        								              status = "primary",
+                                                      tableOutput("markernumbersinsamples"),
+        								              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
+        								              collapsible = T,
+        								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500))
+        								          ),
+        								          box(width = 12,
+        								              title = "Properties of markers - Average table",
+        								              status = "primary",
+        								              collapsible = T,
+        								              tableOutput("average")
+        								          ),
+        								          box(width = 12,
+        								              title = "Properties of markers - Distribution",
+        								              status = "primary",
+        								              collapsible = T,
+        								              selectInput("distributionaxis", label = "Distribution type",
+        								                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
+        								                          selected = 1),
+        								              jqui_resizable(plotlyOutput("distribution", height = 500))
+        								              )
+                                                  )
 								          )
 								        ),
 
 								tabItem(tabName = "comparison",
 								        fluidRow(
-								          box(width=3,
-								              title = "Group Comparison",
-								              selectInput("Graphtype", label = "Comparison plot type",
-								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
-								                          selected = 1),
-								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
-								                           min=2, max=5, step=1),
-								              conditionalPanel("input.Nbgroups==2",
-								                               uiOutput("2compGroupList1"),
-								                               uiOutput("2compGroupList2")),
-								              conditionalPanel("input.Nbgroups==3",
-								                               uiOutput("3compGroupList1"),
-								                               uiOutput("3compGroupList2"),
-								                               uiOutput("3compGroupList3")),
-								              conditionalPanel("input.Nbgroups==4",
-								                               uiOutput("4compGroupList1"),
-								                               uiOutput("4compGroupList2"),
-								                               uiOutput("4compGroupList3"),
-								                               uiOutput("4compGroupList4")),
-								              conditionalPanel("input.Nbgroups==5",
-								                               uiOutput("compGroupList1"),
-								                               uiOutput("compGroupList2"),
-								                               uiOutput("compGroupList3"),
-								                               uiOutput("compGroupList4"),
-								                               uiOutput("compGroupList5"))
-								              ),
-								          box(width = 9,
-								              title = "Comparison plot",
-								              jqui_resizable(plotOutput("comparisonplot", height = 500))
+                                            column(
+                                                width = 3,
+                                                box(width=12,
+    								              title = "Group Comparison",
+    								              selectInput("Graphtype", label = "Comparison plot type",
+    								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
+    								                          selected = 1),
+    								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+    								                           min=2, max=5, step=1),
+    								              conditionalPanel("input.Nbgroups==2",
+    								                               uiOutput("2compGroupList1"),
+    								                               uiOutput("2compGroupList2")),
+    								              conditionalPanel("input.Nbgroups==3",
+    								                               uiOutput("3compGroupList1"),
+    								                               uiOutput("3compGroupList2"),
+    								                               uiOutput("3compGroupList3")),
+    								              conditionalPanel("input.Nbgroups==4",
+    								                               uiOutput("4compGroupList1"),
+    								                               uiOutput("4compGroupList2"),
+    								                               uiOutput("4compGroupList3"),
+    								                               uiOutput("4compGroupList4")),
+    								              conditionalPanel("input.Nbgroups==5",
+    								                               uiOutput("compGroupList1"),
+    								                               uiOutput("compGroupList2"),
+    								                               uiOutput("compGroupList3"),
+    								                               uiOutput("compGroupList4"),
+    								                               uiOutput("compGroupList5"))
+    								              )
+                                          ),
+                                          column(
+                                              width = 9,
+    								          box(width = 12,
+    								              title = "Comparison plot",
+    								              jqui_resizable(plotOutput("comparisonplot", height = 500))
+                                              )
                                           )
                                       )
                                   ),
@@ -523,7 +550,9 @@ ui <- dashboardPage(skin = "blue",
 
 								tabItem(tabName = "pca",
 								        fluidRow(
-								          box(width = 3,
+                          column(
+                              width = 3,
+								          box(width = 12,
 								              title = "Statistics: PCA",
 								              status = "primary",
 								              collapsible = TRUE,
@@ -540,26 +569,27 @@ ui <- dashboardPage(skin = "blue",
                                               checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
 								              actionButton("pcacalcbutton", "Calculate and plot")
-								          ),
-
-
+								          )
+                                      ),
+                                      column(
+                                          width = 9,
 								          box(
 								            title = "Principal Component Analysis - Samples plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%"))),
                                             downloadSvgButton("pcaIndPlot", "Download plot as svg (vector format)")
-),
-box(
-title = "Scree plot",
-width = 9,
-status = "primary",
-withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%"))),
-downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
-),
+                                        ),
+                                        box(
+                                        title = "Scree plot",
+                                        width = 12,
+                                        status = "primary",
+                                        withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%"))),
+                                        downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
+                                        ),
 								          box(
 								            title = "PCA - Markers plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
                             selectInput("pcamarkerplottype", label = "Type of marker",
                                         choices = list("point" = 1, "proportional to max intensity" = 2),
@@ -570,7 +600,7 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								          ),
             box(
                            title = "Selected marker(s) table",
-                           width = 9,
+                           width = 12,
                            status = "primary",
                            dataTableOutput("pcaSelectedMarkerTable"),
                            actionButton("pca_resetSelection", "Reset selection"),
@@ -579,13 +609,13 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
                            htmlOutput("Selected markers from PCA-savemt", inline = T)
          ),				          box(
 								            title = "Selected marker summary plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot")),
                                             downloadSvgButton("pcaSelectedMarkerPlot", "Download plot as svg (vector format)")
-
-
-                                                                                                                                          )					          )
+                                        )
+                                    )
+                                    )
 								        ),
 
 								#7th tab-content : OPLS
