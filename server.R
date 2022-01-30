@@ -742,25 +742,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 # Summary statistics
 # ---
 
-    filteredData <- reactive({
-      datamatrix <- dataTable0()[[1]]
-      dtfiltered <- dtfilter(datamatrix, input$summary_threshold)
-      return(dtfiltered)
-    })
 
-    # Render the filtered data table to display it on the first panel
-    output$filtereddata <- renderDT(
-      filteredData(),
-      style = "bootstrap",
-      filter = "top",
-      options = list(scrollX = TRUE)
-    )
-
-    # Summary boxplots
-    output$summaryBoxplots <- renderPlotly({
-      if (!is.null(filteredData()))
-      summaryBoxplots(filteredData(), session)
-    })
 
 # Basic stats
 # ---
@@ -772,20 +754,41 @@ output$markernumbersinsamples <- renderTable({
 })
 
     output$MarkersbySample <- renderPlotly({
-      NbMarker(dataTable0()[[1]], dataTable0()[[2]])
+      NbMarker(mt_dataTable()[[1]], mt_dataTable()[[2]])
     })
 
     output$average<- renderTable({
-      Propaverage(dataTable0()[[1]], input$basicStatsSamples)
+      Propaverage(mt_dataTable()[[1]], input$basicStatsSamples)
     })
 
     output$distribution<- renderPlotly({
-      distribution(dataTable0()[[1]], input$basicStatsSamples, input$distributionaxis)
+      distribution(mt_dataTable()[[1]], input$basicStatsSamples, input$distributionaxis)
     })
 
 
 # Group comparison
 # ---
+
+filteredData <- reactive({
+  datamatrix <- mt_dataTable()[[1]]
+  dtfiltered <- dtfilter(datamatrix, input$comp_intensitythreshold)
+  return(dtfiltered)
+})
+
+# Render the filtered data table
+output$filtereddata <- renderDT(
+  filteredData(),
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+)
+
+# Summary boxplots
+output$summaryBoxplots <- renderPlotly({
+  if (!is.null(filteredData()))
+  summaryBoxplots(filteredData(), session)
+})
+
     output$`2compGroupList1`<- renderUI({
       selectizeInput(
         '2compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
@@ -858,7 +861,7 @@ output$markernumbersinsamples <- renderTable({
     })
 
     compgroupsamples <- reactive({
-      samplemetadata<-dataTable0()[[2]]
+      samplemetadata<-mt_dataTable()[[2]]
 
       if(input$Nbgroups == 2) {
         req(input$`2compGroupList1`)
@@ -920,9 +923,13 @@ output$markernumbersinsamples <- renderTable({
       return(dt)
     })
 
-
+    GrpComp <- eventReactive(input$compcalcbutton,
+      {
+       Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+    })
     output$comparisonplot <- renderPlot({
-      Grpcomp(dataTable0()[[1]], compgroupsamples(), input$Graphtype)
+      req(GrpComp())
+      GrpComp()
     })
 
 # Correlations

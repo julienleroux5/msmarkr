@@ -36,7 +36,7 @@ source("pca.R")
 source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
-source("sample comparison fonction.R")
+source("groupComparison.R")
 source("basic stats fonctions.R")
 source("modules.R")
 
@@ -439,6 +439,7 @@ ui <- dashboardPage(skin = "blue",
     								              selectInput("Graphtype", label = "Comparison plot type",
     								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
     								                          selected = 1),
+    								              numericInput("comp_intensitythreshold", "Marker intensity threshold", min = 0, max = 50000, value = 0, step = 1),
     								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
     								                           min=2, max=5, step=1),
     								              conditionalPanel("input.Nbgroups==2",
@@ -458,7 +459,8 @@ ui <- dashboardPage(skin = "blue",
     								                               uiOutput("compGroupList2"),
     								                               uiOutput("compGroupList3"),
     								                               uiOutput("compGroupList4"),
-    								                               uiOutput("compGroupList5"))
+    								                               uiOutput("compGroupList5")),
+    								              actionButton("compcalcbutton", "Calculate")
     								              )
                                           ),
                                           column(
