@@ -714,9 +714,16 @@ ui <- dashboardPage(skin = "blue",
                                                             width = 12,
                                                             collapsible = TRUE,
                                                             status = "primary",
-                                                            title = "Marker 1 selection",
+                                                            title = "Kendrick analysis results: markers",
                                                             dataTableOutput("ka_datatable"),
                                                             actionButton("ka_resetSelection", "Reset selection"),
+                                                            downloadCsvButton("ka_markers", "Download table as csv file")
+                                                        ),
+                                                        box(
+                                                            width = 12,
+                                                            collapsible = TRUE,
+                                                            status = "primary",
+                                                            title = "Kendrick analysis plot",
                                                             withSpinner(jqui_resizable(plotlyOutput("ka_kendrickPlot", height = "100%"))),
                                                             downloadSvgButton("ka_kendrickplot", "Download plot as svg (vector format)")
                                                         )

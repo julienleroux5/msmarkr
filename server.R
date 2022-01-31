@@ -1531,6 +1531,8 @@ output$cor_correlatedMarkerTable = renderDT(
      filter = "top",
      options = list(scrollX = TRUE)
      )
+     # download handler for marker table from Kendrick analysis
+         downloadCsvTable("ka_markers", kaKendrickResults)
 
      # render Kendrick plot
    ka_kendrickPlotlyObj <- reactive({
