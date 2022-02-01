@@ -1516,13 +1516,17 @@ output$cor_correlatedMarkerTable = renderDT(
 
      output$ka_kendrickmass <- renderText({
        masses <- kaKendrickMasses()
+       if (input$ka_mode == 2) {
+         -masses["exactmass"][1,]
+       } else {
        masses["exactmass"][1,]
+     }
      })
 
      kaKendrickResults <- eventReactive(input$ka_calcbutton, {
        req(input$ka_sample1)
        req(input$ka_sample2)
-       kendrickComp(mt_dataTable()[[1]], input$ka_sample1, input$ka_sample2, kaKendrickMasses(), input$ka_diffthreshold)
+       kendrickComp(mt_dataTable()[[1]], input$ka_sample1, input$ka_sample2, kaKendrickMasses(), input$ka_mode, input$ka_diffthreshold)
      })
 
      output$ka_datatable <- renderDT(

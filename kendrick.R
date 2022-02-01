@@ -24,7 +24,7 @@ calcKendrick <- function(datamatrix, samplelist, masses){
   return(dt)
 }
 
-kendrickComp <- function(datamatrix, sample1, sample2, masses, diffthreshold){
+kendrickComp <- function(datamatrix, sample1, sample2, masses, mode, diffthreshold){
   s1 <- noquote(sample1)
   s2 <- noquote(sample2)
 
@@ -56,7 +56,11 @@ dtincfiltered <- dtinc[dtinc[,KMDR] %in% intersect(dtdec[,KMDR], dtinc[,KMDR]),]
 # dtdecfiltered <- dtdecfiltered[`SIAAP Avant O3 HLB_replicate_1`>5000]
 # dtincfiltered <- dtincfiltered[`SIAAP Après O3 HLB_replicate_1`>5000]
 
-rexactmass <- round(masses["exactmass"][1,],0)
+if (mode == 1) {
+  rexactmass <- round(masses["exactmass"][1,],0)
+} else {
+  rexactmass <- -round(masses["exactmass"][1,],0)
+}
 precursors <- dt3[dt3[,KMR] %in% intersect(dtdecfiltered[,KMR], dtincfiltered[,KMR-rexactmass]),]
 products <- dt3[dt3[,KMR] %in% intersect(dtdecfiltered[,KMR+rexactmass], dtincfiltered[,KMR]),]
 
@@ -68,17 +72,24 @@ products <- products[inc==T]
 #precursors[,productsrt:=products[,RetentionTime] %in% intersect(precursors[,NKM], products[,NKM-16]),]
 
 precursors[,NKMprod:=NKM+rexactmass]
+precursors[,NKMprod2:=NKMprod]
+
 precursors[, join_KMR:=KMR]
 products[, join_KMR:=KMR]
 
 # merge lines with NKMprod = NKM
 setkey(precursors, NKMprod, join_KMR)
 setkey(products, NKM, join_KMR)
-merge <- precursors[products, roll = T] # difference with merge ?
+if (mode == 1) {
+  merge <- precursors[products, roll = T] # difference with merge ?
+  merge[,NKMprec:=NKM]
+} else {
+  merge <- products[precursors, roll=T]
+  merge[,NKMprec:=i.NKM]
+}
+#table <- merge[merge[,RetentionTime] < merge[,i.RetentionTime]]
 
-table <- merge[merge[,RetentionTime] < merge[,i.RetentionTime]]
-
-return(table)
+return(merge)
 # dans l'autre sens
 merge2 <- products[precursors, roll = -Inf]
 df2 <- test2[test2[,RetentionTime] < test2[,i.RetentionTime]]
@@ -136,7 +147,7 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
 
   # df<-df%>%filter(value>threshold)
   # radius <- sqrt(df$value/ pi) * 0.5
-  p <- plot_ly(type='scattergl', mode = "markers", x = ~KMn, y = ~KMD, data=df, size=~value, sizes = bubblesize, split = df$variable, key = ~PrimaryId, source="kendrickselect",
+  p <- plot_ly(type='scattergl', mode = "mCH2arkers", x = ~KMn, y = ~KMD, data=df, size=~value, sizes = bubblesize, split = df$variable, key = ~PrimaryId, source="kendrickselect",
                marker = list(
                  symbol = 'circle',
                  sizemode = 'diameter',
@@ -160,11 +171,11 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
 # Kendrick analysis plot
 
 ka_kendrickPlot <- function(df, threshold, bubblesize, session){
-  p <- plot_ly(x = df[,NKM], y = df[,KMD], type = "scatter",
+  p <- plot_ly(x = df[,NKMprec], y = df[,KMD], type = "scatter", name = "sample 1",
                            marker = list(size=10, color='rgba(255,90,90,.9'),
                            text = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime])
                            )
-p <- add_trace(p, x=df[,NKMprod], y=df[,i.KMD],
+p <- add_trace(p, x=df[,NKMprod2], y=df[,i.KMD], name = "sample 2",
                              marker = list(size=10, color='rgba(90,90,90,.9'),
                              text = paste("RT (min):", df[,i.RetentionTime], "; m/z:", df[,i.mz], "; Drift Time (ms):", df[,i.DriftTime])
                              )
