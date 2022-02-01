@@ -1541,7 +1541,7 @@ output$cor_correlatedMarkerTable = renderDT(
      # render Kendrick plot
    ka_kendrickPlotlyObj <- reactive({
      req(input$kendrickSamples)
-     ka_kendrickPlot(kaKendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
+     ka_kendrickPlot(kaKendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, input$ka_sample1, input$ka_sample2, session)
    })
    output$ka_kendrickPlot <- renderPlotly({
       ka_kendrickPlotlyObj()

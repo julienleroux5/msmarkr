@@ -170,12 +170,12 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
 
 # Kendrick analysis plot
 
-ka_kendrickPlot <- function(df, threshold, bubblesize, session){
-  p <- plot_ly(x = df[,NKMprec], y = df[,KMD], type = "scatter", name = "sample 1",
+ka_kendrickPlot <- function(df, threshold, bubblesize, sample1, sample2, session){
+  p <- plot_ly(x = df[,NKMprec], y = df[,KMD], type = "scatter", name = sample1,
                            marker = list(size=10, color='rgba(255,90,90,.9'),
                            text = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime])
                            )
-p <- add_trace(p, x=df[,NKMprod2], y=df[,i.KMD], name = "sample 2",
+p <- add_trace(p, x=df[,NKMprod2], y=df[,i.KMD], name = sample2,
                              marker = list(size=10, color='rgba(90,90,90,.9'),
                              text = paste("RT (min):", df[,i.RetentionTime], "; m/z:", df[,i.mz], "; Drift Time (ms):", df[,i.DriftTime])
                              )
