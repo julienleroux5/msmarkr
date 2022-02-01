@@ -179,5 +179,9 @@ p <- add_trace(p, x=df[,NKMprod2], y=df[,i.KMD], name = sample2,
                              marker = list(size=10, color='rgba(90,90,90,.9'),
                              text = paste("RT (min):", df[,i.RetentionTime], "; m/z:", df[,i.mz], "; Drift Time (ms):", df[,i.DriftTime])
                              )
+p <- layout(p,
+           xaxis=list(title="Nominal Kendrick Mass"),
+           yaxis = list(title="Kendrick Mass Defect")
+         )
 p
 }
