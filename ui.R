@@ -472,7 +472,8 @@ ui <- dashboardPage(skin = "blue",
                                               width = 9,
     								          box(width = 12,
     								              title = "Comparison plot",
-    								              jqui_resizable(plotOutput("comparisonplot", height = 500))
+    								              jqui_resizable(plotOutput("comparisonplot", height = 500)),
+                                                  downloadButton("grpcomp_plot", "Download plot as svg (vector format)")
                                               )
                                           )
                                       )
