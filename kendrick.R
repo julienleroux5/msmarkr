@@ -24,7 +24,86 @@ calcKendrick <- function(datamatrix, samplelist, masses){
   return(dt)
 }
 
+kendrickComp <- function(datamatrix, sample1, sample2, masses, mode, diffthreshold){
+  s1 <- noquote(sample1)
+  s2 <- noquote(sample2)
 
+dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", ..s1, ..s2), with=F]
+dt2 <- melt(dt, id=c("PrimaryId","mz","DriftTime","RetentionTime"))
+dt2 <- dt2[value>0,]
+kendrickratio <- masses$kendrickratio[1]
+dt2[,KM:=mz*kendrickratio]
+dt2[,NKM:=round(KM,0)]
+dt2[,KMD:=NKM-KM] # not rounded now as in calcKendrick() function, check if needed
+dt3 <- dcast(dt2, PrimaryId + mz + DriftTime + RetentionTime + KM + NKM + KMD ~ variable, fill=0)
+
+dt3[,inc:=ifelse((dt3[,..s2]-dt3[,..s1])*100/dt3[,..s2]>diffthreshold,T,F)]
+dt3[,dec:=ifelse((dt3[,..s1]-dt3[,..s2])*100/dt3[,..s1]>diffthreshold,T,F)]
+dt3[, KMR:=round(KM/5,4)*5]
+dt3[, KMDR:=round(KMD*5,3)/5]
+
+dtinc <- dt3[inc==TRUE]
+dtdec <- dt3[dec==TRUE]
+
+# can be deleted, check: dtdec <- dtdec[,KMO:=KM+16]
+# check if needed: dtdecinc <- dt[inc==T | dec==T]
+
+# filter all peaks having same KMD values in precursors table (dtdec) and products table (dtinc)
+dtdecfiltered <- dtdec[dtdec[,KMDR] %in% intersect(dtdec[,KMDR], dtinc[,KMDR]),]
+dtincfiltered <- dtinc[dtinc[,KMDR] %in% intersect(dtdec[,KMDR], dtinc[,KMDR]),]
+
+# apply intensity threshold
+# dtdecfiltered <- dtdecfiltered[`SIAAP Avant O3 HLB_replicate_1`>5000]
+# dtincfiltered <- dtincfiltered[`SIAAP Après O3 HLB_replicate_1`>5000]
+
+if (mode == 1) {
+  rexactmass <- round(masses["exactmass"][1,],0)
+} else {
+  rexactmass <- -round(masses["exactmass"][1,],0)
+}
+precursors <- dt3[dt3[,KMR] %in% intersect(dtdecfiltered[,KMR], dtincfiltered[,KMR-rexactmass]),]
+products <- dt3[dt3[,KMR] %in% intersect(dtdecfiltered[,KMR+rexactmass], dtincfiltered[,KMR]),]
+
+#keep precursors decreasing in 2nd sample and products increasing in 2nd sample => maybe do this step earlier
+precursors <- precursors[dec==T]
+products <- products[inc==T]
+
+# bizarre:
+#precursors[,productsrt:=products[,RetentionTime] %in% intersect(precursors[,NKM], products[,NKM-16]),]
+
+precursors[,NKMprod:=NKM+rexactmass]
+precursors[,NKMprod2:=NKMprod]
+
+precursors[, join_KMR:=KMR]
+products[, join_KMR:=KMR]
+
+# merge lines with NKMprod = NKM
+setkey(precursors, NKMprod, join_KMR)
+setkey(products, NKM, join_KMR)
+if (mode == 1) {
+  merge <- precursors[products, roll = T] # difference with merge ?
+  merge[,NKMprec:=NKM]
+} else {
+  merge <- products[precursors, roll=T]
+  merge[,NKMprec:=i.NKM]
+}
+#table <- merge[merge[,RetentionTime] < merge[,i.RetentionTime]]
+
+return(merge)
+# dans l'autre sens
+merge2 <- products[precursors, roll = -Inf]
+df2 <- test2[test2[,RetentionTime] < test2[,i.RetentionTime]]
+noxides <- test2[test2[,RetentionTime] < test2[,i.RetentionTime]]
+
+
+# avec merge, a l'air de donner le meme graph que le premier rolling join
+products2 <- products
+setnames(products2, "NKM", "NKMprod")
+test3 <- merge(precursors, products2, by = "NKMprod", allow.cartesian=T)
+
+noxides3 <- test3[test3[,RetentionTime.x] < test3[,RetentionTime.y]]
+
+}
 
 
 #version jeremy
@@ -68,7 +147,7 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
 
   # df<-df%>%filter(value>threshold)
   # radius <- sqrt(df$value/ pi) * 0.5
-  p <- plot_ly(type='scattergl', mode = "markers", x = ~KMn, y = ~KMD, data=df, size=~value, sizes = bubblesize, split = df$variable, key = ~PrimaryId, source="kendrickselect",
+  p <- plot_ly(type='scattergl', mode = "mCH2arkers", x = ~KMn, y = ~KMD, data=df, size=~value, sizes = bubblesize, split = df$variable, key = ~PrimaryId, source="kendrickselect",
                marker = list(
                  symbol = 'circle',
                  sizemode = 'diameter',
@@ -87,4 +166,18 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
               legend = list(x=0, y=-0.3, orientation = 'h', itemsizing='constant')
             )
   return(p)
+}
+
+# Kendrick analysis plot
+
+ka_kendrickPlot <- function(df, threshold, bubblesize, session){
+  p <- plot_ly(x = df[,NKMprec], y = df[,KMD], type = "scatter", name = "sample 1",
+                           marker = list(size=10, color='rgba(255,90,90,.9'),
+                           text = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime])
+                           )
+p <- add_trace(p, x=df[,NKMprod2], y=df[,i.KMD], name = "sample 2",
+                             marker = list(size=10, color='rgba(90,90,90,.9'),
+                             text = paste("RT (min):", df[,i.RetentionTime], "; m/z:", df[,i.mz], "; Drift Time (ms):", df[,i.DriftTime])
+                             )
+p
 }

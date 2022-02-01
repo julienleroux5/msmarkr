@@ -61,7 +61,8 @@ ui <- dashboardPage(skin = "blue",
                             menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
 						    menuSubItem("Correlations", tabName = "correlations", icon = icon("chart-line")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
-  						    menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
+                            menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon")),
+  						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
                       )
                       )
                     ),
@@ -685,7 +686,53 @@ ui <- dashboardPage(skin = "blue",
 								          )
 
 								          ) # end FluidRow
-								        ) #end tabItem
+                                      ), #end tabItem
+
+                                      # Kendrick analysis
+                                      tabItem(tabName = "kendrickanalysis",
+                                                fluidRow(
+                                                    column(
+                                                        width = 3,
+                                                        box(
+                                                            width = 12,
+                                                            collapsible = TRUE,
+                                                            title = "Kendrick analysis between two samples",
+                                                            status = "primary",
+                                                            p("This option finds markers with similar Kendrick Mass Defect (KMD) values and separated by a chosen mass (selected atom or group) in two different samples. This can be useful to find couples of precursors/products for a reaction (e.g., hydroxylation, chlorination...)"),
+                                                            textInput("ka_ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                                            selectInput("ka_mode", label = "Mode",
+                                                                        choices = list("addition" = 1, "removal" = 2),
+                                                                        selected = 1),
+                                                            p("Kendrick mass:", textOutput("ka_kendrickmass", inline=T)),
+                                                            uiOutput("ka_sample1"),
+                                                            uiOutput("ka_sample2"),
+                                                            sliderInput("ka_diffthreshold", "Difference threshold (%)", min = 0, max = 100,
+                                                                        value = 20, step = 5, round = 0),
+                                                                  actionButton("ka_calcbutton", "Calculate")
+                                                        )
+                                                    ),
+                                                    column(
+                                                        width = 9,
+                                                        box(
+                                                            width = 12,
+                                                            collapsible = TRUE,
+                                                            status = "primary",
+                                                            title = "Kendrick analysis results: markers",
+                                                            dataTableOutput("ka_datatable"),
+                                                            actionButton("ka_resetSelection", "Reset selection"),
+                                                            downloadCsvButton("ka_markers", "Download table as csv file")
+                                                        ),
+                                                        box(
+                                                            width = 12,
+                                                            collapsible = TRUE,
+                                                            status = "primary",
+                                                            title = "Kendrick analysis plot",
+                                                            withSpinner(jqui_resizable(plotlyOutput("ka_kendrickPlot", height = "100%"))),
+                                                            downloadSvgButton("ka_kendrickplot", "Download plot as svg (vector format)")
+                                                        )
+                                                       )
+                                                   ) # end fluidRow
+                                               ) # end tabItem
 								) #end tabItems
                                                                                                                               ) #end dashboardBody
                     ) #end dashboardPage

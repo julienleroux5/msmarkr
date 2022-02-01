@@ -487,6 +487,8 @@ output$markertables <- renderMenu({
     updateCheckboxGroupInput(session, "vanKrevelenSamples", "Select sample(s)", choices = x, selected=x[1])
     updateCheckboxGroupInput(session, "basicStatsSamples", "Select sample(s)", choices = x, selected=x[1])
     updateCheckboxGroupInput(session, "pcaSamples", "Select sample(s)", choices = x, selected=x)
+    updateSelectInput(session, "ka_sample1", choices = x, selected = NULL)
+    updateSelectInput(session, "ka_sample2", choices = x, selected = NULL)
   })
 
   selecteddata <- reactive({
@@ -1491,5 +1493,60 @@ output$cor_correlatedMarkerTable = renderDT(
         downloadSvgPlot("oplsScorePlot", oplsScorePlotlyObj)
         downloadSvgPlot("oplsSPlot", oplsSPlotlyObj)
         downloadSvgPlot("oplsSelectedMarkerPlot", oplsSelectedMarkerPlotObj)
+
+
+
+     # Kendrick analysis
+     # -----------------
+
+     output$ka_sample1 <- renderUI({
+      selectizeInput(
+        'ka_sample1', 'Select first sample:', choices = mt_samplelist(), multiple = FALSE
+      )
+     })
+     output$ka_sample2 <- renderUI({
+      selectizeInput(
+        'ka_sample2', 'Select second sample:', choices = mt_samplelist(), multiple = FALSE
+      )
+     })
+     kaKendrickMasses <- reactive({
+       req(input$ka_ratiogroup)
+       masses <- kendrickMassCalc(input$ka_ratiogroup)
+     })
+
+     output$ka_kendrickmass <- renderText({
+       masses <- kaKendrickMasses()
+       if (input$ka_mode == 2) {
+         -masses["exactmass"][1,]
+       } else {
+       masses["exactmass"][1,]
+     }
+     })
+
+     kaKendrickResults <- eventReactive(input$ka_calcbutton, {
+       req(input$ka_sample1)
+       req(input$ka_sample2)
+       kendrickComp(mt_dataTable()[[1]], input$ka_sample1, input$ka_sample2, kaKendrickMasses(), input$ka_mode, input$ka_diffthreshold)
+     })
+
+     output$ka_datatable <- renderDT(
+     kaKendrickResults(),
+     style = "bootstrap",
+     filter = "top",
+     options = list(scrollX = TRUE)
+     )
+     # download handler for marker table from Kendrick analysis
+         downloadCsvTable("ka_markers", kaKendrickResults)
+
+     # render Kendrick plot
+   ka_kendrickPlotlyObj <- reactive({
+     req(input$kendrickSamples)
+     ka_kendrickPlot(kaKendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
+   })
+   output$ka_kendrickPlot <- renderPlotly({
+      ka_kendrickPlotlyObj()
+   })
+   # download Handler for Kendrick Plot
+ downloadSvgPlot("ka_kendrickplot", ka_kendrickPlotlyObj)
 
 } #end of server function
