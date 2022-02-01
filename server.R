@@ -989,13 +989,15 @@ output$summaryBoxplots <- renderPlotly({
       return(dt)
     })
 
-    GrpComp <- eventReactive(input$compcalcbutton,
-      {
-       Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
-    })
+    # GrpComp <- reactive(
+    # #eventReactive(input$compcalcbutton,
+    #   {
+    #    Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+    # })
     output$comparisonplot <- renderPlot({
-      req(GrpComp())
-      GrpComp()
+      Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+      # req(GrpComp())
+      # GrpComp()
     })
 
 # Correlations

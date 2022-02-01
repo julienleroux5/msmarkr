@@ -464,8 +464,8 @@ ui <- dashboardPage(skin = "blue",
     								                               uiOutput("compGroupList2"),
     								                               uiOutput("compGroupList3"),
     								                               uiOutput("compGroupList4"),
-    								                               uiOutput("compGroupList5")),
-    								              actionButton("compcalcbutton", "Calculate")
+    								                               uiOutput("compGroupList5"))
+    								              #actionButton("compcalcbutton", "Calculate")
     								              )
                                           ),
                                           column(
