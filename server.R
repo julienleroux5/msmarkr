@@ -19,18 +19,18 @@ server <- function(input, output, session) {
         if (is.null(inFile)) return(NULL)
         datafile <- fread(inFile$datapath)
         #datafile <- fread("MarkerTable-ozone-pos.csv")
-        dt <- markertablePrep(datafile)
+        dt <- markertablePrep(datafile, inFile$name)
       }
       else if (input$dataType == 2) {
         inFile <- input$file1
         if (is.null(inFile)) return(NULL)
         datafile <- readRDS(inFile$datapath)
         #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
-        dt <- markertablePrepRds(datafile)
+        dt <- markertablePrepRds(datafile, inFile$name)
       }
       else {
         datafile <- fread("markertablePFA.csv")
-        dt <- markertablePrep(datafile)
+        dt <- markertablePrep(datafile, "markertablePFA.csv")
       }
       return(dt)
     }
@@ -41,6 +41,10 @@ server <- function(input, output, session) {
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )
+  # show markertable name
+  output$mtname <- renderText({
+    dataTable0()[[3]]$mtname
+  })
   # render number of markers
   output$markernumber <- renderText({
     nrow(dataTable0()[[1]])#[,.N]
@@ -208,7 +212,7 @@ server <- function(input, output, session) {
   )
 
   # save markertable in memory
-  saveMt("Filtered markertable", dataTable1, mt_dataTable, reactive(mt_list))
+  saveMt("Filtered markertable", dataTable1, mt_dataTable, dataTable0()[[3]], reactive(mt_list))
 
   #my code ? if need to keep, modify dataTable1$df by mt_dataTable
   observeEvent(input$missingvaluesbutton,
@@ -429,6 +433,10 @@ mt_samplemetadata <- reactive(
     #colnames(dataTable0())[6:ncol(dataTable0())]
   }
 )
+# show markertable name
+output$mt_mtname <- renderText({
+  mt_dataTable()[[3]]$mtname
+})
 # render number of markers
 output$mt_markernumber <- renderText({
   mt_dataTable()[[1]][,.N]

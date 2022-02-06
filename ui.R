@@ -26,7 +26,7 @@ library(UpSetR)
 library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
-source("load-data.R")
+source("loadData.R")
 source("kendrick.R")
 source("rawPlot.R")
 # source("markerSummaryPlot.R")
@@ -121,6 +121,7 @@ ui <- dashboardPage(skin = "blue",
 																		title = "Information about imported marker table",
 																		width = 12,
 																		collapsible = TRUE,
+                                    "Name:", textOutput("mtname", inline = T), br(),
 																		"Number of markers:", textOutput("markernumber"),
 																		"Number of samples:", textOutput("samplenumber"),
                                     "Sample metadata:", tableOutput("samplemetadata")
@@ -233,6 +234,7 @@ ui <- dashboardPage(skin = "blue",
                                                                         title = "Information about the selected marker table",
                                                                         status = "primary",
                                                                         collapsible = T,
+                                                                        "Name of imported raw marker table:", textOutput("mt_mtname", inline = T), br(),
                                                                         "Number of markers:", textOutput("mt_markernumber"),
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
                                                                         "Sample metadata:", tableOutput("mt_samplemetadata")

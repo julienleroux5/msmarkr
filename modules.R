@@ -28,7 +28,7 @@ saveMtButton <- function(id, label) {
   actionButton(ns("savemt"), label = label, icon = icon("database"))
 }
 
-saveMt <- function(id, table, mt_dataTable, mt_list) {
+saveMt <- function(id, table, mt_dataTable, mtmetadata, mt_list) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -38,7 +38,7 @@ saveMt <- function(id, table, mt_dataTable, mt_list) {
       samplemetadata <- mt_dataTable()[[2]]
       mt_list <- mt_list()
       mtname <- substr(ns("savemt"), 1, nchar(ns("savemt"))-7)
-      mt_list[[mtname]] <- list(selectedMarkers, samplemetadata)
+      mt_list[[mtname]] <- list(selectedMarkers, samplemetadata, mtmetadata)
       output$savemt <- renderUI({
         tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
       })
