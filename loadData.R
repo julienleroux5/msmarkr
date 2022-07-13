@@ -31,7 +31,7 @@ markertablePrep <- function(dt, mtname){
 #Function to import  a markertable (rds file from R patRoon featureGroups object), prepare and clean the data table, and list all samples
 #library(data.table)
 
-markertablePrepRds <- function(rdsfile){
+markertablePrepRds <- function(rdsfile, mtname){
   #rdsfile <- readRDS("/media/data/julien/marker-table/fGroupsTestCaroopenms.rds")
   dtrows <- names(rdsfile@groups)
   dt <- rdsfile@groups
@@ -60,7 +60,9 @@ markertablePrepRds <- function(rdsfile){
 
   tdt <- cbind(variablemetadata, tdt)
 
-  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
+  mtmetadata <- list("mtname" = mtname)
+
+  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }
