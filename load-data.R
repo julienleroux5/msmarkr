@@ -35,13 +35,19 @@ markertablePrepRds <- function(rdsfile){
   dt <- rdsfile@groups
   tdt <- transpose(dt)
   setnames(tdt, old = names(tdt), new = rdsfile@analysisInfo[["analysis"]])
-  # get table of variables metadata (PrimaryId, m/z and RT of all markers)
+  if (!is.null(rdsfile@groupInfo[["dts"]])) {
+    dts = rdsfile@groupInfo[["dts"]]
+  } else {
+    dts = 0
+  }
+
+  # get table of variables metadata (PrimaryId, m/z, RT and DT (if any) of all markers)
   variablemetadata <- data.table(
     PrimaryId = dtrows,
     mz = rdsfile@groupInfo[["mzs"]],
     RetentionTime = rdsfile@groupInfo[["rts"]] / 60,
-    DriftTime = 0,
-    Comment = 0
+    DriftTime = dts,
+    Comment = NA
     )
     # get table of sample metadata (sample name, sample group ID, sample type)
   samplemetadata <- data.table(
