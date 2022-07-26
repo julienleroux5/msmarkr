@@ -202,7 +202,7 @@ ui <- dashboardPage(skin = "blue",
                                                               p("Number of markers before filtration:", textOutput("markernumberbeforefiltration")),
 												              p("Number of markers after filtration:", textOutput("markernumberafterfiltration")),br(),
                                                               downloadButton("downloadmodifiedmatrix","Download as csv file"),
-                                                              actionButton("modifiedmarkertable", "Save markertable in memory", icon = icon("database")),
+                                                              saveMtButton("Modified markertable", "Save markertable in memory"),
                                                               htmlOutput("Modified markertable-savemt", inline = T)
 												          )
 

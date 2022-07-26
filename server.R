@@ -212,7 +212,7 @@ server <- function(input, output, session) {
   )
 
   # save markertable in memory
-  saveMt("Filtered markertable", dataTable1, mt_dataTable, dataTable0()[[3]], reactive(mt_list))
+  saveMt("Filtered markertable", dataTable1, mt_dataTable, reactive(mt_list))
 
   #my code ? if need to keep, modify dataTable1$df by mt_dataTable
   observeEvent(input$missingvaluesbutton,
@@ -327,16 +327,8 @@ server <- function(input, output, session) {
     }
   )
 
-  # save markertable in memory
-  observeEvent(input$modifiedmarkertable, {
-  samplemetadata <- mt_dataTable()[[2]]
-  samplemetadata <- samplemetadata[SampleName %in% colnames(preprocess_modifiedmt()[,-(1:5)]), ]
-  mtname <- "Modified markertable"
-  mt_list[[mtname]] <- list(preprocess_modifiedmt(), samplemetadata)
-  output$`Modified markertable-savemt` <- renderUI({
-    tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
-  })
-})
+# save markertable in memory
+saveMt("Modified markertable", preprocess_modifiedmt, mt_dataTable, reactive(mt_list))
 
 ## blank substraction
   output$blankSamplesSelection <- renderUI({
