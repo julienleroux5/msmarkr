@@ -409,10 +409,10 @@ ui <- dashboardPage(skin = "blue",
                                             column(
                                                width = 9,
         								          box(width = 12,
-        								              title = "Number of marker per sample",
+        								              title = "Number of markers per sample",
         								              status = "primary",
-                                                      tableOutput("markernumbersinsamples"),
-        								              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
+                                                      dataTableOutput("markernumbersinsamples"), hr(),
+        								              p("The number of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
         								              collapsible = T,
         								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500))
         								          ),

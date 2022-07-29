@@ -814,10 +814,10 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 # ---
 
 
-output$markernumbersinsamples <- renderTable({
+output$markernumbersinsamples <- renderDT({
   dt <- mt_dataTable()[[1]]
   dt[, lapply(.SD, function(x) sum(x > 0) ), .SDcols=-(1:5)]
-})
+}, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
     output$MarkersbySample <- renderPlotly({
       NbMarker(mt_dataTable()[[1]], mt_dataTable()[[2]])
