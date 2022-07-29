@@ -280,11 +280,12 @@ server <- function(input, output, session) {
   preprocess_modifiedmt <- reactive({
     selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment", noquote(input$sampleselection)), with=F]
     dtstack <- melt(selectedsampledata, id=c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment"))
+    # if applied after blank filtration, removes the blank sample (because all 0 values) 
     dtstack <- dtstack[dtstack[, .SD[, value] > input$filtration_threshold]]
     dt <- dcast(dtstack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
     # filter replicates again to avoid markers with no values in some groupIDs (sometimes a marker has some values > threshold (kept) and some values < threshold that get replaced by NULL, so a marker is not always present in all replicates of a groupID)
 
-    samplemetadata <- mt_dataTable()[[2]]
+    samplemetadata <- mt_dataTable()[[2]][SampleName %in% colnames(dt[,-(2:5)])]
     variablemetadata <- dt[,1:5]
     datamatrix <- dt[,-(2:5)]
     dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
