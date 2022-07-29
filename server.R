@@ -133,9 +133,8 @@ server <- function(input, output, session) {
 
 # Preprocess panel
 # ================
-# Nina code
 
-  # Filtration on replicate : remove all markers that are not present in all replicate of a given sample (defined by GroupID)
+  # Filtration on replicates : remove all markers that are not present in all replicates of a given sample (defined by GroupID)
   # Give the number of total markers before and after the filtration
   # Fill in missing value depending on the user's choice : with 0, with LD = min value of marker, with a given threshold
   output$markernumberbefore <- renderText({
@@ -143,32 +142,32 @@ server <- function(input, output, session) {
   })
 
 
-  dataTable1 <- reactive(
+  dataTable1 <- eventReactive(input$Missingvaluetype,
     {
       datamatrix <- dataTable0()[[1]]
       samplemetadata <- dataTable0()[[2]]
       variablemetadata <- datamatrix[,1:5]
       datamatrix <- datamatrix[,-(2:5)]
       dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+      # reorder datatable to match samplemetadata order
+      data.table::setcolorder(dt, c(colnames(dt[,1:5]), samplemetadata$SampleName))
 
       if (input$Missingvaluetype == 1) {
         return(dt)
       }
       if (input$Missingvaluetype == 2) {
-        min<-apply(dt[[1]][,6:length(dt[[1]])], 1, FUN = function(x) {min(x[x > 0])})
-        for(j in 6:length(dt[[1]])) {
-          i1 <- dt[[1]][[j]]==0
-          set(dt[[1]], i=which(i1), j=j, value = min[i1])
+        min<-apply(dt[,6:length(dt)], 1, FUN = function(x) {min(x[x > 0])})
+        for(j in 6:length(dt)) {
+          i1 <- dt[[j]]==0
+          set(dt, i=which(i1), j=j, value = min[i1])
         }
         return(dt)
       }
       if (input$Missingvaluetype == 3) {
         value<-input$missing_val_threshold
-        dt[[1]][dt[[1]] == 0] <- value
-        print(value)
+        dt[dt == 0] <- value
         return(dt)
       }
-
     }
   )
 
@@ -182,10 +181,8 @@ server <- function(input, output, session) {
 
     filename = "filtered_markertable.csv",
     content = function(file) {
-      #tdt <- dtlist[[1]]
-      #samplemetadata <- dtlist[[2]]
-      tdt <- dataTable1()[[1]]
-      samplemetadata <- dataTable1()[[2]]
+      tdt <- dataTable1()
+      samplemetadata <- mt_dataTable()[[2]]
       dt <- transpose(tdt)
       cols <- as.data.frame(names(tdt))
       cols <- as.data.frame(cols[-1,])
@@ -214,15 +211,16 @@ server <- function(input, output, session) {
   # save markertable in memory
   saveMt("Filtered markertable", dataTable1, mt_dataTable, reactive(mt_list))
 
-  #my code ? if need to keep, modify dataTable1$df by mt_dataTable
+  # desactivated in UI:
   observeEvent(input$missingvaluesbutton,
                            {
 
                              datamatrix <- dataTable1$df[[1]]
                              variablemetadata <- datamatrix[,1:5]
                              datamatrix <- datamatrix[,-(1:5)]
+                             samplemetadata <- dataTable1()[[2]]
                              # define GroupIDs as factors
-                             group <- as.factor(samplemetadata()$GroupID)
+                             group <- as.factor(samplemetadata$GroupID)
 
                              # goal: from replicates, if zero values present in at least one replicate, make all values = 0
                              # for loop: for each group of samples (grouped by GroupID),
@@ -233,7 +231,7 @@ server <- function(input, output, session) {
                              # other potential approach: if zero values in at least 50% of replicates, make all zero, else take average of non-zero values
                              tdt0 <- data.table(NULL)
                              for(i in 1:nlevels(group)) {
-                               samplenames <- samplemetadata()[samplemetadata()[,GroupID %in% levels(group)[i]], SampleName]
+                               samplenames <- samplemetadata[samplemetadata[,GroupID %in% levels(group)[i]], SampleName]
                                tdti <- datamatrix[, names(datamatrix)[names(datamatrix) %in% samplenames], with=F]
                                test <- rowSums(tdti>0)
                                tdti[test<ncol(tdti)] <- 0
@@ -284,6 +282,14 @@ server <- function(input, output, session) {
     dtstack <- melt(selectedsampledata, id=c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment"))
     dtstack <- dtstack[dtstack[, .SD[, value] > input$filtration_threshold]]
     dt <- dcast(dtstack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
+    # filter replicates again to avoid markers with no values in some groupIDs (sometimes a marker has some values > threshold (kept) and some values < threshold that get replaced by NULL, so a marker is not always present in all replicates of a groupID)
+
+    samplemetadata <- mt_dataTable()[[2]]
+    variablemetadata <- dt[,1:5]
+    datamatrix <- dt[,-(2:5)]
+    dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+    # reorder datatable to match samplemetadata order
+    data.table::setcolorder(dt, c(colnames(dt[,1:5]), samplemetadata$SampleName))
   })
   output$markernumberbeforefiltration <- renderText({
     mt_dataTable()[[1]][,.N]
