@@ -235,6 +235,7 @@ ui <- dashboardPage(skin = "blue",
                                                                         status = "primary",
                                                                         collapsible = T,
                                                                         "Name of imported raw marker table:", textOutput("mt_mtname", inline = T), br(),
+                                                                        "Process steps performed:", textOutput("mt_mtprocess", inline = T), br(),
                                                                         "Number of markers:", textOutput("mt_markernumber"),
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
                                                                         "Sample metadata:", tableOutput("mt_samplemetadata")
