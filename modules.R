@@ -50,6 +50,55 @@ saveMt <- function(id, process, table, mt_dataTable, mt_list) {
   })
 }
 
+# Button to download marker tables as csv (Unifi format)
+
+downloadMtButton <- function(id, label) {
+  ns <- NS(id)
+  downloadButton(ns("downloadmt"), label = label)
+}
+
+# Download marker tables as csv (Unifi format). table = marker table to be saved, mt_dataTable = parent mt_dataTable to get samplemetadata.
+downloadMt <- function(id, table, mt_dataTable) {
+  moduleServer(
+    id,
+    function(input, output, session) {
+      ns <- session$ns
+      output$downloadmt <- downloadHandler(
+
+        filename = function() {
+              paste(ns("mt"), ".csv", sep="")
+            },
+        content = function(file) {
+          tdt <- table()
+          samplemetadata <- mt_dataTable()[[2]]
+          samplemetadata <- samplemetadata[SampleName %in% colnames(tdt[,-(1:5)]), ]
+          dt <- transpose(tdt)
+          cols <- as.data.frame(names(tdt))
+          cols <- as.data.frame(cols[-1,])
+          names(cols) <- "PrimaryId"
+          nulls <- rep(NA, 4)
+          nulls <- as.data.frame(cbind(nulls,nulls,nulls))
+          names(nulls) <- names(samplemetadata)
+          samplemetadata <- rbind(nulls, samplemetadata)
+          samplemetadata['Item description'] <- NA
+          samplemetadata['Gender'] <- NA
+          samplemetadata['Species'] <- NA
+          samplemetadata['Dose'] <- NA
+          samplemetadata['Study ID'] <- NA
+          samplemetadata['Subject ID'] <- NA
+          samplemetadata <- samplemetadata[,-1]
+          colnames(samplemetadata)[1] <- "Group ID"
+          colnames(samplemetadata)[2] <- "Sample type"
+          top <- cbind(cols, samplemetadata)
+          top2 <- rbind(names(top), top)
+          names(top2) <- NULL
+          finaldt <- cbind(top2, dt)
+          write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+        }
+      )
+    })
+  }
+
 # Button to download plots as .svg file
 
 downloadSvgButton <- function(id, label) {

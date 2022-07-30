@@ -176,37 +176,7 @@ server <- function(input, output, session) {
   })
 
   # download filtered table as csv file (same format than output from Unifi)
-
-  output$downloadfilteredmatrix <- downloadHandler(
-
-    filename = "filtered_markertable.csv",
-    content = function(file) {
-      tdt <- dataTable1()
-      samplemetadata <- mt_dataTable()[[2]]
-      dt <- transpose(tdt)
-      cols <- as.data.frame(names(tdt))
-      cols <- as.data.frame(cols[-1,])
-      names(cols) <- "PrimaryId"
-      nulls <- rep(NA, 4)
-      nulls <- as.data.frame(cbind(nulls,nulls,nulls))
-      names(nulls) <- names(samplemetadata)
-      samplemetadata <- rbind(nulls, samplemetadata)
-      samplemetadata['Item description'] <- NA
-      samplemetadata['Gender'] <- NA
-      samplemetadata['Species'] <- NA
-      samplemetadata['Dose'] <- NA
-      samplemetadata['Study ID'] <- NA
-      samplemetadata['Subject ID'] <- NA
-      samplemetadata <- samplemetadata[,-1]
-      colnames(samplemetadata)[1] <- "Group ID"
-      colnames(samplemetadata)[2] <- "Sample type"
-      top <- cbind(cols, samplemetadata)
-      top2 <- rbind(names(top), top)
-      names(top2) <- NULL
-      finaldt <- cbind(top2, dt)
-      write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
-    }
-  )
+  downloadMt("filteredreplicates", dataTable1, mt_dataTable)
 
   # save markertable in memory
   saveMt("Filtered markertable", reactive("Replicates filtration"), dataTable1, mt_dataTable, reactive(mt_list))
@@ -301,38 +271,7 @@ server <- function(input, output, session) {
   })
 
   # download modified table as csv file (same format than output from Unifi)
-
-  output$downloadmodifiedmatrix <- downloadHandler(
-
-    filename = "modified_markertable.csv",
-    content = function(file) {
-      tdt <- preprocess_modifiedmt()
-      samplemetadata <- mt_dataTable()[[2]]
-      samplemetadata <- samplemetadata[SampleName %in% colnames(preprocess_modifiedmt()[,-(1:5)]), ]
-      dt <- transpose(tdt)
-      cols <- as.data.frame(names(tdt))
-      cols <- as.data.frame(cols[-1,])
-      names(cols) <- "PrimaryId"
-      nulls <- rep(NA, 4)
-      nulls <- as.data.frame(cbind(nulls,nulls,nulls))
-      names(nulls) <- names(samplemetadata)
-      samplemetadata <- rbind(nulls, samplemetadata)
-      samplemetadata['Item description'] <- NA
-      samplemetadata['Gender'] <- NA
-      samplemetadata['Species'] <- NA
-      samplemetadata['Dose'] <- NA
-      samplemetadata['Study ID'] <- NA
-      samplemetadata['Subject ID'] <- NA
-      samplemetadata <- samplemetadata[,-1]
-      colnames(samplemetadata)[1] <- "Group ID"
-      colnames(samplemetadata)[2] <- "Sample type"
-      top <- cbind(cols, samplemetadata)
-      top2 <- rbind(names(top), top)
-      names(top2) <- NULL
-      finaldt <- cbind(top2, dt)
-      write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
-    }
-  )
+  downloadMt("modified", preprocess_modifiedmt, mt_dataTable)
 
 # save markertable in memory
 saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input$filtration_threshold)), preprocess_modifiedmt, mt_dataTable, reactive(mt_list))
@@ -363,40 +302,9 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
     preprocess_substractedmt()[,.N]
   })
 
-  # download filtered table as csv file (same format than output from Unifi)
+  # download modified table as csv file (same format than output from Unifi)
+  downloadMt("substracted", preprocess_substractedmt, mt_dataTable)
 
-  output$downloadsubstractedmatrix <- downloadHandler(
-
-    filename = "substracted_markertable.csv",
-    content = function(file) {
-      #tdt <- dtlist[[1]]
-      #samplemetadata <- dtlist[[2]]
-      tdt <- preprocess_substractedmt()
-      samplemetadata <- dataTable1()[[2]]
-      dt <- transpose(tdt)
-      cols <- as.data.frame(names(tdt))
-      cols <- as.data.frame(cols[-1,])
-      names(cols) <- "PrimaryId"
-      nulls <- rep(NA, 4)
-      nulls <- as.data.frame(cbind(nulls,nulls,nulls))
-      names(nulls) <- names(samplemetadata)
-      samplemetadata <- rbind(nulls, samplemetadata)
-      samplemetadata['Item description'] <- NA
-      samplemetadata['Gender'] <- NA
-      samplemetadata['Species'] <- NA
-      samplemetadata['Dose'] <- NA
-      samplemetadata['Study ID'] <- NA
-      samplemetadata['Subject ID'] <- NA
-      samplemetadata <- samplemetadata[,-1]
-      colnames(samplemetadata)[1] <- "Group ID"
-      colnames(samplemetadata)[2] <- "Sample type"
-      top <- cbind(cols, samplemetadata)
-      top2 <- rbind(names(top), top)
-      names(top2) <- NULL
-      finaldt <- cbind(top2, dt)
-      write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
-    }
-  )
   # save markertable in memory
   saveMt("Blank-substracted markertable", reactive(paste0("Blank substraction (", input$blankSamplesSelection, ")", collapse = ", ")), preprocess_substractedmt, mt_dataTable, reactive(mt_list))
 
@@ -476,40 +384,13 @@ filter = "top",
 options = list(scrollX = TRUE)
 )
 
-# download the table as csv file (same format than output from Unifi)
+mt_dataTable_matrix <- reactive({
+  if (!is.null(mt_dataTable())) return(mt_dataTable()[[1]])
+})
 
-output$downloadavailablemt <- downloadHandler(
+# download current marker table as csv file (same format than output from Unifi)
+downloadMt("available", mt_dataTable_matrix, mt_dataTable)
 
-  filename = "markertable.csv",
-  content = function(file) {
-    #tdt <- dtlist[[1]]
-    #samplemetadata <- dtlist[[2]]
-    tdt <- mt_dataTable()[[1]]
-    samplemetadata <- mt_dataTable()[[2]]
-    dt <- transpose(tdt)
-    cols <- as.data.frame(names(tdt))
-    cols <- as.data.frame(cols[-1,])
-    names(cols) <- "PrimaryId"
-    nulls <- rep(NA, 4)
-    nulls <- as.data.frame(cbind(nulls,nulls,nulls))
-    names(nulls) <- names(samplemetadata)
-    samplemetadata <- rbind(nulls, samplemetadata)
-    samplemetadata['Item description'] <- NA
-    samplemetadata['Gender'] <- NA
-    samplemetadata['Species'] <- NA
-    samplemetadata['Dose'] <- NA
-    samplemetadata['Study ID'] <- NA
-    samplemetadata['Subject ID'] <- NA
-    samplemetadata <- samplemetadata[,-1]
-    colnames(samplemetadata)[1] <- "Group ID"
-    colnames(samplemetadata)[2] <- "Sample type"
-    top <- cbind(cols, samplemetadata)
-    top2 <- rbind(names(top), top)
-    names(top2) <- NULL
-    finaldt <- cbind(top2, dt)
-    write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
-  }
-)
 # needed to reset selection of rows
 proxyMt = dataTableProxy('mt_datatable')
 
