@@ -37,7 +37,13 @@ repfilter<-function(dt, variablemetadata, samplemetadata){
 #substract blank sample
 substractblank <- function(dt, blanksample){
  # dt<-dt%>%filter((dt[, names(dt)[names(dt) %in% blank]])==0)
-  dtsub <- dt[-which(dt[,..blanksample]!=0),]
+  dtsub <- dt
+  for(sample in blanksample) {
+    # test needed if replicates have been filtered previously (then removing markers from only one sample among the groupID is enough, and there remains only zero values in all replicates of the groupID)
+    if(colSums(dtsub[,..sample])!=0) {
+      dtsub <- dtsub[-which(dtsub[,..sample]!=0),]
+    }
+  }
   return(dtsub)
 }
 
