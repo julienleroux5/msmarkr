@@ -19,18 +19,18 @@ server <- function(input, output, session) {
         if (is.null(inFile)) return(NULL)
         datafile <- fread(inFile$datapath)
         #datafile <- fread("MarkerTable-ozone-pos.csv")
-        dt <- markertablePrep(datafile)
+        dt <- markertablePrep(datafile, inFile$name)
       }
       else if (input$dataType == 2) {
         inFile <- input$file1
         if (is.null(inFile)) return(NULL)
         datafile <- readRDS(inFile$datapath)
         #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
-        dt <- markertablePrepRds(datafile)
+        dt <- markertablePrepRds(datafile, inFile$name)
       }
       else {
         datafile <- fread("markertablePFA.csv")
-        dt <- markertablePrep(datafile)
+        dt <- markertablePrep(datafile, "markertablePFA.csv")
       }
       return(dt)
     }
@@ -41,6 +41,10 @@ server <- function(input, output, session) {
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )
+  # show markertable name
+  output$mtname <- renderText({
+    dataTable0()[[3]]$mtname
+  })
   # render number of markers
   output$markernumber <- renderText({
     nrow(dataTable0()[[1]])#[,.N]
@@ -129,9 +133,8 @@ server <- function(input, output, session) {
 
 # Preprocess panel
 # ================
-# Nina code
 
-  # Filtration on replicate : remove all markers that are not present in all replicate of a given sample (defined by GroupID)
+  # Filtration on replicates : remove all markers that are not present in all replicates of a given sample (defined by GroupID)
   # Give the number of total markers before and after the filtration
   # Fill in missing value depending on the user's choice : with 0, with LD = min value of marker, with a given threshold
   output$markernumberbefore <- renderText({
@@ -139,32 +142,32 @@ server <- function(input, output, session) {
   })
 
 
-  dataTable1 <- reactive(
+  dataTable1 <- eventReactive(input$Missingvaluetype,
     {
       datamatrix <- dataTable0()[[1]]
       samplemetadata <- dataTable0()[[2]]
       variablemetadata <- datamatrix[,1:5]
       datamatrix <- datamatrix[,-(2:5)]
       dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+      # reorder datatable to match samplemetadata order
+      data.table::setcolorder(dt, c(colnames(dt[,1:5]), samplemetadata$SampleName))
 
       if (input$Missingvaluetype == 1) {
         return(dt)
       }
       if (input$Missingvaluetype == 2) {
-        min<-apply(dt[[1]][,6:length(dt[[1]])], 1, FUN = function(x) {min(x[x > 0])})
-        for(j in 6:length(dt[[1]])) {
-          i1 <- dt[[1]][[j]]==0
-          set(dt[[1]], i=which(i1), j=j, value = min[i1])
+        min<-apply(dt[,6:length(dt)], 1, FUN = function(x) {min(x[x > 0])})
+        for(j in 6:length(dt)) {
+          i1 <- dt[[j]]==0
+          set(dt, i=which(i1), j=j, value = min[i1])
         }
         return(dt)
       }
       if (input$Missingvaluetype == 3) {
         value<-input$missing_val_threshold
-        dt[[1]][dt[[1]] == 0] <- value
-        print(value)
+        dt[dt == 0] <- value
         return(dt)
       }
-
     }
   )
 
@@ -178,10 +181,8 @@ server <- function(input, output, session) {
 
     filename = "filtered_markertable.csv",
     content = function(file) {
-      #tdt <- dtlist[[1]]
-      #samplemetadata <- dtlist[[2]]
-      tdt <- dataTable1()[[1]]
-      samplemetadata <- dataTable1()[[2]]
+      tdt <- dataTable1()
+      samplemetadata <- mt_dataTable()[[2]]
       dt <- transpose(tdt)
       cols <- as.data.frame(names(tdt))
       cols <- as.data.frame(cols[-1,])
@@ -208,17 +209,18 @@ server <- function(input, output, session) {
   )
 
   # save markertable in memory
-  saveMt("Filtered markertable", dataTable1, mt_dataTable, reactive(mt_list))
+  saveMt("Filtered markertable", reactive("Replicates filtration"), dataTable1, mt_dataTable, reactive(mt_list))
 
-  #my code ? if need to keep, modify dataTable1$df by mt_dataTable
+  # desactivated in UI:
   observeEvent(input$missingvaluesbutton,
                            {
 
                              datamatrix <- dataTable1$df[[1]]
                              variablemetadata <- datamatrix[,1:5]
                              datamatrix <- datamatrix[,-(1:5)]
+                             samplemetadata <- dataTable1()[[2]]
                              # define GroupIDs as factors
-                             group <- as.factor(samplemetadata()$GroupID)
+                             group <- as.factor(samplemetadata$GroupID)
 
                              # goal: from replicates, if zero values present in at least one replicate, make all values = 0
                              # for loop: for each group of samples (grouped by GroupID),
@@ -229,7 +231,7 @@ server <- function(input, output, session) {
                              # other potential approach: if zero values in at least 50% of replicates, make all zero, else take average of non-zero values
                              tdt0 <- data.table(NULL)
                              for(i in 1:nlevels(group)) {
-                               samplenames <- samplemetadata()[samplemetadata()[,GroupID %in% levels(group)[i]], SampleName]
+                               samplenames <- samplemetadata[samplemetadata[,GroupID %in% levels(group)[i]], SampleName]
                                tdti <- datamatrix[, names(datamatrix)[names(datamatrix) %in% samplenames], with=F]
                                test <- rowSums(tdti>0)
                                tdti[test<ncol(tdti)] <- 0
@@ -278,8 +280,17 @@ server <- function(input, output, session) {
   preprocess_modifiedmt <- reactive({
     selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment", noquote(input$sampleselection)), with=F]
     dtstack <- melt(selectedsampledata, id=c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment"))
+    # if applied after blank filtration, removes the blank sample (because all 0 values)
     dtstack <- dtstack[dtstack[, .SD[, value] > input$filtration_threshold]]
     dt <- dcast(dtstack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
+    # filter replicates again to avoid markers with no values in some groupIDs (sometimes a marker has some values > threshold (kept) and some values < threshold that get replaced by NULL, so a marker is not always present in all replicates of a groupID)
+
+    samplemetadata <- mt_dataTable()[[2]][SampleName %in% colnames(dt[,-(2:5)])]
+    variablemetadata <- dt[,1:5]
+    datamatrix <- dt[,-(2:5)]
+    dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+    # reorder datatable to match samplemetadata order
+    data.table::setcolorder(dt, c(colnames(dt[,1:5]), samplemetadata$SampleName))
   })
   output$markernumberbeforefiltration <- renderText({
     mt_dataTable()[[1]][,.N]
@@ -323,16 +334,8 @@ server <- function(input, output, session) {
     }
   )
 
-  # save markertable in memory
-  observeEvent(input$modifiedmarkertable, {
-  samplemetadata <- mt_dataTable()[[2]]
-  samplemetadata <- samplemetadata[SampleName %in% colnames(preprocess_modifiedmt()[,-(1:5)]), ]
-  mtname <- "Modified markertable"
-  mt_list[[mtname]] <- list(preprocess_modifiedmt(), samplemetadata)
-  output$`Modified markertable-savemt` <- renderUI({
-    tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
-  })
-})
+# save markertable in memory
+saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input$filtration_threshold)), preprocess_modifiedmt, mt_dataTable, reactive(mt_list))
 
 ## blank substraction
   output$blankSamplesSelection <- renderUI({
@@ -395,7 +398,7 @@ server <- function(input, output, session) {
     }
   )
   # save markertable in memory
-  saveMt("Blank-substracted markertable", preprocess_substractedmt, mt_dataTable, reactive(mt_list))
+  saveMt("Blank-substracted markertable", reactive(paste0("Blank substraction (", input$blankSamplesSelection, ")", collapse = ", ")), preprocess_substractedmt, mt_dataTable, reactive(mt_list))
 
 
 # Marker tables panel
@@ -429,6 +432,18 @@ mt_samplemetadata <- reactive(
     #colnames(dataTable0())[6:ncol(dataTable0())]
   }
 )
+# show markertable name
+output$mt_mtname <- renderText({
+  mt_dataTable()[[3]]$rawmtname
+})
+# show markertable process steps
+output$mt_mtprocess <- renderText({
+  if(!is.null(mt_dataTable()[[3]]$process)) {
+    paste(mt_dataTable()[[3]]$process, collapse = " > ")
+  } else {
+    "none"
+  }
+})
 # render number of markers
 output$mt_markernumber <- renderText({
   mt_dataTable()[[1]][,.N]
@@ -636,7 +651,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   downloadCsvTable("rawSelMarkers", reactive(rawSelectedMarkerData$datamatrix))
 
   # save markertable in memory
-  saveMt("Selected markers from raw plot", reactive(rawSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+  saveMt("Selected markers from raw plot", reactive("Markers selection from raw plot"), reactive(rawSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
 
   observe({
     req(input$rawSelectedMarkerTable_rows_selected)
@@ -755,7 +770,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
   downloadCsvTable("kendrickSelMarkers", reactive(kendrickSelectedMarkerData$datamatrix))
 
   # save markertable in memory
-  saveMt("Selected markers from Kendrick plot", reactive(kendrickSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+  saveMt("Selected markers from Kendrick plot", reactive("Markers selection from Kendrick plot"), reactive(kendrickSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
 
   observe({
     req(input$kendrickSelectedMarkerTable_rows_selected)
@@ -1095,7 +1110,7 @@ output$cor_correlatedMarkerTable = renderDT(
  })
 
  # save markertable in memory
- saveMt("Correlated markers", filteredMarkersSave, mt_dataTable, reactive(mt_list))
+ saveMt("Correlated markers", reactive(paste0("Markers correlated with ", corSelectedMarkerData$selectedMarker[, 1])), filteredMarkersSave, mt_dataTable, reactive(mt_list))
 
  observe({
    req(input$cor_correlatedMarkerTable_rows_selected)
@@ -1280,7 +1295,7 @@ output$cor_correlatedMarkerTable = renderDT(
           downloadCsvTable("pcaSelMarkers", reactive(pcaSelectedMarkerData$datamatrix))
 
           # save markertable in memory
-          saveMt("Selected markers from PCA", reactive(pcaSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+          saveMt("Selected markers from PCA", reactive("Selected markers from PCA"), reactive(pcaSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
 
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
@@ -1532,7 +1547,7 @@ output$cor_correlatedMarkerTable = renderDT(
         downloadCsvTable("oplsSelMarkers", reactive(oplsSelectedMarkerData$datamatrix))
 
     # save markertable in memory
-    saveMt("Selected markers from OPLS-DA", reactive(oplsSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+    saveMt("Selected markers from OPLS-DA", reactive("Selected markers from OPLS-DA"), reactive(oplsSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
 
 
     oplsSelectedMarkerPlotObj <- reactive({

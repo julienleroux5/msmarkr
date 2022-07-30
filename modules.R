@@ -27,8 +27,8 @@ saveMtButton <- function(id, label) {
   ns <- NS(id)
   actionButton(ns("savemt"), label = label, icon = icon("database"))
 }
-
-saveMt <- function(id, table, mt_dataTable, mt_list) {
+ # Save markertable in memory. id = name of saved table, process = process step generating the table, table = new selection of markers to be saved, mt_dataTable = initial table (contains list of samples - samplemetadata), mtmetadata = history of operations, mt_list = list of all markertables, retrieved to add a new item
+saveMt <- function(id, process, table, mt_dataTable, mt_list) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -36,9 +36,13 @@ saveMt <- function(id, table, mt_dataTable, mt_list) {
       observeEvent(input$savemt, {
       selectedMarkers <- table()
       samplemetadata <- mt_dataTable()[[2]]
+      samplemetadata <- samplemetadata[SampleName %in% colnames(selectedMarkers[,-(1:5)]), ]
+      mtmetadata <- mt_dataTable()[[3]]
+      processid <- process()
+      mtmetadata$process <- c(mtmetadata$process, processid)
       mt_list <- mt_list()
       mtname <- substr(ns("savemt"), 1, nchar(ns("savemt"))-7)
-      mt_list[[mtname]] <- list(selectedMarkers, samplemetadata)
+      mt_list[[mtname]] <- list(selectedMarkers, samplemetadata, mtmetadata)
       output$savemt <- renderUI({
         tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
       })

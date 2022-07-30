@@ -26,7 +26,7 @@ library(UpSetR)
 library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
-source("load-data.R")
+source("loadData.R")
 source("kendrick.R")
 source("rawPlot.R")
 # source("markerSummaryPlot.R")
@@ -121,6 +121,7 @@ ui <- dashboardPage(skin = "blue",
 																		title = "Information about imported marker table",
 																		width = 12,
 																		collapsible = TRUE,
+                                    "Name:", textOutput("mtname", inline = T), br(),
 																		"Number of markers:", textOutput("markernumber"),
 																		"Number of samples:", textOutput("samplenumber"),
                                     "Sample metadata:", tableOutput("samplemetadata")
@@ -162,8 +163,8 @@ ui <- dashboardPage(skin = "blue",
 												              title = "Replicate filtration",
 												              status = "primary",
                                                               collapsible = T,
-												              p("Markers that are not present in all replicates of the considered sample (defined by GroupID) are supressed by the replicate filtration"),
-												              p("For those markers that are not present in one of the sample, the missing value can be replaced by 0 (NULL), by an equivalent to the limit of detection (Min value (LD)) or by a defined area threshold (Area threshold)"),
+												              p("For each GroupID (e.g. group of replicate injections of a sample), markers with missing intensity values (i.e. with at least one 0 value) are identified and all intensity values are replaced by a value chosen by the user (menu below). Markers with NULL values in all samples are removed."),
+												              p("Missing values can be replaced by 0 (NULL), by an equivalent to the limit of detection (Min value (LD)) or by a defined intensity threshold (Intensity threshold)"),
 												              selectInput("Missingvaluetype", label = "Missing value type",
 												                          choices = list("NULL" = 1, "Min value (LD)" = 2, "Area threshold" = 3),
 												                          selected = 1),
@@ -201,7 +202,7 @@ ui <- dashboardPage(skin = "blue",
                                                               p("Number of markers before filtration:", textOutput("markernumberbeforefiltration")),
 												              p("Number of markers after filtration:", textOutput("markernumberafterfiltration")),br(),
                                                               downloadButton("downloadmodifiedmatrix","Download as csv file"),
-                                                              actionButton("modifiedmarkertable", "Save markertable in memory", icon = icon("database")),
+                                                              saveMtButton("Modified markertable", "Save markertable in memory"),
                                                               htmlOutput("Modified markertable-savemt", inline = T)
 												          )
 
@@ -233,6 +234,8 @@ ui <- dashboardPage(skin = "blue",
                                                                         title = "Information about the selected marker table",
                                                                         status = "primary",
                                                                         collapsible = T,
+                                                                        "Name of imported raw marker table:", textOutput("mt_mtname", inline = T), br(),
+                                                                        "Process steps performed:", textOutput("mt_mtprocess", inline = T), br(),
                                                                         "Number of markers:", textOutput("mt_markernumber"),
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
                                                                         "Sample metadata:", tableOutput("mt_samplemetadata")

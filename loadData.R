@@ -1,7 +1,7 @@
 #Function to import  a markertable (csv file from Unifi), prepare and clean the data table, and list all samples
 #library(data.table)
 
-markertablePrep <- function(dt){
+markertablePrep <- function(dt, mtname){
 
   #dt <- fread("markertablePFA.csv")
 
@@ -21,7 +21,9 @@ markertablePrep <- function(dt){
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
 
-    dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
+    mtmetadata <- list("rawmtname" = mtname)
+
+    dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }
@@ -29,7 +31,7 @@ markertablePrep <- function(dt){
 #Function to import  a markertable (rds file from R patRoon featureGroups object), prepare and clean the data table, and list all samples
 #library(data.table)
 
-markertablePrepRds <- function(rdsfile){
+markertablePrepRds <- function(rdsfile, mtname){
   #rdsfile <- readRDS("/media/data/julien/marker-table/fGroupsTestCaroopenms.rds")
   dtrows <- names(rdsfile@groups)
   dt <- rdsfile@groups
@@ -58,7 +60,9 @@ markertablePrepRds <- function(rdsfile){
 
   tdt <- cbind(variablemetadata, tdt)
 
-  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
+  mtmetadata <- list("mtname" = mtname)
+
+  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }
