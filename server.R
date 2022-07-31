@@ -172,6 +172,7 @@ server <- function(input, output, session) {
   )
 
   output$markernumberafter <- renderText({
+    req(dataTable0())
     dataTable1()[,.N]
   })
 
