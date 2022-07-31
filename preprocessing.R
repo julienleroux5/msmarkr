@@ -56,3 +56,19 @@ substractblank <- function(dt, blanksample){
 #   i1 <- tdtfiltered[[j]]==0
 #   set(tdtfiltered, i=which(i1), j=j, value = min[i1])
 # }
+
+# normalization 
+
+# normalizing by intensity of Internal Standard
+ISNormalization <- function(dt, ISmarker){
+  # creates NaN values when dividing 0 by 0:
+  tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], dt[ISmarker,6:ncol(dt)]))
+  tdtnorm <- cbind(dt[,1:5],tdtnorm)
+  return(tdtnorm)
+}
+# normalizing by total intensity of sample
+TINormalization <- function(dt){
+  tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], colSums(dt[,6:ncol(dt)])))
+  tdtnorm <- cbind(dt[,1:5],tdtnorm)
+  return(tdtnorm)
+}
