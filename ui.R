@@ -93,7 +93,7 @@ ui <- dashboardPage(skin = "blue",
                                         tags$li("a ",tags$i("groups")," slot containing intensity values of each marker for each sample"),
                                         tags$li("an ",tags$i("analysisInfo")," slot containing sample names (\"analysis\") and group IDs (\"group\")"),
                                         tags$li("a ",tags$i("groupInfo")," slot containing m/z (\"mzs\") and Retention time (\"rts\") values of all markers")
-                                      ),
+                                      )
                                     ),
 																		"Choose the type of marker table file you want to upload:",br(),
 																		selectInput("dataType", label = "Data type",
@@ -204,10 +204,28 @@ ui <- dashboardPage(skin = "blue",
                                                               downloadMtButton("modified","Download as csv file"),
                                                               saveMtButton("Modified markertable", "Save markertable in memory"),
                                                               htmlOutput("Modified markertable-savemt", inline = T)
-												          )
+                                                  ),
+                                                  box(width = 12,
+                                                      status = "primary",
+                                                      title = "Normalization",
+                                                      collapsible = T,
+                                                      p("Normalize intensities of markers between samples."),
+                                                      p("Two methods can be used:"),
+                                                      tags$ul(
+                                                        tags$li("normalization by dividing all intensities by the intensity of an internal standard in each sample"),
+                                                        tags$li("normalization by dividing all intensities by the total intensity (sum of intensities of all markers) of each sample")
+                                            ),
+                                                      selectInput("normalizationmethod", label = "Normalization method",
+                                                                  choices = list("Internal standard" = 1, "Total intensity" = 2),
+                                                                  selected = 1),
+                                                      conditionalPanel("input.normalizationmethod==1",
+                                                           textInput("normalizationisid", label = "ID of internal standard", value = "e.g. 415.14532_8.640_6.38")),
 
+                                                           downloadMtButton("normalized","Download as csv file"),
+                                                           saveMtButton("Normalized markertable", "Save markertable in memory"),
+                                                           htmlOutput("Normalized markertable-savemt", inline = T)
 												        )
-												),
+				)							),
 												# tabItem(tabName = "missingvalues",
 												#         fluidRow(
 												#           box(width = 12,

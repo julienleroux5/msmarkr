@@ -309,6 +309,23 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
   # save markertable in memory
   saveMt("Blank-substracted markertable", reactive(paste0("Blank substraction (", input$blankSamplesSelection, ")", collapse = ", ")), preprocess_substractedmt, mt_dataTable, reactive(mt_list))
 
+  ## normalization
+
+  preprocess_normalizedmt <- reactive({
+    if (input$normalizationmethod == 1) {
+      dt = ISNormalization(mt_dataTable()[[1]], input$normalizationisid)
+    }
+    if (input$normalizationmethod == 2) {
+      dt = TINormalization(mt_dataTable()[[1]])
+    }
+    return(dt)
+  })
+
+  # download filtered table as csv file (same format than output from Unifi)
+  downloadMt("normalized", preprocess_normalizedmt, mt_dataTable)
+
+  # save markertable in memory
+  saveMt("Normalized markertable", reactive("Normalization"), preprocess_normalizedmt, mt_dataTable, reactive(mt_list))
 
 # Marker tables panel
 # ===================
