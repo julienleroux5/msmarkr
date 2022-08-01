@@ -64,12 +64,15 @@ ISNormalization <- function(dt, ISmarker){
   # creates NaN values when dividing 0 by 0:
   tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], dt[PrimaryId == ISmarker,6:ncol(dt)]))
   setnafill(tdtnorm, fill = 0)
+  # rounding digits to limit the size of the exported csv table.
+  tdtnorm = round(tdtnorm, 6)
   tdtnorm <- cbind(dt[,1:5],tdtnorm)
   return(tdtnorm)
 }
 # normalizing by total intensity of sample
 TINormalization <- function(dt){
   tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], colSums(dt[,6:ncol(dt)])))
+  tdtnorm = round(tdtnorm, 6)
   tdtnorm <- cbind(dt[,1:5],tdtnorm)
   return(tdtnorm)
 }
