@@ -297,6 +297,7 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
   })
 
   output$markernumberaftersub <- renderText({
+    req(dataTable0())
     validate(
       need(!is.null(input$blankSamplesSelection), 'Please first filter replicates, and select a blank sample.')
     )
