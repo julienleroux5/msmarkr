@@ -422,7 +422,7 @@ ui <- dashboardPage(skin = "blue",
                                             column(
                                                 width = 3,
         								          box(width=12,
-        								              title = "Basic stats",
+        								              title = "Summary statistics",
         								              status="primary",
         								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
         								          )

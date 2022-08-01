@@ -723,12 +723,6 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 # Summary statistics
 # ---
 
-
-
-# Basic stats
-# ---
-
-
 output$markernumbersinsamples <- renderDT({
   dt <- mt_dataTable()[[1]]
   dt[, lapply(.SD, function(x) sum(x > 0) ), .SDcols=-(1:5)]
@@ -746,29 +740,29 @@ output$markernumbersinsamples <- renderDT({
       distribution(mt_dataTable()[[1]], input$basicStatsSamples, input$distributionaxis)
     })
 
+## not used:
+    filteredData <- reactive({
+      datamatrix <- mt_dataTable()[[1]]
+      dtfiltered <- dtfilter(datamatrix, input$comp_intensitythreshold)
+      return(dtfiltered)
+    })
+
+    # Render the filtered data table
+    output$filtereddata <- renderDT(
+      filteredData(),
+      style = "bootstrap",
+      filter = "top",
+      options = list(scrollX = TRUE)
+    )
+
+    # Summary boxplots
+    output$summaryBoxplots <- renderPlotly({
+      if (!is.null(filteredData()))
+      summaryBoxplots(filteredData(), session)
+    })
 
 # Group comparison
 # ---
-
-filteredData <- reactive({
-  datamatrix <- mt_dataTable()[[1]]
-  dtfiltered <- dtfilter(datamatrix, input$comp_intensitythreshold)
-  return(dtfiltered)
-})
-
-# Render the filtered data table
-output$filtereddata <- renderDT(
-  filteredData(),
-  style = "bootstrap",
-  filter = "top",
-  options = list(scrollX = TRUE)
-)
-
-# Summary boxplots
-output$summaryBoxplots <- renderPlotly({
-  if (!is.null(filteredData()))
-  summaryBoxplots(filteredData(), session)
-})
 
     output$`2compGroupList1`<- renderUI({
       selectizeInput(
