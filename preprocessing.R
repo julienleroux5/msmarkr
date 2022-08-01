@@ -14,7 +14,7 @@ repfilter<-function(dt, variablemetadata, samplemetadata){
   #create replicate filtered table
   tdtfiltered <- data.table(NULL)
   tdt<-data.table(NULL)
-  
+
   # if marker present in only one or two replicates, replace by 0
   for(i in 1:nlevels(group)) {
     samplenames <- samplemetadata[samplemetadata[,GroupID %in% levels(group)[i]], SampleName]
@@ -57,12 +57,13 @@ substractblank <- function(dt, blanksample){
 #   set(tdtfiltered, i=which(i1), j=j, value = min[i1])
 # }
 
-# normalization 
+# normalization
 
 # normalizing by intensity of Internal Standard
 ISNormalization <- function(dt, ISmarker){
   # creates NaN values when dividing 0 by 0:
-  tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], dt[ISmarker,6:ncol(dt)]))
+  tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], dt[PrimaryId == ISmarker,6:ncol(dt)]))
+  setnafill(tdtnorm, fill = 0)
   tdtnorm <- cbind(dt[,1:5],tdtnorm)
   return(tdtnorm)
 }
