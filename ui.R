@@ -447,10 +447,13 @@ ui <- dashboardPage(skin = "blue",
 
         								          ),
         								          box(width = 12,
-        								              title = "Properties of markers - Average table",
+        								              title = "Properties of markers",
         								              status = "primary",
         								              collapsible = T,
-        								              tableOutput("average")
+                                                      h4("Mean values"),
+        								              tableOutput("average"),
+                                                      h4("Median values"),
+                                                      tableOutput("median")
         								          ),
         								          box(width = 12,
         								              title = "Properties of markers - Distribution",

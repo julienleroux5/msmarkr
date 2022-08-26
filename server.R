@@ -757,25 +757,13 @@ output$markernumbersinsamples <- renderDT({
     output$average<- renderTable({
       Propaverage(mt_dataTable()[[1]], input$basicStatsSamples)
     })
-
+    output$median<- renderTable({
+      Propmedian(mt_dataTable()[[1]], input$basicStatsSamples)
+    })
     output$distribution<- renderPlotly({
       distribution(mt_dataTable()[[1]], input$basicStatsSamples, input$distributionaxis)
     })
 
-## not used:
-    filteredData <- reactive({
-      datamatrix <- mt_dataTable()[[1]]
-      dtfiltered <- dtfilter(datamatrix, input$comp_intensitythreshold)
-      return(dtfiltered)
-    })
-
-    # Render the filtered data table
-    output$filtereddata <- renderDT(
-      filteredData(),
-      style = "bootstrap",
-      filter = "top",
-      options = list(scrollX = TRUE)
-    )
 
     # Summary boxplots
     output$summaryBoxplots <- renderPlotly({

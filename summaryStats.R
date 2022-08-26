@@ -16,7 +16,7 @@ NbMarker<-function(datamatrix, samplemetadata){
   Number<-Number[-1,]
   # merge ti and samplemetadata tables to get whole number of samples (ti does not contain  ll samples when threshold is high):
   Number = Number[samplemetadata, on = .(SampleName)]
-  # replace NA with 0 or mean/stdev are not calculated (return NA) leading to a shift in error bars on plotly graph:  
+  # replace NA with 0 or mean/stdev are not calculated (return NA) leading to a shift in error bars on plotly graph:
   Number[is.na(Number)] = 0
   dt <- setDT(Number)[, .(mean(V1)), by=GroupID]
   stdev <- setDT(Number)[, .(stdev = sd(V1)), by=GroupID]
@@ -83,7 +83,7 @@ distribution<-function(datamatrix, samplelist, distributionaxis){
 
 
 
-#========Average table panel
+#========Average and median tables panel
 #samplelist<-c("Prox aval_replicate_1_2", "darse bois a2_replicate_1_3", "blanc_replicate_1" )
 #datamatrix<-dataTable0[[1]]
 
@@ -95,26 +95,23 @@ Propaverage<-function(datamatrix, samplelist){
     dplyr::select(variable, everything())
   dt <- as.data.table(dt)
   average <- aggregate(dt[, 2:5], list(dt$variable), mean)
-  colnames(average)<-cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Drift Time (ms)", "Average Area")
+  colnames(average)<-cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Drift Time (ms)", "Average Intensity")
   return(average)
 }
 
-## not used yet:
-
-# function to set a threshold for summary plots of peak numbers and total intensity
-
-#dt <- tdt
-#threshold <- 10000
-
-dtfilter <- function(dt, threshold){
-
-  dt <- dt[,-(2:5)]
-  dtstack <- melt(dt, id=c("PrimaryId"))
-
-  # number of peaks with intensity > threshold
-  dtstackfiltered <- dtstack[value>threshold]
-  return(dtstackfiltered)
+Propmedian<-function(datamatrix, samplelist){
+  selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
+  datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
+  dt <- datastack3 %>%
+    dplyr::filter(value>0) %>%
+    dplyr::select(variable, everything())
+  dt <- as.data.table(dt)
+  median <- aggregate(dt[, 2:5], list(dt$variable), median)
+  colnames(median)<-cbind("Sample","m/z median", "Retention Time median (min)", "Drift Time median (ms)", "Intensity median")
+  return(median)
 }
+
+
 
 # boxplots
 summaryBoxplots <- function(dtstackfiltered, session) {
