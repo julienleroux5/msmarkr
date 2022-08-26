@@ -29,15 +29,12 @@ library(Morpho)
 source("loadData.R")
 source("kendrick.R")
 source("rawPlot.R")
-# source("markerSummaryPlot.R")
-source("statPlot.R")
 source("plotly3D.R")
 source("pca.R")
 source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
 source("groupComparison.R")
-source("basic stats fonctions.R")
 source("modules.R")
 
 
@@ -422,7 +419,7 @@ ui <- dashboardPage(skin = "blue",
                                             column(
                                                 width = 3,
         								          box(width=12,
-        								              title = "Basic stats",
+        								              title = "Summary statistics",
         								              status="primary",
         								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
         								          )
@@ -430,18 +427,33 @@ ui <- dashboardPage(skin = "blue",
                                             column(
                                                width = 9,
         								          box(width = 12,
-        								              title = "Number of markers per sample",
+        								              title = "Number and total intensity of markers per sample",
         								              status = "primary",
-                                                      dataTableOutput("markernumbersinsamples"), hr(),
-        								              p("The number of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
-        								              collapsible = T,
-        								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500))
+                                                                                                              collapsible = T,
+                                                                                                              selectInput("summary_graphchoice", label = "Pick one choice",
+                                                                                                                        choices = list("Number of markers" = 1, "Total intensity of markers" = 2)
+                                                                                                                        ),
+                                                                                                            sliderInput("basic_intensitythreshold", "Marker intensity range", min = 0, max = 10000, value = c(0,10000), step = 0.1, round = 0),
+                                                                                                              conditionalPanel("input.summary_graphchoice == 1",
+                                                                                                                          dataTableOutput("markernumbersinsamples"), hr(),
+               								              p("The number of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
+               								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500)),
+                                                                                                                 ),
+                                                                                                              conditionalPanel("input.summary_graphchoice == 2",
+                                                                                                                       dataTableOutput("totalintensityinsamples"), hr(),
+                                                                                                                       p("The total intensity of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
+                                                                                                                       jqui_resizable(plotlyOutput("totalIntensityBySample", height = 500)),
+                                                                                                            )
+
         								          ),
         								          box(width = 12,
-        								              title = "Properties of markers - Average table",
+        								              title = "Properties of markers",
         								              status = "primary",
         								              collapsible = T,
-        								              tableOutput("average")
+                                                      h4("Mean values"),
+        								              tableOutput("average"),
+                                                      h4("Median values"),
+                                                      tableOutput("median")
         								          ),
         								          box(width = 12,
         								              title = "Properties of markers - Distribution",

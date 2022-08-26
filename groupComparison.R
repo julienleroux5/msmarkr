@@ -1,3 +1,6 @@
+## Group comparison
+#------------------
+
 #datamatrix<-dtlist[[1]]
 #samplemetadata<-dataTable0[[2]]
 #samplenames <- "blanc_replicate_1"
@@ -5,7 +8,7 @@
 Grpcomp<-function(datamatrix, samplemetadata, Graphtype, intensitythreshold){
 
   group <- as.factor(samplemetadata$Compgroup) #GroupID
-  
+
   dt <- as.data.table(datamatrix[,PrimaryId])
   colnames(dt)<-"PrimaryId"
   # calculate intensity mean for each marker in each group
@@ -22,7 +25,7 @@ Grpcomp<-function(datamatrix, samplemetadata, Graphtype, intensitythreshold){
   dt <- dt[dt[, .SD[, value] > intensitythreshold]]
   dt <- dcast(dt, PrimaryId ~ variable, value.var = "value")
   dt[is.na(dt)] <- 0
-  
+
   #dt<-dt[,1:6]
   if (Graphtype==1){
     #Venn

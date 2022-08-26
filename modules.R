@@ -99,7 +99,7 @@ downloadMt <- function(id, table, mt_dataTable) {
     })
   }
 
-# Button to download plots as .svg file
+# Button to download plots (only plotly objects) as .svg file
 
 downloadSvgButton <- function(id, label) {
   ns <- NS(id)

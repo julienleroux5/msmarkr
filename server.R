@@ -723,52 +723,56 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 # Summary statistics
 # ---
 
+basicFilteredData <- reactive({
+  selectedsampledata <- mt_dataTable()[[1]]
+  datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime","Comment"))
+  tmax <- max(datastack[,value])
+  updateSliderInput(session, "basic_intensitythreshold", step = 1, min = 0, max = tmax)
 
+  threshold = input$basic_intensitythreshold
+  datastack <- datastack[datastack[, .SD[, value] > threshold[1]]]
+  datastack <- datastack[datastack[, .SD[, value] < threshold[2]]]
 
-# Basic stats
-# ---
-
+  dt <- dcast(datastack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
+})
 
 output$markernumbersinsamples <- renderDT({
-  dt <- mt_dataTable()[[1]]
+  dt <- basicFilteredData()
   dt[, lapply(.SD, function(x) sum(x > 0) ), .SDcols=-(1:5)]
 }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
     output$MarkersbySample <- renderPlotly({
-      NbMarker(mt_dataTable()[[1]], mt_dataTable()[[2]])
+      NbMarker(basicFilteredData(), mt_dataTable()[[2]])
     })
+
+    output$totalintensityinsamples <- renderDT({
+      dt <- basicFilteredData()
+      dt[, lapply(.SD, sum), .SDcols=-(1:5)]
+    }, options = list(dom = 't', scrollX = TRUE), selection = "none")
+
+        output$totalIntensityBySample <- renderPlotly({
+          totalIntensity(basicFilteredData(), mt_dataTable()[[2]])
+        })
 
     output$average<- renderTable({
       Propaverage(mt_dataTable()[[1]], input$basicStatsSamples)
     })
-
+    output$median<- renderTable({
+      Propmedian(mt_dataTable()[[1]], input$basicStatsSamples)
+    })
     output$distribution<- renderPlotly({
       distribution(mt_dataTable()[[1]], input$basicStatsSamples, input$distributionaxis)
     })
 
 
+    # Summary boxplots
+    output$summaryBoxplots <- renderPlotly({
+      if (!is.null(filteredData()))
+      summaryBoxplots(filteredData(), session)
+    })
+
 # Group comparison
 # ---
-
-filteredData <- reactive({
-  datamatrix <- mt_dataTable()[[1]]
-  dtfiltered <- dtfilter(datamatrix, input$comp_intensitythreshold)
-  return(dtfiltered)
-})
-
-# Render the filtered data table
-output$filtereddata <- renderDT(
-  filteredData(),
-  style = "bootstrap",
-  filter = "top",
-  options = list(scrollX = TRUE)
-)
-
-# Summary boxplots
-output$summaryBoxplots <- renderPlotly({
-  if (!is.null(filteredData()))
-  summaryBoxplots(filteredData(), session)
-})
 
     output$`2compGroupList1`<- renderUI({
       selectizeInput(
@@ -905,17 +909,13 @@ output$summaryBoxplots <- renderPlotly({
     })
 
     GrpComp <- reactive(
-    #eventReactive(input$compcalcbutton,
       {
        Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
     })
     output$comparisonplot <- renderPlot({
       Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
-      # req(GrpComp())
-      # GrpComp()
     })
     # download handler for comparison plots
-  # downloadSvgPlot("grpcomp_plot", GrpComp)
 
   output$grpcomp_plot <- downloadHandler(
 
@@ -924,7 +924,7 @@ output$summaryBoxplots <- renderPlotly({
       # Generate the svg
       svg(file)
       p <- GrpComp()
-      print(p)
+      #print(p)
       dev.off()
 })
 
