@@ -12,6 +12,7 @@ library(shinydashboard)
 library(shinythemes)
 library(shinyjqui)
 library(shinycssloaders)
+library(shinyWidgets)
 library(plotly)
 library(DT)
 library(data.table)
@@ -25,20 +26,16 @@ library(UpSetR)
 library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
-source("load-data.R")
+source("loadData.R")
 source("kendrick.R")
 source("rawPlot.R")
-# source("markerSummaryPlot.R")
-source("statPlot.R")
 source("plotly3D.R")
 source("pca.R")
 source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
-source("sample comparison fonction.R")
-source("basic stats fonctions.R")
-source("svgDownloadHandlers.R")
-source("csvDownloadHandlers.R")
+source("groupComparison.R")
+source("modules.R")
 
 
 # Define UI for application that draws a histogram
@@ -47,21 +44,22 @@ ui <- dashboardPage(skin = "blue",
                     dashboardSidebar(
                       sidebarMenu(
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
+                        menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
-												menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+						menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
 												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												   #      ),
-												menuItemOutput("markertables"),
-                        menuItem("Plots", tabName = "plots", icon = icon("bar-chart"),
-												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("bar-chart")),
-												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("bar-chart")),
-												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("bar-chart"))),
+                        menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
+												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("chart-bar")),
+												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("chart-bar")),
+												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("chart-bar"))),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Summary statistics", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
                             menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
 						    menuSubItem("Correlations", tabName = "correlations", icon = icon("chart-line")),
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
-  						    menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon"))
+                            menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon")),
+  						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
                       )
                       )
                     ),
@@ -92,7 +90,7 @@ ui <- dashboardPage(skin = "blue",
                                         tags$li("a ",tags$i("groups")," slot containing intensity values of each marker for each sample"),
                                         tags$li("an ",tags$i("analysisInfo")," slot containing sample names (\"analysis\") and group IDs (\"group\")"),
                                         tags$li("a ",tags$i("groupInfo")," slot containing m/z (\"mzs\") and Retention time (\"rts\") values of all markers")
-                                      ),
+                                      )
                                     ),
 																		"Choose the type of marker table file you want to upload:",br(),
 																		selectInput("dataType", label = "Data type",
@@ -120,6 +118,7 @@ ui <- dashboardPage(skin = "blue",
 																		title = "Information about imported marker table",
 																		width = 12,
 																		collapsible = TRUE,
+                                    "Name:", textOutput("mtname", inline = T), br(),
 																		"Number of markers:", textOutput("markernumber"),
 																		"Number of samples:", textOutput("samplenumber"),
                                     "Sample metadata:", tableOutput("samplemetadata")
@@ -160,8 +159,9 @@ ui <- dashboardPage(skin = "blue",
 												          box(width = 12,
 												              title = "Replicate filtration",
 												              status = "primary",
-												              p("Markers that are not present in all replicates of the considered sample (defined by GroupID) are supressed by the replicate filtration"),
-												              p("For those markers that are not present in one of the sample, the missing value can be replaced by 0 (NULL), by an equivalent to the limit of detection (Min value (LD)) or by a defined area threshold (Area threshold)"),
+                                                              collapsible = T,
+												              p("For each GroupID (e.g. group of replicate injections of a sample), markers with missing intensity values (i.e. with at least one 0 value) are identified and all intensity values are replaced by a value chosen by the user (menu below). Markers with NULL values in all samples are removed."),
+												              p("Missing values can be replaced by 0 (NULL), by an equivalent to the limit of detection (Min value (LD)) or by a defined intensity threshold (Intensity threshold)"),
 												              selectInput("Missingvaluetype", label = "Missing value type",
 												                          choices = list("NULL" = 1, "Min value (LD)" = 2, "Area threshold" = 3),
 												                          selected = 1),
@@ -169,22 +169,60 @@ ui <- dashboardPage(skin = "blue",
 												                               numericInput("missing_val_threshold", "Enter threshold value",50)),
 												              p("Number of markers before filtration:", textOutput("markernumberbefore")),
 												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
-                                      p(strong("Download the filtered marker table as a CSV file for future reimportation in the app, or save it to the memory for further processing")),
+                                      p(strong("Download the filtered marker table as a CSV file compatible with reimportation in the app, or save it to the memory for further processing")),
                                       p("Once saved into the memory, the filtered marker table can be selected in the ", em("Available marker tables"), " panel"),
-												              downloadButton("downloadfilteredmatrix","Download as csv file"),
-												              actionButton("save_filtered_table", "Save filtered table", icon = icon("database")),
-												              htmlOutput("saved_filtered_table", inline = T)
+												              downloadMtButton("filteredreplicates","Download as csv file"),
+                                                              saveMtButton("Filtered markertable", "Save markertable in memory"),
+                                                              htmlOutput("Filtered markertable-savemt", inline = T)
 												          ),
 												          box(width = 12,
 												              title = "Blank substraction",
 												              status = "primary",
-												              p("Blank substraction by removing all markers present in blank samples"),
-												              downloadButton("Download substracted matrix", "Dowload as csv file"),
-												              actionButton("update", "Update table")
-												          )
+                                                              collapsible = T,
+												              p("Blank substraction by removing all markers present in blank samples."),
+												              uiOutput("blankSamplesSelection"),
+                                      p("Number of markers before substraction:", textOutput("markernumberbeforesub")),
+							          p("Number of markers after substraction:", textOutput("markernumberaftersub")),br(),
+                                      downloadMtButton("substracted","Download as csv file"),
+                                      saveMtButton("Blank-substracted markertable", "Save markertable in memory"),
+                                      htmlOutput("Blank-substracted markertable-savemt", inline = T)
+												          ),
+                                                          box(width = 12,
+												              title = "Markertable modifications",
+												              status = "primary",
+                                                              collapsible = T,
+                                                              h4("Sample selection"),
+                                                              uiOutput("sampleselection"),
+                                                              h4("Filtration by intensity"),
+                                                              p("Remove all markers with intensities lower than a specific intensity value"),
+                                                              numericInput("filtration_threshold", "Enter threshold value", 10000),
+                                                              p("Number of markers before filtration:", textOutput("markernumberbeforefiltration")),
+												              p("Number of markers after filtration:", textOutput("markernumberafterfiltration")),br(),
+                                                              downloadMtButton("modified","Download as csv file"),
+                                                              saveMtButton("Modified markertable", "Save markertable in memory"),
+                                                              htmlOutput("Modified markertable-savemt", inline = T)
+                                                  ),
+                                                  box(width = 12,
+                                                      status = "primary",
+                                                      title = "Normalization",
+                                                      collapsible = T,
+                                                      p("Normalize intensities of markers between samples."),
+                                                      p("Two methods can be used:"),
+                                                      tags$ul(
+                                                        tags$li("normalization by dividing all intensities by the intensity of an internal standard in each sample"),
+                                                        tags$li("normalization by dividing all intensities by the total intensity (sum of intensities of all markers) of each sample")
+                                            ),
+                                                      selectInput("normalizationmethod", label = "Normalization method",
+                                                                  choices = list("Internal standard" = 1, "Total intensity" = 2),
+                                                                  selected = 1),
+                                                      conditionalPanel("input.normalizationmethod==1",
+                                                           textInput("normalizationisid", label = "ID of internal standard", value = "e.g. 415.14532_8.640_6.38")),
 
+                                                           downloadMtButton("normalized","Download as csv file"),
+                                                           saveMtButton("Normalized markertable", "Save markertable in memory"),
+                                                           htmlOutput("Normalized markertable-savemt", inline = T)
 												        )
-												),
+				)							),
 												# tabItem(tabName = "missingvalues",
 												#         fluidRow(
 												#           box(width = 12,
@@ -211,6 +249,8 @@ ui <- dashboardPage(skin = "blue",
                                                                         title = "Information about the selected marker table",
                                                                         status = "primary",
                                                                         collapsible = T,
+                                                                        "Name of imported raw marker table:", textOutput("mt_mtname", inline = T), br(),
+                                                                        "Process steps performed:", textOutput("mt_mtprocess", inline = T), br(),
                                                                         "Number of markers:", textOutput("mt_markernumber"),
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
                                                                         "Sample metadata:", tableOutput("mt_samplemetadata")
@@ -218,7 +258,8 @@ ui <- dashboardPage(skin = "blue",
                                                       box(width = 12,
                                                                         title = "Marker table",
                                                                         dataTableOutput("mt_datatable"),
-                                                                        actionButton("mt_resetSelection", "Reset selection")
+                                                                        actionButton("mt_resetSelection", "Reset selection"),
+                                  										downloadMtButton("available","Download as csv file compatible with reimportation")
                                                                         ),
                                                       box(width = 12,
                                                                         title = "Selected marker(s)",
@@ -232,7 +273,9 @@ ui <- dashboardPage(skin = "blue",
 
 												tabItem(tabName = "rawplot",
 												        fluidRow(
-												          box(width = 3,
+                                                            column(
+                                                                width=3,
+												          box(width = 12,
 												              title = "Raw Plot",
 												              status = "primary",
 												              collapsible = TRUE,
@@ -254,16 +297,19 @@ ui <- dashboardPage(skin = "blue",
 												              ),
                                       checkboxGroupInput("Samples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 												              hr()
-												          ),
+												          )
+                                                      ),
+                                                      column(
+                                                          width = 9,
 
 												          box(
 												            title = "Markers plot",
-												            width = 9,
+												            width = 12,
 												            height = "100%",
 												            status = "primary",
 												            conditionalPanel("input.rawplottype == 1",
 												                             jqui_resizable(plotlyOutput("rawPlotly", height="100%")),
-												                             downloadSvgButton("2Drawplot", "Download plot as svg (vector format)")
+												                             downloadSvgButton("raw2Dplot", "Download plot as svg (vector format)")
 												            ),
 												            conditionalPanel("input.rawplottype == 2",
 												                             jqui_resizable(plotlyOutput("rawPlotly3D", height="100%"))
@@ -272,155 +318,196 @@ ui <- dashboardPage(skin = "blue",
                                                            ),  # end box
                                                            box(
                                                              title = "Selected marker(s) table",
-                                                             width = 9,
+                                                             width = 12,
                                                              status = "primary",
                                                              dataTableOutput("rawSelectedMarkerTable"),
                                                              actionButton("raw_resetSelection", "Reset selection"),
                                                              downloadCsvButton("rawSelMarkers", "Download table as csv file"),
-                                                             actionButton("save_raw_table", "Save markertable in memory", icon = icon("database")),
-                                                             htmlOutput("saved_raw_table", inline = T)
+                                                             saveMtButton("Selected markers from raw plot", "Save markertable in memory"),
+                                                             htmlOutput("Selected markers from raw plot-savemt", inline = T)
                                                            ),
                                                           box(title = "Selected marker(s)",
-                                                             width = 9,
+                                                             width = 12,
                                                              p("Select (click) a marker in the plot above"),
                                                              jqui_resizable(plotlyOutput("rawSelectedMarkerPlot"))
                                                                )
+                                                           ) # end column
                                                            ) # end fluidRow
 												),
 
 											  # Fourth tab content
                         tabItem(tabName = "kendrickplot",
                                 fluidRow(
-                                  box(width = 3,
-                                      title = "Kendrick Plot",
-                                      #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
-                                      status = "primary",
-                                      # solidHeader = TRUE,
-                                      collapsible = TRUE,
-                                      #selectInput("plottype", label = "Plot type",
-                                      #            choices = list("Classic" = 1, "Plotly" = 2),
-                                      #            selected = 2),
-                                      textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
-                                      p("Kendrick mass:", textOutput("kendrickmass", inline=T)),
-                                      sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
-												                          value = 0, step = 0.1, round = 0),
-                                      sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
-                                      checkboxGroupInput("kendrickSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
-                                      hr()
-                                     # actionButton("calculbutton", label = "Calculate and Plot")
-                                  ),
-
-                                  box(
-                                    title = "Kendrick plot",
-                                    width = 9,
-                                    status = "primary",
-                                    jqui_resizable(plotlyOutput("kendrickPlot", height="100%")),
-                                    downloadSvgButton("kendrickplot", "Download plot as svg (vector format)")
-                  ),
-                  box(
-                    title = "Selected marker(s) table",
-                    width = 9,
-                    status = "primary",
-                    dataTableOutput("kendrickSelectedMarkerTable"),
-                    actionButton("kendrick_resetSelection", "Reset selection"),
-                    downloadCsvButton("kendrickSelMarkers", "Download table as csv file"),
-                    actionButton("save_kendrick_table", "Save markertable in memory", icon = icon("database")),
-                    htmlOutput("saved_kendrick_table", inline = T)
-                  ),
-                  box(title = "Selected marker(s)",
-                     width = 9,
-                     p("Select (click) a marker in the plot above"),
-                     jqui_resizable(plotlyOutput("kendrickSelectedMarkerPlot"))
-
-                       )
-
+                                    column(
+                                        width = 3,
+                                          box(width = 12,
+                                              title = "Kendrick Plot",
+                                              #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                              status = "primary",
+                                              # solidHeader = TRUE,
+                                              collapsible = TRUE,
+                                              #selectInput("plottype", label = "Plot type",
+                                              #            choices = list("Classic" = 1, "Plotly" = 2),
+                                              #            selected = 2),
+                                              textInput("ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                              p("Kendrick mass:", textOutput("kendrickmass", inline=T)),
+                                              sliderInput("kendrick_threshold", label="Marker intensity threshold", min = 0, max = 10000,
+        												                          value = 0, step = 0.1, round = 0),
+                                              sliderInput("kendrick_bubblesize", "Sizes of markers", min = 0, max = 100, value = c(1,50), step = 1, round = 0),
+                                              checkboxGroupInput("kendrickSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+                                              hr()
+                                             # actionButton("calculbutton", label = "Calculate and Plot")
+                                          )
+                                      ),
+                                      column(
+                                          width = 9,
+                                          box(
+                                            title = "Kendrick plot",
+                                            width = 12,
+                                            status = "primary",
+                                            jqui_resizable(plotlyOutput("kendrickPlot", height="100%")),
+                                            downloadSvgButton("kendrickplot", "Download plot as svg (vector format)")
+                                          ),
+                                          box(
+                                            title = "Selected marker(s) table",
+                                            width = 12,
+                                            status = "primary",
+                                            dataTableOutput("kendrickSelectedMarkerTable"),
+                                            actionButton("kendrick_resetSelection", "Reset selection"),
+                                            downloadCsvButton("kendrickSelMarkers", "Download table as csv file"),
+                                            saveMtButton("Selected markers from Kendrick plot", "Save markertable in memory"),
+                                            htmlOutput("Selected markers from Kendrick plot-savemt", inline = T)
+                                          ),
+                                          box(title = "Selected marker(s)",
+                                             width = 12,
+                                             p("Select (click) a marker in the plot above"),
+                                             jqui_resizable(plotlyOutput("kendrickSelectedMarkerPlot"))
+                                          )
+                                      )
                                 )
                         ),
 
 
 								tabItem(tabName = "vankrevelenplot",
 								        fluidRow(
-								          box(width=3,
-								              title = "Van Krevelen plot",
-								              status = "primary",
-								              selectInput("xratio", label = "Ratio for x axis",
-								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
-								                          selected = 1),
-								              selectInput("yratio", label = "Ratio for y axis",
-								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
-								                          selected = 2),
-								              checkboxGroupInput("vanKrevelenSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
-								              ),
-								          box(width=9,
-								              title = "Van Krevelen plot",
-								              status= "primary",
-								              collapsible = T)
+                                            column(
+                                                width = 3,
+        								          box(width=12,
+        								              title = "Van Krevelen plot",
+        								              status = "primary",
+        								              selectInput("xratio", label = "Ratio for x axis",
+        								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+        								                          selected = 1),
+        								              selectInput("yratio", label = "Ratio for y axis",
+        								                          choices = list("O/C" = 1, "H/C" = 2, "N/C" = 3),
+        								                          selected = 2),
+        								              checkboxGroupInput("vanKrevelenSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
+        								              )
+                                                  ),
+                                                  column(
+                                                      width = 9,
+            								          box(width=12,
+            								              title = "Van Krevelen plot",
+            								              status= "primary",
+            								              collapsible = T)
+                                                  )
 								        )
 								        ),
 																								# summary statistics
 								tabItem(tabName = "basicstats",
 								        fluidRow(
-								          box(width=3,
-								              title = "Basic stats",
-								              status="primary",
-								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
-								          ),
-								          box(width = 9,
-								              title = "Number of marker per sample",
-								              status = "primary",
-								              p("The number of markers displayed is the average number for the sample's replicates (defined by GroupID)"),
-								              collapsible = T,
-								              plotlyOutput("MarkersbySample", height = 500)
-								          ),
-								          box(width = 9,
-								              title = "Properties of markers - Average table",
-								              status = "primary",
-								              collapsible = T,
-								              tableOutput("average")
-								          ),
-								          box(width = 9,
-								              title = "Properties of markers - Distribution",
-								              status = "primary",
-								              collapsible = T,
-								              selectInput("distributionaxis", label = "Distribution type",
-								                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
-								                          selected = 1),
-								              plotlyOutput("distribution", height = 500)
-								              )
+                                            column(
+                                                width = 3,
+        								          box(width=12,
+        								              title = "Summary statistics",
+        								              status="primary",
+        								              checkboxGroupInput("basicStatsSamples", "Select sample(s)", c("Samples"),selected=c("Samples"))
+        								          )
+                                              ),
+                                            column(
+                                               width = 9,
+        								          box(width = 12,
+        								              title = "Number and total intensity of markers per sample",
+        								              status = "primary",
+                                                                                                              collapsible = T,
+                                                                                                              selectInput("summary_graphchoice", label = "Pick one choice",
+                                                                                                                        choices = list("Number of markers" = 1, "Total intensity of markers" = 2)
+                                                                                                                        ),
+                                                                                                            sliderInput("basic_intensitythreshold", "Marker intensity range", min = 0, max = 10000, value = c(0,10000), step = 0.1, round = 0),
+                                                                                                              conditionalPanel("input.summary_graphchoice == 1",
+                                                                                                                          dataTableOutput("markernumbersinsamples"), hr(),
+               								              p("The number of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
+               								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500)),
+                                                                                                                 ),
+                                                                                                              conditionalPanel("input.summary_graphchoice == 2",
+                                                                                                                       dataTableOutput("totalintensityinsamples"), hr(),
+                                                                                                                       p("The total intensity of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
+                                                                                                                       jqui_resizable(plotlyOutput("totalIntensityBySample", height = 500)),
+                                                                                                            )
+
+        								          ),
+        								          box(width = 12,
+        								              title = "Properties of markers",
+        								              status = "primary",
+        								              collapsible = T,
+                                                      h4("Mean values"),
+        								              tableOutput("average"),
+                                                      h4("Median values"),
+                                                      tableOutput("median")
+        								          ),
+        								          box(width = 12,
+        								              title = "Properties of markers - Distribution",
+        								              status = "primary",
+        								              collapsible = T,
+        								              selectInput("distributionaxis", label = "Distribution type",
+        								                          choices = list("m/z" = 1, "Retention Time" = 2, "Drift Time" = 3, "Markers' Area"= 4),
+        								                          selected = 1),
+        								              jqui_resizable(plotlyOutput("distribution", height = 500))
+        								              )
+                                                  )
 								          )
 								        ),
 
 								tabItem(tabName = "comparison",
 								        fluidRow(
-								          box(width=3,
-								              title = "Group Comparison",
-								              selectInput("Graphtype", label = "Comparison plot type",
-								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
-								                          selected = 1),
-								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
-								                           min=2, max=5, step=1),
-								              conditionalPanel("input.Nbgroups==2",
-								                               uiOutput("2compGroupList1"),
-								                               uiOutput("2compGroupList2")),
-								              conditionalPanel("input.Nbgroups==3",
-								                               uiOutput("3compGroupList1"),
-								                               uiOutput("3compGroupList2"),
-								                               uiOutput("3compGroupList3")),
-								              conditionalPanel("input.Nbgroups==4",
-								                               uiOutput("4compGroupList1"),
-								                               uiOutput("4compGroupList2"),
-								                               uiOutput("4compGroupList3"),
-								                               uiOutput("4compGroupList4")),
-								              conditionalPanel("input.Nbgroups==5",
-								                               uiOutput("compGroupList1"),
-								                               uiOutput("compGroupList2"),
-								                               uiOutput("compGroupList3"),
-								                               uiOutput("compGroupList4"),
-								                               uiOutput("compGroupList5"))
-								              ),
-								          box(width = 9,
-								              title = "Comparison plot",
-								              plotOutput("comparisonplot", height = 500)
+                                            column(
+                                                width = 3,
+                                                box(width=12,
+    								              title = "Group Comparison",
+    								              selectInput("Graphtype", label = "Comparison plot type",
+    								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
+    								                          selected = 1),
+    								              numericInput("comp_intensitythreshold", "Marker intensity threshold", min = 0, max = 50000, value = 0, step = 1),
+    								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+    								                           min=2, max=5, step=1),
+    								              conditionalPanel("input.Nbgroups==2",
+    								                               uiOutput("2compGroupList1"),
+    								                               uiOutput("2compGroupList2")),
+    								              conditionalPanel("input.Nbgroups==3",
+    								                               uiOutput("3compGroupList1"),
+    								                               uiOutput("3compGroupList2"),
+    								                               uiOutput("3compGroupList3")),
+    								              conditionalPanel("input.Nbgroups==4",
+    								                               uiOutput("4compGroupList1"),
+    								                               uiOutput("4compGroupList2"),
+    								                               uiOutput("4compGroupList3"),
+    								                               uiOutput("4compGroupList4")),
+    								              conditionalPanel("input.Nbgroups==5",
+    								                               uiOutput("compGroupList1"),
+    								                               uiOutput("compGroupList2"),
+    								                               uiOutput("compGroupList3"),
+    								                               uiOutput("compGroupList4"),
+    								                               uiOutput("compGroupList5"))
+    								              #actionButton("compcalcbutton", "Calculate")
+    								              )
+                                          ),
+                                          column(
+                                              width = 9,
+    								          box(width = 12,
+    								              title = "Comparison plot",
+    								              jqui_resizable(plotOutput("comparisonplot", height = 500)),
+                                                  downloadButton("grpcomp_plot", "Download plot as svg (vector format)")
+                                              )
                                           )
                                       )
                                   ),
@@ -480,8 +567,8 @@ ui <- dashboardPage(skin = "blue",
                                                     p("Please select a marker (marker 2) in the table."),
                                                     withSpinner(dataTableOutput("cor_correlatedMarkerTable")),
                                                     actionButton("cor2_resetSelection", "Reset selection"),
-                                                    actionButton("save_cor_table", "Save markertable in memory", icon = icon("database")),
-                                                    htmlOutput("saved_cor_table", inline = T)
+                                                    saveMtButton("Correlated markers", "Save markertable in memory"),
+                                                    htmlOutput("Correlated markers-savemt", inline = T)
                                                 ),
                                                 box(
            								            title = "Marker(s) 2 summary plot",
@@ -504,7 +591,9 @@ ui <- dashboardPage(skin = "blue",
 
 								tabItem(tabName = "pca",
 								        fluidRow(
-								          box(width = 3,
+                          column(
+                              width = 3,
+								          box(width = 12,
 								              title = "Statistics: PCA",
 								              status = "primary",
 								              collapsible = TRUE,
@@ -521,26 +610,27 @@ ui <- dashboardPage(skin = "blue",
                                               checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
 								              actionButton("pcacalcbutton", "Calculate and plot")
-								          ),
-
-
+								          )
+                                      ),
+                                      column(
+                                          width = 9,
 								          box(
 								            title = "Principal Component Analysis - Samples plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            withSpinner(jqui_resizable(plotlyOutput("pcaIndPlotly", height = "100%"))),
                                             downloadSvgButton("pcaIndPlot", "Download plot as svg (vector format)")
-),
-box(
-title = "Scree plot",
-width = 9,
-status = "primary",
-withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%"))),
-downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
-),
+                                        ),
+                                        box(
+                                        title = "Scree plot",
+                                        width = 12,
+                                        status = "primary",
+                                        withSpinner(jqui_resizable(plotlyOutput("screePlotly", height = "100%"))),
+                                        downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
+                                        ),
 								          box(
 								            title = "PCA - Markers plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
                             selectInput("pcamarkerplottype", label = "Type of marker",
                                         choices = list("point" = 1, "proportional to max intensity" = 2),
@@ -551,20 +641,22 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								          ),
             box(
                            title = "Selected marker(s) table",
-                           width = 9,
+                           width = 12,
                            status = "primary",
                            dataTableOutput("pcaSelectedMarkerTable"),
                            actionButton("pca_resetSelection", "Reset selection"),
-                           downloadCsvButton("pcaSelMarkers", "Download table as csv file")
+                           downloadCsvButton("pcaSelMarkers", "Download table as csv file"),
+                           saveMtButton("Selected markers from PCA", "Save markertable in memory"),
+                           htmlOutput("Selected markers from PCA-savemt", inline = T)
          ),				          box(
 								            title = "Selected marker summary plot",
-								            width = 9,
+								            width = 12,
 								            status = "primary",
 								            jqui_resizable(plotlyOutput("pcaSelectedMarkerPlot")),
                                             downloadSvgButton("pcaSelectedMarkerPlot", "Download plot as svg (vector format)")
-
-
-                                                                                                                                          )					          )
+                                        )
+                                    )
+                                    )
 								        ),
 
 								#7th tab-content : OPLS
@@ -619,7 +711,9 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								            status = "primary",
 								            dataTableOutput("oplsSelectedMarkerTable"),
 								            actionButton("opls_resetSelection", "Reset selection"),
-                                                                            downloadCsvButton("oplsSelMarkers", "Download table as csv file")
+                                            downloadCsvButton("oplsSelMarkers", "Download table as csv file"),
+                                            saveMtButton("Selected markers from OPLS-DA", "Save markertable in memory"),
+                                            htmlOutput("Selected markers from OPLS-DA-savemt", inline = T)
 								          ),
 								          box(
 								            title = "Selected marker summary plot",
@@ -630,7 +724,53 @@ downloadSvgButton("pcaScreePlot", "Download plot as svg (vector format)")
 								          )
 
 								          ) # end FluidRow
-								        ) #end tabItem
+                                      ), #end tabItem
+
+                                      # Kendrick analysis
+                                      tabItem(tabName = "kendrickanalysis",
+                                                fluidRow(
+                                                    column(
+                                                        width = 3,
+                                                        box(
+                                                            width = 12,
+                                                            collapsible = TRUE,
+                                                            title = "Kendrick analysis between two samples",
+                                                            status = "primary",
+                                                            p("This option finds markers with similar Kendrick Mass Defect (KMD) values and separated by a chosen mass (selected atom or group) in two different samples. This can be useful to find couples of precursors/products for a reaction (e.g., hydroxylation, chlorination...)"),
+                                                            textInput("ka_ratiogroup", label = "Formula used as Kendrick reference", value = "CH2"),
+                                                            selectInput("ka_mode", label = "Mode",
+                                                                        choices = list("addition" = 1, "removal" = 2),
+                                                                        selected = 1),
+                                                            p("Kendrick mass:", textOutput("ka_kendrickmass", inline=T)),
+                                                            uiOutput("ka_sample1"),
+                                                            uiOutput("ka_sample2"),
+                                                            sliderInput("ka_diffthreshold", "Difference threshold (%)", min = 0, max = 100,
+                                                                        value = 20, step = 5, round = 0),
+                                                                  actionButton("ka_calcbutton", "Calculate")
+                                                        )
+                                                    ),
+                                                    column(
+                                                        width = 9,
+                                                        box(
+                                                            width = 12,
+                                                            collapsible = TRUE,
+                                                            status = "primary",
+                                                            title = "Kendrick analysis results: markers",
+                                                            dataTableOutput("ka_datatable"),
+                                                            actionButton("ka_resetSelection", "Reset selection"),
+                                                            downloadCsvButton("ka_markers", "Download table as csv file")
+                                                        ),
+                                                        box(
+                                                            width = 12,
+                                                            collapsible = TRUE,
+                                                            status = "primary",
+                                                            title = "Kendrick analysis plot",
+                                                            withSpinner(jqui_resizable(plotlyOutput("ka_kendrickPlot", height = "100%"))),
+                                                            downloadSvgButton("ka_kendrickplot", "Download plot as svg (vector format)")
+                                                        )
+                                                       )
+                                                   ) # end fluidRow
+                                               ) # end tabItem
 								) #end tabItems
                                                                                                                               ) #end dashboardBody
                     ) #end dashboardPage

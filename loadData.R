@@ -1,7 +1,7 @@
 #Function to import  a markertable (csv file from Unifi), prepare and clean the data table, and list all samples
 #library(data.table)
 
-markertablePrep <- function(dt){
+markertablePrep <- function(dt, mtname){
 
   #dt <- fread("markertablePFA.csv")
 
@@ -21,7 +21,9 @@ markertablePrep <- function(dt){
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
 
-    dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
+    mtmetadata <- list("rawmtname" = mtname)
+
+    dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }
@@ -29,19 +31,25 @@ markertablePrep <- function(dt){
 #Function to import  a markertable (rds file from R patRoon featureGroups object), prepare and clean the data table, and list all samples
 #library(data.table)
 
-markertablePrepRds <- function(rdsfile){
+markertablePrepRds <- function(rdsfile, mtname){
   #rdsfile <- readRDS("/media/data/julien/marker-table/fGroupsTestCaroopenms.rds")
   dtrows <- names(rdsfile@groups)
   dt <- rdsfile@groups
   tdt <- transpose(dt)
   setnames(tdt, old = names(tdt), new = rdsfile@analysisInfo[["analysis"]])
-  # get table of variables metadata (PrimaryId, m/z and RT of all markers)
+  if (!is.null(rdsfile@groupInfo[["dts"]])) {
+    dts = rdsfile@groupInfo[["dts"]]
+  } else {
+    dts = 0
+  }
+
+  # get table of variables metadata (PrimaryId, m/z, RT and DT (if any) of all markers)
   variablemetadata <- data.table(
     PrimaryId = dtrows,
     mz = rdsfile@groupInfo[["mzs"]],
     RetentionTime = rdsfile@groupInfo[["rts"]] / 60,
-    DriftTime = 0,
-    Comment = 0
+    DriftTime = dts,
+    Comment = NA
     )
     # get table of sample metadata (sample name, sample group ID, sample type)
   samplemetadata <- data.table(
@@ -52,7 +60,9 @@ markertablePrepRds <- function(rdsfile){
 
   tdt <- cbind(variablemetadata, tdt)
 
-  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata)
+  mtmetadata <- list("mtname" = mtname)
+
+  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }
