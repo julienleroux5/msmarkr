@@ -10,14 +10,19 @@
 NbMarker<-function(datamatrix, samplemetadata){
   #cat(file=stderr(), head(datamatrix), "\n")
   datamatrix<-datamatrix[,-(2:5)]
+  namesnb = names(datamatrix)
   Number<-as.data.table(colSums(datamatrix > 0))
+  Number$SampleName = namesnb
   Number<-Number[-1,]
-  Number$sample<-sort(samplemetadata$GroupID)
-  dt <- setDT(Number)[, .(mean(V1)), by=sample]
-  stdev <- setDT(Number)[, .(stdev = sd(V1)), by=sample]
+  # merge ti and samplemetadata tables to get whole number of samples (ti does not contain  ll samples when threshold is high):
+  Number = Number[samplemetadata, on = .(SampleName)]
+  # replace NA with 0 or mean/stdev are not calculated (return NA) leading to a shift in error bars on plotly graph:  
+  Number[is.na(Number)] = 0
+  dt <- setDT(Number)[, .(mean(V1)), by=GroupID]
+  stdev <- setDT(Number)[, .(stdev = sd(V1)), by=GroupID]
   dt <- cbind(dt, stdev$stdev)
   fig <- plot_ly(
-    x = dt$sample,
+    x = dt$GroupID,
     y = dt$V1,
     type = "bar",
     error_y = ~list(array = dt$V2, color = '#000000')
@@ -26,6 +31,28 @@ NbMarker<-function(datamatrix, samplemetadata){
   return(fig)
 }
 
+#======Total intensity of features per sample
+totalIntensity<-function(datamatrix, samplemetadata){
+  ti = datamatrix[, lapply(.SD, sum), .SDcols=-(1:5)]
+  namesti = names(ti)
+  ti = as.data.table(t(ti))
+  ti$SampleName = namesti
+  # merge ti and samplemetadata tables to get whole number of samples (ti does not contain  ll samples when threshold is high):
+  ti2 = ti[samplemetadata, on = .(SampleName)]
+  # replace NA with 0 or mean/stdev are not calculated (return NA) leading to a shift in error bars on plotly graph:
+  ti2[is.na(ti2)] = 0
+  dt <- setDT(ti2)[, .(mean(V1)), by=GroupID]
+  stdev <- setDT(ti2)[, .(stdev = sd(V1)), by=GroupID]
+  dt <- cbind(dt, stdev$stdev)
+  fig <- plot_ly(
+    x = dt$GroupID,
+    y = dt$V1,
+    type = "bar",
+    error_y = ~list(array = dt$V2, color = '#000000')
+  )
+  fig <- fig %>% layout(yaxis = list(title = 'Total intensity of markers'), xaxis = list(title = 'Samples'))
+  return(fig)
+}
 
 #=====Distribution panel
 

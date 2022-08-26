@@ -723,14 +723,36 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 # Summary statistics
 # ---
 
+basicFilteredData <- reactive({
+  selectedsampledata <- mt_dataTable()[[1]]
+  datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime","Comment"))
+  tmax <- max(datastack[,value])
+  updateSliderInput(session, "basic_intensitythreshold", step = 1, min = 0, max = tmax)
+
+  threshold = input$basic_intensitythreshold
+  datastack <- datastack[datastack[, .SD[, value] > threshold[1]]]
+  datastack <- datastack[datastack[, .SD[, value] < threshold[2]]]
+
+  dt <- dcast(datastack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
+})
+
 output$markernumbersinsamples <- renderDT({
-  dt <- mt_dataTable()[[1]]
+  dt <- basicFilteredData()
   dt[, lapply(.SD, function(x) sum(x > 0) ), .SDcols=-(1:5)]
 }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
     output$MarkersbySample <- renderPlotly({
-      NbMarker(mt_dataTable()[[1]], mt_dataTable()[[2]])
+      NbMarker(basicFilteredData(), mt_dataTable()[[2]])
     })
+
+    output$totalintensityinsamples <- renderDT({
+      dt <- basicFilteredData()
+      dt[, lapply(.SD, sum), .SDcols=-(1:5)]
+    }, options = list(dom = 't', scrollX = TRUE), selection = "none")
+
+        output$totalIntensityBySample <- renderPlotly({
+          totalIntensity(basicFilteredData(), mt_dataTable()[[2]])
+        })
 
     output$average<- renderTable({
       Propaverage(mt_dataTable()[[1]], input$basicStatsSamples)
