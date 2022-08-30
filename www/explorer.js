@@ -444,23 +444,45 @@ shinyjs.loadSamples = function(folderId){
              //-----------------------------------------------------------
              // Show spectra
              //-----------------------------------------------------------
+
+             // component params (rt and dt and componentId) commented out for dev, set again when ready
+
              shinyjs.loadSpectra = function(params){
                  var defaultParams = {
                   sample : null,
-                  component : null
+                  component : null,
+                  rtrange : null,
+                  dpgtest : null
                 };
                  params = shinyjs.getParams(params, defaultParams);
-                  specIndex = 1;
-                  // rt = params.component.chromatographic.retentionTime.toFixed(3);
-                  rt = params.component[9];
+                  specIndex = 0;
+
+
+                var dpgtest = params.dpgtest;
+                console.log(dpgtest);
+                if(dpgtest){
+                 rt = 5.00;
+                 dt = 4.74;
+                 mz = 212.12;
+                }
+                else {
+                    rt = params.component[2];
+                    dt = params.component[3];
+                    mz = params.component[1];
+                }
                   // need conversion of string to number:
-                  rt = (+rt).toFixed(3);
-                  dt = params.component[14];
+                  rt = (+rt).toFixed(3) / 60;
                   dt = (+dt).toFixed(4);
-                  console.log(dt);
+                  mz = (+mz).toFixed(8);
+                  console.log("valeur dt:", dt);
+                  console.log("valeur mz :", mz);
+                  console.log("valeur rt :", rt);
+
 
                   var sampleId = params.sample;
-                  var componentId = params.component[0];
+                  console.log(sampleId);
+                  // var componentId = params.component[0];
+                  var rttolerance = params.rttolerance;
 
                   function baseUrl() {
                      var srv = document.getElementById("serverurl").value;
@@ -474,17 +496,58 @@ shinyjs.loadSamples = function(folderId){
 
                 var urlconvdrifttobin = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse/convertdrifttimetobin";
 
-                // var return_first;
-                // function callbackfunction(response) {
-                //    return_first =
-                //    // console.log(return_first);
-                // };
                 var resconvdrifttobin = postJSONwithToken(urlconvdrifttobin, {"drifttimes":[dt]});
                 var dtscanvalue = JSON.stringify(resconvdrifttobin.responseJSON.value[0]);
-                // var dtscanvalue = 33;
+                // var dtscanvalue = 64;
+                // Shiny.setInputValue("dtscanvalue", dtscanvalue);
                 var urlconvbintodrift = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse/convertbintodrifttime";
-                var resconvbintodrift = postJSONwithToken(urlconvbintodrift, {"bins":[dtscanvalue]});
-                // console.log(resconvbintodrift.success);
+                var urlconvbintoaligneddrift = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse/convertbintoaligneddrifttime";
+
+                var dtscanvalues = new Array(200);
+                    for (var i = 0; i < 200; i++) {
+                        dtscanvalues[i] = i + 1;
+                    }
+                 // commented for dev
+                // var resconvbintodrift = postJSONwithToken(urlconvbintodrift, {"bins":dtscanvalues});
+                // var convdtvalues = JSON.stringify(resconvbintodrift.responseJSON.value);
+                // Shiny.setInputValue("convdtvalues", convdtvalues);
+
+                for (bin = 1; bin < 200; bin++){
+                    var resconvbintoaligneddrift = postJSONwithToken(urlconvbintoaligneddrift, {"bins": [bin], "mzs": [+mz]});
+                    var convaligneddtvalues = resconvbintoaligneddrift.responseJSON.value;
+                     if ( convaligneddtvalues > 0) { break; }
+                }
+
+                const length_bins = 200 - bin
+                var dtscanvalues_for_posdt = new Array();
+                    for (var i = 0  ; i < length_bins + 1; i++) {
+                        dtscanvalues_for_posdt[i] = bin;
+                        var bin = bin + 1
+                    }
+
+                var resconvbintoaligneddrift = postJSONwithToken(urlconvbintoaligneddrift, {"bins": dtscanvalues_for_posdt, "mzs": Array(length_bins).fill(+mz)});
+                var convaligneddtvalues = JSON.stringify(resconvbintoaligneddrift.responseJSON.value);
+                var convaligneddtvalues_array = resconvbintoaligneddrift.responseJSON.value;
+                // combine bin array (dtscanvalues_for_posdt) and associated aligned dt values (convaligneddtvalues_array)
+                var combined_array = [dtscanvalues_for_posdt, convaligneddtvalues_array]
+                // search the closest value
+                const needle = dt;
+                const closest = combined_array[1].reduce((a, b) => {
+                    return Math.abs(b - needle) < Math.abs(a - needle) ? b : a;
+                });
+                // index of the closest value
+                var index = combined_array[1].indexOf(closest);
+                // Bin associated of the aligneted dt values
+                var good_bin = combined_array[0][index]
+                console.log('GOOD BIN', good_bin)
+                var dtscanvalue = good_bin;
+                var combined_array = JSON.stringify(combined_array)
+                // Export to Shiny
+                Shiny.setInputValue("bins_number", length_bins)
+                Shiny.setInputValue("dtscanvalue", dtscanvalue);
+                Shiny.setInputValue("convdtvalues", convaligneddtvalues);
+                Shiny.setInputValue("bin_and_dt_array", combined_array);
+                // console.log("ARRAY COMBINE", combined_array)
 
                 function filterSpectrum(spectra) {
                    var sumscannum = 0;
@@ -504,29 +567,172 @@ shinyjs.loadSamples = function(folderId){
                    };
                    return filteredspectrum;
                 };
-                var rtlow = rt - 0.02;
-                var rthigh = Number(rt) + 0.02;
-                var rthigh = rthigh.toFixed(3);
+                var rtlow = params.rtrange[0];
+                var rthigh = params.rtrange[1];
+                console.log("rtlow: ", rtlow);
+                console.log("rthigh: ", rthigh);
+
+                // var rthigh = rthigh.toFixed(3);
                  // var url = baseUrl() + "sampleresults(" + item.id + ")/spectra/mass.mse/$count";
-                 var url = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse?$skip=" + specIndex + "&$top=1" + "&$filter=energyLevel eq 'Low' and retentiontime ge " + (rtlow) + " and retentiontime le " + (rthigh);
-                 var resLow = getJSONwithToken(url, function (data) {
-                     spectra = data.value;
-                     var filteredspectrum = filterSpectrum(spectra);
-                     var output = JSON.stringify(filteredspectrum);
+                 var url = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse?$skip=" + specIndex + "&$top=5" + "&$filter=energyLevel eq 'Low' and retentiontime ge " + (rtlow) + " and retentiontime le " + (rthigh);
+                 // var resLow = getJSONwithToken(url, function (data) {
+                 //     spectra = data.value;
+                 //     // console.log(spectra);
+                 //     if (imsactivation) {
+                 //     var filteredspectrum = filterSpectrum(spectra);
+                 //     var output = JSON.stringify(filteredspectrum);
+                 //
+                 //     }else {
+                 //    // var output = JSON.stringify(spectra);
+                 //
+                 //     }
+                 // });
 
-                     Shiny.setInputValue("reslowfilteredspectrum", output);
+                     protobuf.load("message.proto", function(err, root) {
+                        if (err)
+                            throw err;
+
+                    // // Obtain a message type
+                    var Spectrum = root.lookupType("Waters.WebApi.Common.Models.Spectrum");
+
+                    var url = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse?$skip=" + specIndex + "&$filter=energyLevel eq 'Low' and    retentiontime ge " + (rtlow) + " and retentiontime le " + (rthigh);
+
+                    var resLow = getBinarywithToken(url, function (data) {
+                        console.log(data);
+                        var reader = protobuf.Reader.create(new Uint8Array(data));
+                        console.log(reader);
+                        var spectralist = [];
+                        while (reader.pos < reader.len) {
+                          var spectrum = Spectrum.decodeDelimited(reader);
+                          spectralist.push(spectrum);
+                           }
+                           var output = JSON.stringify(spectralist, null, 4);
+                           console.log(output);
+                           Shiny.setInputValue("reslowspectrum", output);
+                    });
+
+                    // // This part for dev only (with local file):
+                    // var xhr = new XMLHttpRequest();
+                    // xhr.open(
+                    //     /* method */ "GET",
+                    //     /* file */ "response-8spectra.bin",
+                    //     /* async */ true
+                    // );
+                    // xhr.responseType = "arraybuffer";
+                    // xhr.onload = function(evt) {
+
+                    //     var reader = protobuf.Reader.create(new Uint8Array(xhr.response));
+                    //     var spectralist = [];
+                    //     while (reader.pos < reader.len) {
+                    //       var spectrum = Spectrum.decodeDelimited(reader);
+                    //       // var jsonspectrum = "Decoded frame:" + JSON.stringify(spectrum);
+                    //       spectralist.push(spectrum);
+
+                    //        }
+                    //        var output = JSON.stringify(spectralist, null, 4);
+                    //        console.log(output);
+                    //     Shiny.setInputValue("reslowspectrum", output);
+
+                    // }
+                    // xhr.send(null);
+
+                    // end of dev-only part
 
                      // msSpectrumTimer = setInterval(showNextSpectrum, 250000);
+                 var url2 = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse?$skip=" + specIndex + "&$filter=energyLevel eq 'High' and retentiontime ge " + (rtlow) + " and retentiontime le " + (rthigh);
+
+                 var resHigh = getBinarywithToken(url2, function (data) {
+                     var reader = protobuf.Reader.create(new Uint8Array(data));
+                     console.log(reader);
+                     var spectralist = [];
+                     while (reader.pos < reader.len) {
+                       var spectrum = Spectrum.decodeDelimited(reader);
+                       spectralist.push(spectrum);
+                        }
+                        var output = JSON.stringify(spectralist, null, 4);
+                        Shiny.setInputValue("reshighspectrum", output);
                  });
-                 var url2 = baseUrl() + "sampleresults(" + sampleId + ")/spectra/mass.mse?$skip=" + specIndex + "&$top=1" + "&$filter=energyLevel eq 'High' and retentiontime ge " + (rtlow) + " and retentiontime le " + (rthigh);
-                 var resHigh = getJSONwithToken(url2, function (data) {
-                     spectra = data.value;
-                     var filteredspectrum = filterSpectrum(spectra);
-                     var output = JSON.stringify(filteredspectrum);
+                //  var xhr2 = new XMLHttpRequest();
+                //  xhr2.open(
+                //      /* method */ "GET",
+                //      /* file */ "response-8spectra_high.bin",
+                //      /* async */ true
+                //  );
+                //  xhr2.responseType = "arraybuffer";
+                //  xhr2.onload = function(evt) {
 
-                     Shiny.setInputValue("reshighfilteredspectrum", output);
+                //      var reader2 = protobuf.Reader.create(new Uint8Array(xhr2.response));
+                //      var spectralist2 = [];
+                //      while (reader2.pos < reader2.len) {
+                //        var spectrum2 = Spectrum.decodeDelimited(reader2);
+                //        // var jsonspectrum = "Decoded frame:" + JSON.stringify(spectrum);
+                //        spectralist2.push(spectrum2);
 
-                     // msSpectrumTimer = setInterval(showNextSpectrum, 250000);
-                 });
+                //         }
+                //         var output2 = JSON.stringify(spectralist2, null, 4);
+                //         console.log(output2);
+                //      Shiny.setInputValue("reshighspectrum", output2);
 
+                //  }
+                //  xhr2.send(null);
+              });
              }
+
+                        //-----------------------------------------------------------
+                        // chromatogramsTable list
+                        //-----------------------------------------------------------
+                        shinyjs.loadChrom = function(sampleId){
+
+                            console.log(sampleId)
+                            var chromatogramsTable = new chromatogramsTable(sampleId);
+
+                            function chromatogramsTable(sampleId) {
+                                var itemId = sampleId[0];
+                            this.tableData = null;
+
+                            function baseUrl() {
+                               var srv = document.getElementById("serverurl").value;
+                               return "http://" + srv +"/";
+                           }
+                            var url = baseUrl();
+
+                                url += "sampleresults(" + itemId + ")/chromatograminfos";
+
+                                getJSONwithToken(url, function (data) {
+                                  console.log(data);
+                                    var output = JSON.stringify(data);
+                                    Shiny.setInputValue("chromatograms_datatable", output);
+                                });
+
+                         }
+
+                          }
+
+                          //-----------------------------------------------------------
+                          // chromatogramData
+                          //-----------------------------------------------------------
+                          shinyjs.loadChromData = function(params){
+                              var defaultParams = {
+                               sample : null,
+                               chromatogram : null
+                             };
+                              params = shinyjs.getParams(params, defaultParams);
+
+                               var sampleId = params.sample;
+                               var chromatogramId = params.chromatogram;
+
+                              function baseUrl() {
+                                 var srv = document.getElementById("serverurl").value;
+                                 return "http://" + srv +"/";
+                             }
+                              var url = baseUrl();
+
+                                  url += "sampleresults(" + sampleId + ")/chromatograminfos(" + chromatogramId + ")/data";
+
+                                  getJSONwithToken(url, function (data) {
+                                    console.log(data);
+                                      var output = JSON.stringify(data);
+                                      Shiny.setInputValue("chromatogram_data", output);
+                                  });
+
+                            }

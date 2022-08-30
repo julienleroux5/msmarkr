@@ -139,8 +139,53 @@ server <- function(input, output, session) {
 # UNIFI API panel
 # ================
 
+observeEvent(input$opensshtunnels, {
+  SysName <- Sys.info()['sysname']
+
+  if(SysName=="Linux"){
+    system("nohup sh unifi-ssh.sh", intern = FALSE, wait = TRUE, ignore.stdout = FALSE, ignore.stderr = FALSE)
+    exitcode = system("echo $?", intern = FALSE, wait = FALSE)
+    if(exitcode == 0) {
+      output$sshconnectionstatus <- renderUI({
+          tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+      })
+    } else {
+      output$sshconnectionstatus <- renderUI({
+          tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> Error'), style = "color: red")
+      })
+    }
+  } else {
+    output$sshconnectionstatus <- renderUI({
+        tags$span(HTML(paste("Error: No cmd given for", SysName, ". Please launch SSH tunnel from command line.")), style = "color: red")
+    })
+  }
+
+ })
+
+ observeEvent(input$closesshtunnels, {
+     SysName <- Sys.info()['sysname']
+
+     if(SysName=="Linux"){
+     system("nohup sh close-ssh-tunnels.sh", intern = FALSE, wait = TRUE, ignore.stdout = FALSE, ignore.stderr = FALSE)
+     exitcode = system("echo $?", intern = FALSE, wait = FALSE)
+     if(exitcode == 0) {
+       output$sshconnectionstatus <- renderUI({
+           tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Disconnected'), style = "color: green")
+       })
+     } else {
+       output$sshconnectionstatus <- renderUI({
+           tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> Error'), style = "color: red")
+       })
+     }
+   } else {
+     output$sshconnectionstatus <- renderUI({
+         tags$span(HTML(paste("Error: No cmd given for", SysName)), style = "color: red")
+     })
+   }
+ })
+
   observeEvent(input$connecttounifi, {
-      js$getToken()
+      js$getToken(input$authorizationurl)
     })
 
   observeEvent(input$usetoken, {

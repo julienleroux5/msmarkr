@@ -13,10 +13,10 @@
 
 
 
-        shinyjs.getToken = function(){
+        shinyjs.getToken = function(authorizationUrl){
 
             var client_id = 'shiny';
-            var authorizationUrl = 'http://10.12.3.154:50333/identity/connect/authorize';
+            var authorizationUrl = authorizationUrl;
             var redirect_uri = 'http://127.0.0.1:5424';
             var response_type = "token";
             var scope = "unifi";
@@ -125,6 +125,28 @@
                 type: 'GET',
                 dataType: 'json',
                 data: data,
+                success: callback
+            });
+        };
+
+        function getBinarywithToken(url, data, callback) {
+            // Shift arguments if data argument was omitted
+            if (jQuery.isFunction(data)) {
+                callback = data;
+                data = undefined;
+            }
+            var token;
+
+            if (window.location.hash) {
+                token = processTokenCallback();
+            }
+            return $.ajax({
+                beforeSend: function (xhr) { xhr.setRequestHeader("Authorization", "Bearer " + token) },
+                url: url,
+                headers: {'Accept': 'application/octet-stream'},
+                type: 'GET',
+                xhrFields: { responseType: 'arraybuffer'},
+                processData: false,
                 success: callback
             });
         };
