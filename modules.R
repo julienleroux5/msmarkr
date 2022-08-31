@@ -34,15 +34,16 @@ saveMt <- function(id, process, table, mt_dataTable, mt_list) {
     function(input, output, session) {
       ns <- session$ns
       observeEvent(input$savemt, {
-      selectedMarkers <- table()
-      samplemetadata <- mt_dataTable()[[2]]
-      samplemetadata <- samplemetadata[SampleName %in% colnames(selectedMarkers[,-(1:5)]), ]
-      mtmetadata <- mt_dataTable()[[3]]
+      selectedMarkers <- table()[[1]]
+      variablemetadata <- table()[[2]]
+      samplemetadata <- mt_dataTable()[[3]]
+      samplemetadata <- samplemetadata[SampleName %in% colnames(selectedMarkers), ]
+      mtmetadata <- mt_dataTable()[[4]]
       processid <- process()
       mtmetadata$process <- c(mtmetadata$process, processid)
       mt_list <- mt_list()
       mtname <- substr(ns("savemt"), 1, nchar(ns("savemt"))-7)
-      mt_list[[mtname]] <- list(selectedMarkers, samplemetadata, mtmetadata)
+      mt_list[[mtname]] <- list(selectedMarkers, variablemetadata, samplemetadata, mtmetadata)
       output$savemt <- renderUI({
         tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
       })
@@ -69,9 +70,11 @@ downloadMt <- function(id, table, mt_dataTable) {
               paste(ns("mt"), ".csv", sep="")
             },
         content = function(file) {
-          tdt <- table()
-          samplemetadata <- mt_dataTable()[[2]]
-          samplemetadata <- samplemetadata[SampleName %in% colnames(tdt[,-(1:5)]), ]
+          tdt <- table()[[1]]
+          variablemetadata <- table()[[2]]
+          samplemetadata <- mt_dataTable()[[3]]
+          samplemetadata <- samplemetadata[SampleName %in% colnames(tdt), ]
+          tdt = cbind(variablemetadata, tdt)
           dt <- transpose(tdt)
           cols <- as.data.frame(names(tdt))
           cols <- as.data.frame(cols[-1,])

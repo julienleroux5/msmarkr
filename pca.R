@@ -5,7 +5,7 @@ pcaCalc <- function(dt, scale){
 scale <- as.logical(scale)
 #scale <- TRUE
 # replace zero values by small values
-tx <- dt[, -c(1:5)]
+tx <- dt[[1]]
 for(i in seq_along(tx)) tx[[i]][tx[[i]] <= 0] <- runif(nrow(tx), 0, 0.0000000001)
 
 # microbenchmark::microbenchmark(
@@ -26,7 +26,7 @@ for(i in seq_along(tx)) tx[[i]][tx[[i]] <= 0] <- runif(nrow(tx), 0, 0.0000000001
 #res.pca.scores <- data.frame(res.pca$PCs),
 #plot_ly(res.pca.scores, x = res.pca.scores$PC1, y = res.pca.scores$PC2),
 #times=5)
-# works 
+# works
 return(res.pca)
 }
 
@@ -73,7 +73,7 @@ pcaVarPlot <- function(res.pca, pcaselectedsamples, xdim, ydim, markertype, mark
   res.pca.var <- get_pca_var(res.pca)
   res.pca.var.coord <- data.frame(res.pca.var$coord)
 
-  varnames = pcaselectedsamples[,PrimaryId]
+  varnames = pcaselectedsamples[[2]][,PrimaryId]
   #xaxis <- paste("coord.Dim.",xdim,sep="")
   #yaxis <- paste("coord.Dim.",ydim,sep="")
 

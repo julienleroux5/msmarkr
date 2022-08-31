@@ -30,7 +30,9 @@ repfilter<-function(dt, variablemetadata, samplemetadata){
   tdtfiltered<-tdtfiltered%>%filter_if(is.numeric, any_vars(.>0))%>%as.data.table()
   tdtfiltered<-merge(variablemetadata, tdtfiltered, by = "PrimaryId")
   #dtfilteredlist <- list(tdtfiltered, samplemetadata)
-  return(tdtfiltered)
+  newvariablemetadata = tdtfiltered[, 1:ncol(variablemetadata)]
+  newdatamatrix = tdtfiltered[, -(1:ncol(variablemetadata))]
+  return(list(newvariablemetadata, newdatamatrix))
 }
 
 
@@ -62,17 +64,17 @@ substractblank <- function(dt, blanksample){
 # normalizing by intensity of Internal Standard
 ISNormalization <- function(dt, ISmarker){
   # creates NaN values when dividing 0 by 0:
-  tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], dt[PrimaryId == ISmarker,6:ncol(dt)]))
+  tdtnorm <- as.data.table(mapply('/', dt, dt[PrimaryId == ISmarker,]))
   setnafill(tdtnorm, fill = 0)
   # rounding digits to limit the size of the exported csv table.
   tdtnorm = round(tdtnorm, 6)
-  tdtnorm <- cbind(dt[,1:5],tdtnorm)
+  #tdtnorm <- cbind(dt[,1:5],tdtnorm)
   return(tdtnorm)
 }
 # normalizing by total intensity of sample
 TINormalization <- function(dt){
-  tdtnorm <- as.data.table(mapply('/', dt[,6:ncol(dt)], colSums(dt[,6:ncol(dt)])))
+  tdtnorm <- as.data.table(mapply('/', dt, colSums(dt)))
   tdtnorm = round(tdtnorm, 6)
-  tdtnorm <- cbind(dt[,1:5],tdtnorm)
+  #tdtnorm <- cbind(dt[,1:5],tdtnorm)
   return(tdtnorm)
 }

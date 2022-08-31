@@ -10,9 +10,8 @@ kendrickMassCalc <- function(kendrickratiogroup){
   return(masses)
 }
 
-calcKendrick <- function(datamatrix, samplelist, masses){
-  dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", noquote(samplelist)), with=F]
-  dt <- melt(dt, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+calcKendrick <- function(datamatrix, masses){
+  dt <- melt(datamatrix, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
   # dt <- dt%>%filter(value>0)
   dt <- dt[value>0,]
 
