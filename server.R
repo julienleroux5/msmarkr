@@ -1,3 +1,8 @@
+`%then%` <- function(a, b) {
+  if (is.null(a)) b else a
+}
+
+
 # Define server logic
 server <- function(input, output, session) {
   options(shiny.maxRequestSize=2000*1024^2)
@@ -37,13 +42,13 @@ server <- function(input, output, session) {
   )
   samplemetadata <- reactive(
     {
-      if (!is.null(dataTable0())) return(dataTable0()[[2]])
+      if (!is.null(dataTable0())) return(dataTable0()[[3]])
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )
   # show markertable name
   output$mtname <- renderText({
-    dataTable0()[[3]]$mtname
+    dataTable0()[[4]]$mtname
   })
   # render number of markers
   output$markernumber <- renderText({
@@ -51,7 +56,7 @@ server <- function(input, output, session) {
   })
   # render number of samples
   output$samplenumber <- renderText({
-    ncol(dataTable0()[[1]])-5
+    ncol(dataTable0()[[1]])
   })
   # render text list of samples
  # output$samplelist <- renderText({
@@ -64,14 +69,14 @@ server <- function(input, output, session) {
 
   samplelist <- reactive(
     {
-      return(dataTable0()[[2]][[1]])
+      return(dataTable0()[[3]][[1]])
       #colnames(dataTable0())[6:ncol(dataTable0())]
     }
   )
 
   # Render the raw data table to display it on the first panel
   output$datatable0 <- renderDT(
-        dataTable0()[[1]],
+        cbind(dataTable0()[[2]],dataTable0()[[1]]),
   style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
@@ -80,7 +85,7 @@ server <- function(input, output, session) {
   output$selectedMarkerPlot = renderPlotly({
     req(input$datatable0_rows_selected)
     s = input$datatable0_rows_selected
-    datamatrix <- cbind(dataTable0()[[1]][, 1], dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])])
+    datamatrix <- cbind(dataTable0()[[2]][, 1], dataTable0()[[1]])
     #datamatrix <- dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])]
 
     if(length(s)) {
@@ -119,17 +124,498 @@ server <- function(input, output, session) {
     content = function(file) {
       library(zip)
       datamatrix <- dataTable0()[[1]]
-      variablemetadata <- datamatrix[,1:5]
-      datamatrix <- datamatrix[,-(2:5)]
+      variablemetadata <- dataTable0()[[2]]
+      samplemetadata <- dataTable0()[[3]]
 
       fwrite(datamatrix, "datamatrix.tsv", sep="\t")
-      fwrite(dataTable0()[[2]], "samplemetadata.tsv", sep="\t")
+      fwrite(samplemetadata, "samplemetadata.tsv", sep="\t")
       fwrite(variablemetadata, "variablemetadata.tsv", sep="\t")
 
       Zip_Files <- list.files(path = getwd(), pattern = ".tsv$")
       zip::zip(zipfile = file, files = Zip_Files)
     }
   )
+
+# UNIFI API panel
+# ================
+
+observeEvent(input$opensshtunnels, {
+  SysName <- Sys.info()['sysname']
+
+  if(SysName=="Linux"){
+    system("nohup sh unifi-ssh.sh", intern = FALSE, wait = TRUE, ignore.stdout = FALSE, ignore.stderr = FALSE)
+    exitcode = system("echo $?", intern = FALSE, wait = FALSE)
+    if(exitcode == 0) {
+      output$sshconnectionstatus <- renderUI({
+          tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+      })
+    } else {
+      output$sshconnectionstatus <- renderUI({
+          tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> Error'), style = "color: red")
+      })
+    }
+  } else {
+    output$sshconnectionstatus <- renderUI({
+        tags$span(HTML(paste("Error: No cmd given for", SysName, ". Please launch SSH tunnel from command line.")), style = "color: red")
+    })
+  }
+
+ })
+
+ observeEvent(input$closesshtunnels, {
+     SysName <- Sys.info()['sysname']
+
+     if(SysName=="Linux"){
+     system("nohup sh close-ssh-tunnels.sh", intern = FALSE, wait = TRUE, ignore.stdout = FALSE, ignore.stderr = FALSE)
+     exitcode = system("echo $?", intern = FALSE, wait = FALSE)
+     if(exitcode == 0) {
+       output$sshconnectionstatus <- renderUI({
+           tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Disconnected'), style = "color: green")
+       })
+     } else {
+       output$sshconnectionstatus <- renderUI({
+           tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> Error'), style = "color: red")
+       })
+     }
+   } else {
+     output$sshconnectionstatus <- renderUI({
+         tags$span(HTML(paste("Error: No cmd given for", SysName)), style = "color: red")
+     })
+   }
+ })
+
+  observeEvent(input$connecttounifi, {
+      js$getToken(input$authorizationurl)
+    })
+
+  observeEvent(input$usetoken, {
+        js$useToken()
+      })
+  observeEvent(input$tokenCallback, {
+              output$tokencallback <- renderText(input$tokenCallback)
+              # output$authedtext2 <- renderText(jsonlite::prettify(jsonlite::toJSON(input$tokenValidated1, auto_unbox = TRUE),4))
+              output$authed <- renderUI({
+                  tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+              })
+          }, ignoreNULL = TRUE)
+
+  observeEvent(input$loadfolders, {
+        js$loadFolders('foldersDiv')
+      })
+  output$folders <- renderUI({
+      tags$span(HTML('<div id="foldersDiv"></div>'))
+  })
+  foldersList <- eventReactive(input$folders_sel_datatable, {
+    folders <- jsonlite::fromJSON(input$folders_sel_datatable)
+    # folders <- input$folders_sel_datatable
+    # cat(as.character(input$folders_sel_datatable))
+    # cat(folders)
+    # request <- lapply(input$folders_sel_datatable, jsonlite::fromJSON)
+    # cat(request)
+  # foldersList <- lapply(request, function(x) {
+  #   x[sapply(x, is.null)] <- NA
+  #   # as.data.frame(t(x))
+  #   unlist(x)
+  # })
+
+    # foldersList <- jsonlite::fromJSON(folders, simplifyDataFrames=TRUE, flatten=T)
+    # foldersList <- purrr::map(folders, jsonlite::fromJSON)
+    # cat(foldersList)
+    # foldersDt <- as.data.table(folders)
+    foldersList <- as.data.table(folders)
+    setnames(foldersList, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
+    return(foldersList)
+  # folders_sel_dataTable <- reactive({
+    # req(input$availablemarkertables)
+    # folders_sel_datatable <-
+    # return(folders_sel_datatable)
+  })
+
+  foldersDt <- reactive({
+    foldersDt1 <- foldersList()
+    foldersDtCols <- c("Id", "Item Name", "Description")
+    foldersDt <- foldersDt1[,..foldersDtCols]
+    return(foldersDt)
+  })
+
+  output$folders_datatable <- renderDT(
+    foldersDt(),
+    selection = "single"
+    )
+
+  # the selected analysis from Unifi
+  selAnalysis <- reactive({
+    req(input$folders_datatable_rows_selected)
+    s = input$folders_datatable_rows_selected
+    foldersList <- foldersList()
+    if(length(s)) {
+      sel <- foldersList[s,]
+    }
+    return(sel)
+  })
+
+  # when an analysis is selected, compare it to the markertable loaded (number of samples, sample nanes)
+  # reactive values needed to get values without rendering
+  checkAnalysisResult <- reactiveValues()
+  samplesList <- reactiveValues()
+
+  observeEvent(selAnalysis(), {
+    output$selAnalysisBef <- renderUI({
+        p("Selected Analysis:")
+    })
+    sel <- selAnalysis()
+
+      output$selAnalysis <- renderText({
+        req(input$folders_datatable_rows_selected)
+        sel <- unlist(sel[,c("Item Name")])
+        sel
+      })
+      folderId <- jsonlite::toJSON(unlist(sel[,c("UnifiId")]))
+      js$loadSamples(folderId)
+
+      observeEvent(input$samples_datatable, {
+        # require that some markertable is loaded or else the checkAnalysis() function will return an error
+        req(samplemetadata())
+        samples <- jsonlite::fromJSON(input$samples_datatable)
+        samplesList$list <- as.data.table(samples)
+        setnames(samplesList$list, new = c('Item ID In Folder', 'ID', 'Type', 'Sample Type', 'Name', 'Description', 'Well Position', 'Acquisition Run Time', 'Injection Volume', 'Replicate Number', 'JSON'));
+        checkAnalysisResult$result <- checkAnalysis(samplesList$list, samplemetadata())
+        list <- samplesList$list
+        res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
+        setDT(res)
+        samplesList$details <- res
+      })
+          }, ignoreNULL = TRUE)
+
+observe({
+
+          output$analysisCheck <- renderUI({
+            req(checkAnalysisResult$result)
+            if (checkAnalysisResult$result == T) {
+              tagList(
+                tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> The selected Analysis matches the loaded marker table'), style = "color: green"),
+                p(strong("Drift time conversion to CCS values : Please select a sample in the following table and then click on the Convert button"))
+              )
+            }
+            else {
+                tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The selected Analysis does not match the loaded marker table. You should select the correct Analysis or try exporting the markertable again from the Analysis in Unifi.'), style = "color: red")
+            }
+          })
+        })
+  # needed to reset selection of rows
+  proxySelAn = dataTableProxy('folders_datatable')
+
+  observeEvent(input$folders_resetSelection, {
+    proxySelAn %>% selectRows("")
+  })
+
+  observe({
+    req(checkAnalysisResult$result)
+
+  if (checkAnalysisResult$result == T) {
+
+      # Display table with list of samples in the selected Unifi analysis
+        output$samples_list <- renderDT(
+         samplesList$list,
+         options = list(scrollX = TRUE),
+         filter = "top",
+         selection = "single"
+         )
+
+         # the selected sample from the table
+         selSample <- reactive({
+           req(input$samples_list_rows_selected)
+           s = input$samples_list_rows_selected
+           slist <- samplesList$list
+           if(length(s)) {
+             sel <- slist[s,]
+           }
+           return(sel)
+         })
+
+         observeEvent(selSample(), {
+
+           output$selSampleBef <- renderUI({
+               tagList(
+                 p("Selected Sample ID:"),
+                 verbatimTextOutput("selSample"),
+                 actionButton("dtconvert", "Convert drift time to ccs")
+               )
+           })
+
+           sel <- selSample()
+
+         output$selSample <- renderText({
+           req(input$samples_list_rows_selected)
+           sel <- unlist(sel[,c("ID")])
+           sel
+         })
+
+         samplesList$sampleId <- jsonlite::toJSON(unlist(sel[,c("ID")]))
+       })
+
+       observeEvent(input$dtconvert, {
+         req(variableMetadata())
+             rtlist <- jsonlite::toJSON(unlist(variableMetadata()[,RetentionTime]))
+             dtlist <- jsonlite::toJSON(unlist(variableMetadata()[,DriftTime]))
+             mzlist <- jsonlite::toJSON(unlist(variableMetadata()[,mz]))
+             js$convertDt(samplesList$sampleId, rtlist, dtlist, mzlist)
+           })
+
+       observeEvent(input$ccsvalues_array, {
+         ccsvalues <- jsonlite::fromJSON(input$ccsvalues_array)
+         ccsvalues = as.data.table(ccsvalues)
+         ccsvalues = round(ccsvalues, 2)
+         variableMetadata()[, ccs := ccsvalues]
+
+                   output$ccsAdded <- renderUI({
+                     if ("ccs" %in% names(variableMetadata())) {
+                     tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> CCS values added to the imported marker table'), style = "color: green")
+                     }
+                     else {
+                         tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> CCS values were not added to the imported marker table.'), style = "color: red")
+                     }
+                   })
+       })
+     }
+})
+  # Marker tables panel
+  # ===================
+
+  # creation of a reactiveValues object that will store all new marker tables
+  mt_list <- reactiveValues()
+
+  observe({
+    mt_list[["Imported raw data"]] <- dataTable0()
+  })
+
+  observe({
+    updateSelectInput(session, "availablemarkertables",
+      choices = names(mt_list)
+    )
+  })
+
+  # the marker table selected by the user and used in all following steps
+  mt_dataTable <- reactive({
+    req(input$availablemarkertables)
+    selected_datatable <- input$availablemarkertables
+    # mt_datatable <- unlist(mt_list[[selected_datatable]], recursive = F)
+    mt_datatable <- mt_list[[selected_datatable]]
+    return(mt_datatable)
+  })
+
+  mt_samplemetadata <- reactive(
+    {
+      if (!is.null(mt_dataTable())) return(mt_dataTable()[[3]])
+      #colnames(dataTable0())[6:ncol(dataTable0())]
+    }
+  )
+  # show markertable name
+  output$mt_mtname <- renderText({
+    mt_dataTable()[[4]]$rawmtname
+  })
+  # show markertable process steps
+  output$mt_mtprocess <- renderText({
+    if(!is.null(mt_dataTable()[[4]]$process)) {
+      paste(mt_dataTable()[[4]]$process, collapse = " > ")
+    } else {
+      "none"
+    }
+  })
+  # render number of markers
+  output$mt_markernumber <- renderText({
+    mt_dataTable()[[1]][,.N]
+  })
+  # render number of samples
+  output$mt_samplenumber <- renderText({
+    ncol(mt_dataTable()[[1]])
+  })
+  # render text list of samples
+  # output$samplelist <- renderText({
+  #    paste(samplelist(),"; ")
+  # })
+  # Render the sample metadata table to display it on the first panel
+  output$mt_samplemetadata <- renderTable(
+    mt_samplemetadata()
+  )
+
+  mt_samplelist <- reactive(
+    {
+      return(mt_dataTable()[[3]][[1]])
+      #colnames(dataTable0())[6:ncol(dataTable0())]
+    }
+  )
+
+  # Render the data table
+  output$mt_datatable <- renderDT(
+        cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]),
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+  )
+
+  mt_dataTable_matrix <- reactive({
+    if (!is.null(mt_dataTable())) return(cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]))
+  })
+
+  # download current marker table as csv file (same format than output from Unifi)
+  downloadMt("available", mt_dataTable_matrix, mt_dataTable)
+
+  # needed to reset selection of rows
+  proxyMt = dataTableProxy('mt_datatable')
+
+  observeEvent(input$mt_resetSelection, {
+    proxyMt %>% selectRows("")
+  })
+
+  output$mt_selectedMarkerPlot = renderPlotly({
+    req(input$mt_datatable_rows_selected)
+    s = input$mt_datatable_rows_selected
+    datamatrix <- cbind(mt_dataTable()[[2]][, 1], mt_dataTable()[[1]])
+    #datamatrix <- dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])]
+
+    if(length(s)) {
+
+      #s <- c(1,2,3)
+        p <- datamatrix[s, , drop = F]
+        #p$id = row.names(p)
+        pm <- melt(p, id = c("PrimaryId"))
+        pp <- pm %>%
+          plot_ly()
+
+        pp <- add_trace(pp, data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
+          layout(barmode = 'group',
+                 xaxis = list(title = ""),
+                 yaxis = list(title = "Intensity"))
+      #pp
+      #barplot(unlist(datamatrix[s, ]))
+    }
+  })
+
+  # render menu item (sidebar) with count of markertables available in memory
+
+  observeEvent(dataTable0(), {
+  output$markertables <- renderMenu({
+    menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
+    })
+  })
+
+  # Retrieve MS spectra data if Unifi connection is active and one Unifi folder is selected, and one row (only) is selected in mt_datatable
+  marker_spectra <- reactive({
+    shiny::validate(
+      shiny::need(input$folders_sel_datatable != "", "Please connect to Unifi and select a folder") %then%
+      shiny::need(input$folders_datatable_rows_selected != "", "Please select the Analysis from Unifi corresponding to the marker table") %then%
+      if (checkAnalysisResult$result == T) {
+        shiny::need(length(input$mt_datatable_rows_selected) != 0, "Please select a row (marker) in the marker table above") %then%
+        shiny::need(length(input$mt_datatable_rows_selected) < 2, "Please select only one row (marker) in the marker table above")
+      }
+      else {
+        shiny::need(T == F, "The selected Analysis from Unifi does not match the marker table")}
+    )
+    return(input$mt_datatable_rows_selected)
+  })
+
+  # sampleid chosen for dev only: !remove after dev! (first sample = V0.4-d2)
+  js$loadComponents("d73b9128-9284-4c93-83ee-ba645bcafe8b")
+  # js$loadComponents(sampleId)
+  componentsList <- reactiveValues()
+
+  # possible status values: TargetIdentified ; TargetMissing ; CandidateIdentified ; CandidateUnidentified
+  observeEvent(input$components_datatable, {
+    components <- jsonlite::fromJSON(input$components_datatable)
+    componentsList$list <- as.data.table(components)
+    setnames(componentsList$list, new = c('Name', 'ID', 'Label', 'Comment', 'Status', 'Conc./Response', 'Detector counts', 'JSON'));
+    list <- componentsList$list
+    # JSON column contains more details about markers (m/z, RT, DT, CCS...), needed for further calculations
+    res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
+    setDT(res)
+    componentsList$details <- res
+  })
+
+  componentsDetails <- reactive({
+    req(componentsList$details)
+    componentsDetails1 <- componentsList$details
+    componentsDetailsCols <- c("id",
+                                "name",
+                                "comment",
+                                "label",
+                                "monoisotopicMolarMass",
+                                "charge",
+                                "formula",
+                                "componentStatus",
+                                "quantitativ.response",
+                                "chromatographic.retentionTime",
+                                "ms.massToChargeRatio",
+                                "ms.detectorCounts",
+                                "ms.massPeakResolution",
+                                "ms.msResponse",
+                                "ims.driftTime",
+                                "ims.collisionCrossSection")
+    componentsDetails2 <- componentsDetails1[,..componentsDetailsCols]
+    return(componentsDetails2)
+  })
+
+  output$components_list <- renderDT(
+    componentsDetails(),
+    options = list(scrollX = TRUE),
+    filter = "top",
+    selection = "single"
+    )
+
+  # the selected component from Unifi
+  selComponent <- reactive({
+    req(input$components_list_rows_selected)
+    s = input$components_list_rows_selected
+    componentsList <- componentsDetails()
+    if(length(s)) {
+      sel <- componentsList[s,]
+    }
+    return(sel)
+  })
+
+  # pass the selected sample and component to js function to get MS spectra
+  observeEvent(selComponent(), {
+    sel <- selComponent()
+    component <- jsonlite::toJSON(unlist(sel))
+    componentId <- jsonlite::toJSON(unlist(sel[,c("id")]))
+    js$loadSpectra("d73b9128-9284-4c93-83ee-ba645bcafe8b", component)
+    })
+
+
+    spectraValues <- reactiveValues()
+
+    # possible status values: TargetIdentified ; TargetMissing ; CandidateIdentified ; CandidateUnidentified
+    observeEvent(input$reslowfilteredspectrum, {
+      reslowspectrum <- jsonlite::fromJSON(input$reslowfilteredspectrum)
+      reshighspectrum <- jsonlite::fromJSON(input$reshighfilteredspectrum)
+      spectraValues$low <- as.data.table(reslowspectrum)
+      spectraValues$high <- as.data.table(reshighspectrum)
+      setnames(componentsList$list, new = c('Name', 'ID', 'Label', 'Comment', 'Status', 'Conc./Response', 'Detector counts', 'JSON'));
+      list <- componentsList$list
+      # JSON column contains more details about markers (m/z, RT, DT, CCS...), needed for further calculations
+      res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
+      setDT(res)
+      componentsList$details <- res
+    })
+
+  # Plot MS spectra if Unifi connection active and only one row selected in mt_datatable
+  output$mt_selectedMarkerMSPlot = renderText({
+    selected_marker <- input$mt_datatable_rows_selected
+    marker_spectra() #returns selected row number
+
+    # instead of row id, retrieve m/z, rt and dt to filter components
+    # to get markers in markertable, unifi aligns and take the average of each value among all samples (mz, rt, dt)
+  })
+  output$mt_selectedMarkerMSPlotlyLow = renderPlotly({
+    req(spectraValues$low)
+
+  plot_ly(data=spectraValues$low, x=~masses, y=~intensities, type="bar") %>%
+    layout(barmode = 'group',
+            bargap = 0.8,
+           xaxis = list(title = "m/z"),
+           yaxis = list(title = "Intensity"))
+  })
+
 
 # Preprocess panel
 # ================
@@ -145,35 +631,41 @@ server <- function(input, output, session) {
   dataTable1 <- eventReactive(input$Missingvaluetype,
     {
       datamatrix <- dataTable0()[[1]]
-      samplemetadata <- dataTable0()[[2]]
-      variablemetadata <- datamatrix[,1:5]
-      datamatrix <- datamatrix[,-(2:5)]
-      dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+      samplemetadata <- dataTable0()[[3]]
+      variablemetadata <- dataTable0()[[2]]
+      datamatrix <- cbind(variablemetadata[,1],datamatrix)
+      filtereddt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+      newvariablemetadata = filtereddt[[1]]
+      newdatamatrix = filtereddt[[2]]
       # reorder datatable to match samplemetadata order
-      data.table::setcolorder(dt, c(colnames(dt[,1:5]), samplemetadata$SampleName))
-
+      data.table::setcolorder(newdatamatrix, samplemetadata$SampleName)
+      datatable1 = list(newdatamatrix, newvariablemetadata, samplemetadata)
       if (input$Missingvaluetype == 1) {
-        return(dt)
+        return(datatable1)
       }
       if (input$Missingvaluetype == 2) {
-        min<-apply(dt[,6:length(dt)], 1, FUN = function(x) {min(x[x > 0])})
-        for(j in 6:length(dt)) {
+        dt = datatable1[[1]]
+        min<-apply(dt, 1, FUN = function(x) {min(x[x > 0])})
+        for(j in 1:length(dt)) {
           i1 <- dt[[j]]==0
           set(dt, i=which(i1), j=j, value = min[i1])
         }
-        return(dt)
+        datatable1[[1]] = dt
+        return(datatable1)
       }
       if (input$Missingvaluetype == 3) {
+        dt = datatable1[[1]]
         value<-input$missing_val_threshold
         dt[dt == 0] <- value
-        return(dt)
+        datatable1[[1]] = dt
+        return(datatable1)
       }
     }
   )
 
   output$markernumberafter <- renderText({
     req(dataTable0())
-    dataTable1()[,.N]
+    dataTable1()[[1]][,.N]
   })
 
   # download filtered table as csv file (same format than output from Unifi)
@@ -249,26 +741,30 @@ server <- function(input, output, session) {
   })
 
   preprocess_modifiedmt <- reactive({
-    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment", noquote(input$sampleselection)), with=F]
-    dtstack <- melt(selectedsampledata, id=c("PrimaryId", "mz", "RetentionTime", "DriftTime", "Comment"))
+    selectedsampledata <- mt_dataTable()[[1]][, noquote(input$sampleselection), with=F]
+    selectedsampledata <- cbind(mt_dataTable()[[2]][,1], selectedsampledata)
+    dtstack <- melt(selectedsampledata, id=c("PrimaryId"))
     # if applied after blank filtration, removes the blank sample (because all 0 values)
     dtstack <- dtstack[dtstack[, .SD[, value] > input$filtration_threshold]]
-    dt <- dcast(dtstack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
+    dt <- dcast(dtstack, PrimaryId ~ variable, fill=0)
     # filter replicates again to avoid markers with no values in some groupIDs (sometimes a marker has some values > threshold (kept) and some values < threshold that get replaced by NULL, so a marker is not always present in all replicates of a groupID)
 
-    samplemetadata <- mt_dataTable()[[2]][SampleName %in% colnames(dt[,-(2:5)])]
-    variablemetadata <- dt[,1:5]
-    datamatrix <- dt[,-(2:5)]
-    dt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+    samplemetadata <- mt_dataTable()[[3]][SampleName %in% colnames(dt)]
+    variablemetadata <- mt_dataTable()[[2]]
+    datamatrix <- dt
+    filtereddt <- repfilter(datamatrix, variablemetadata, samplemetadata)
+    newvariablemetadata = filtereddt[[1]]
+    newdatamatrix = filtereddt[[2]]
     # reorder datatable to match samplemetadata order
-    data.table::setcolorder(dt, c(colnames(dt[,1:5]), samplemetadata$SampleName))
+    data.table::setcolorder(newdatamatrix, samplemetadata$SampleName)
+    modifieddt = list(newdatamatrix, newvariablemetadata, samplemetadata)
   })
   output$markernumberbeforefiltration <- renderText({
     mt_dataTable()[[1]][,.N]
   })
   output$markernumberafterfiltration <- renderText({
     req(input$sampleselection)
-    preprocess_modifiedmt()[,.N]
+    preprocess_modifiedmt()[[2]][,.N]
   })
 
   # download modified table as csv file (same format than output from Unifi)
@@ -285,11 +781,14 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
   })
   preprocess_selectedblanksample <- reactive({
     req(dataTable1())
-    noquote(input$blankSamplesSelection)
+    if (!is.null(input$blankSamplesSelection)) {
+      noquote(input$blankSamplesSelection)
+    }
   })
   preprocess_substractedmt <- reactive({
     req(dataTable1())
-    substractblank(mt_dataTable()[[1]], preprocess_selectedblanksample())
+    submatrix = substractblank(mt_dataTable()[[1]], preprocess_selectedblanksample())
+    substracteddt = list(submatrix, mt_dataTable()[[2]], mt_dataTable()[[3]])
   })
 
   output$markernumberbeforesub <- renderText({
@@ -298,10 +797,10 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
 
   output$markernumberaftersub <- renderText({
     req(dataTable0())
-    validate(
+    shiny::validate(
       need(!is.null(input$blankSamplesSelection), 'Please first filter replicates, and select a blank sample.')
     )
-    preprocess_substractedmt()[,.N]
+    preprocess_substractedmt()[[1]][,.N]
   })
 
   # download modified table as csv file (same format than output from Unifi)
@@ -319,7 +818,8 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
     if (input$normalizationmethod == 2) {
       dt = TINormalization(mt_dataTable()[[1]])
     }
-    return(dt)
+    normalizeddt = list(dt, mt_dataTable()[[2]], mt_dataTable()[[3]])
+    return(normalizeddt)
   })
 
   # download filtered table as csv file (same format than output from Unifi)
@@ -328,126 +828,6 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
   # save markertable in memory
   saveMt("Normalized markertable", reactive("Normalization"), preprocess_normalizedmt, mt_dataTable, reactive(mt_list))
 
-# Marker tables panel
-# ===================
-
-# creation of a reactiveValues object that will store all new marker tables
-mt_list <- reactiveValues()
-
-observe({
-  mt_list[["Imported raw data"]] <- dataTable0()
-})
-
-observe({
-  updateSelectInput(session, "availablemarkertables",
-    choices = names(mt_list)
-  )
-})
-
-# the marker table selected by the user and used in all following steps
-mt_dataTable <- reactive({
-  req(input$availablemarkertables)
-  selected_datatable <- input$availablemarkertables
-  # mt_datatable <- unlist(mt_list[[selected_datatable]], recursive = F)
-  mt_datatable <- mt_list[[selected_datatable]]
-  return(mt_datatable)
-})
-
-mt_samplemetadata <- reactive(
-  {
-    if (!is.null(mt_dataTable())) return(mt_dataTable()[[2]])
-    #colnames(dataTable0())[6:ncol(dataTable0())]
-  }
-)
-# show markertable name
-output$mt_mtname <- renderText({
-  mt_dataTable()[[3]]$rawmtname
-})
-# show markertable process steps
-output$mt_mtprocess <- renderText({
-  if(!is.null(mt_dataTable()[[3]]$process)) {
-    paste(mt_dataTable()[[3]]$process, collapse = " > ")
-  } else {
-    "none"
-  }
-})
-# render number of markers
-output$mt_markernumber <- renderText({
-  mt_dataTable()[[1]][,.N]
-})
-# render number of samples
-output$mt_samplenumber <- renderText({
-  ncol(mt_dataTable()[[1]])-5
-})
-# render text list of samples
-# output$samplelist <- renderText({
-#    paste(samplelist(),"; ")
-# })
-# Render the sample metadata table to display it on the first panel
-output$mt_samplemetadata <- renderTable(
-  mt_samplemetadata()
-)
-
-mt_samplelist <- reactive(
-  {
-    return(mt_dataTable()[[2]][[1]])
-    #colnames(dataTable0())[6:ncol(dataTable0())]
-  }
-)
-
-# Render the data table
-output$mt_datatable <- renderDT(
-      mt_dataTable()[[1]],
-style = "bootstrap",
-filter = "top",
-options = list(scrollX = TRUE)
-)
-
-mt_dataTable_matrix <- reactive({
-  if (!is.null(mt_dataTable())) return(mt_dataTable()[[1]])
-})
-
-# download current marker table as csv file (same format than output from Unifi)
-downloadMt("available", mt_dataTable_matrix, mt_dataTable)
-
-# needed to reset selection of rows
-proxyMt = dataTableProxy('mt_datatable')
-
-observeEvent(input$mt_resetSelection, {
-  proxyMt %>% selectRows("")
-})
-
-output$mt_selectedMarkerPlot = renderPlotly({
-  req(input$mt_datatable_rows_selected)
-  s = input$mt_datatable_rows_selected
-  datamatrix <- cbind(mt_dataTable()[[1]][, 1], mt_dataTable()[[1]][, 6:ncol(mt_dataTable()[[1]])])
-  #datamatrix <- dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])]
-
-  if(length(s)) {
-
-    #s <- c(1,2,3)
-      p <- datamatrix[s, , drop = F]
-      #p$id = row.names(p)
-      pm <- melt(p, id = c("PrimaryId"))
-      pp <- pm %>%
-        plot_ly()
-
-      pp <- add_trace(pp, data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
-        layout(barmode = 'group',
-               xaxis = list(title = ""),
-               yaxis = list(title = "Intensity"))
-    #pp
-    #barplot(unlist(datamatrix[s, ]))
-  }
-})
-
-# render menu item (sidebar) with count of markertables available in memory
-
-observeEvent(dataTable0(), {
-output$markertables <- renderMenu({
-  menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
-  })
-})
 
 
 # Plots panel
@@ -471,7 +851,9 @@ output$markertables <- renderMenu({
   })
 
   selecteddata <- reactive({
-    selectedsampledata <- mt_dataTable()[[1]][, c("PrimaryId", "RetentionTime", "mz", "DriftTime", noquote(input$Samples)), with=F]
+    selectedsampledata <- mt_dataTable()[[1]][, noquote(input$Samples), with=F]
+    selectedvariables <- mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
+    selectedsampledata <- cbind(selectedvariables, selectedsampledata)
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
     datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
@@ -500,7 +882,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
 
   # render table of selected markers
   output$rawSelectedMarkerTable <- renderDT(
-    rawSelectedMarkerData$datamatrix,
+    cbind(rawSelectedMarkerData$data[[2]], rawSelectedMarkerData$data[[1]]),
     style = "bootstrap",
     filter = "top",
     options = list(scrollX = TRUE)
@@ -529,12 +911,15 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     event <- raw.event.data.clicked()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
+    dt = cbind(mt_dataTable()[[2]][,1],mt_dataTable()[[1]])
+
+    selecteddata = dt[PrimaryId %in% selectedMarkerId,]
+    selectedvariablemetadata = mt_dataTable()[[2]][PrimaryId %in% selecteddata[, PrimaryId],]
+
     # save in reactiveValues object as datamatrix for table display
-    rawSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+    rawSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
     # then preparing data for plotting
-    data <- rawSelectedMarkerData$datamatrix
-    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
-    pm <- melt(datamatrix, id = c("PrimaryId"))
+    pm <- melt(selecteddata, id = c("PrimaryId"))
     # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
     rawSelectedMarkerData$pm <- pm
   })
@@ -542,22 +927,27 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     event <- raw.event.data.selected()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
+    dt = cbind(mt_dataTable()[[2]][,1],mt_dataTable()[[1]])
+
+    selecteddata = dt[PrimaryId %in% selectedMarkerId,]
+    selectedvariablemetadata = mt_dataTable()[[2]][PrimaryId %in% selecteddata[, PrimaryId],]
+
     # save in reactiveValues object as datamatrix for table display
-    rawSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
+    rawSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
     # do not plot directly, wait for selection of a line in the table
   })
 
   # download handler for selected marker table
-  downloadCsvTable("rawSelMarkers", reactive(rawSelectedMarkerData$datamatrix))
+  downloadCsvTable("rawSelMarkers", reactive(cbind(rawSelectedMarkerData$data[[2]], rawSelectedMarkerData$data[[1]])))
 
   # save markertable in memory
-  saveMt("Selected markers from raw plot", reactive("Markers selection from raw plot"), reactive(rawSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+  saveMt("Selected markers from raw plot", reactive("Markers selection from raw plot"), reactive(rawSelectedMarkerData$data), mt_dataTable, reactive(mt_list))
 
   observe({
     req(input$rawSelectedMarkerTable_rows_selected)
     s = input$rawSelectedMarkerTable_rows_selected
-    data <- rawSelectedMarkerData$datamatrix
-    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+    data <- rawSelectedMarkerData$data
+    datamatrix <- cbind(data[[2]][, 1], data[[1]])
     if(length(s)) {
       #s <- c(1,2,3)
       p <- datamatrix[s, , drop = F]
@@ -601,7 +991,11 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
 
   kendrickResults <- reactive({
     req(input$kendrickSamples)
-      datastack <- calcKendrick(mt_dataTable()[[1]], input$kendrickSamples, kendrickMasses())
+      datamatrix = mt_dataTable()[[1]]
+      selectedvariables = mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
+      dt <- datamatrix[, noquote(input$kendrickSamples), with=F]
+      selectedsampledata <- cbind(selectedvariables, dt)
+      datastack <- calcKendrick(selectedsampledata, kendrickMasses())
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
   })
 
@@ -618,7 +1012,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 
   # render table of selected markers
   output$kendrickSelectedMarkerTable <- renderDT(
-    kendrickSelectedMarkerData$datamatrix,
+    cbind(kendrickSelectedMarkerData$data[[2]], kendrickSelectedMarkerData$data[[1]]),
     style = "bootstrap",
     filter = "top",
     options = list(scrollX = TRUE)
@@ -648,35 +1042,43 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
     event <- kendrick.event.data.clicked()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
+    dt = cbind(mt_dataTable()[[2]][,1],mt_dataTable()[[1]])
+
+    selecteddata = dt[PrimaryId %in% selectedMarkerId,]
+    selectedvariablemetadata = mt_dataTable()[[2]][PrimaryId %in% selecteddata[, PrimaryId],]
+
     # save in reactiveValues object as datamatrix for table display
-    kendrickSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+    kendrickSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
     # then preparing data for plotting
-    data <- kendrickSelectedMarkerData$datamatrix
-    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
-    pm <- melt(datamatrix, id = c("PrimaryId"))
+    pm <- melt(selecteddata, id = c("PrimaryId"))
     # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
-    kendrickSelectedMarkerData$pm <- pm
+    rawSelectedMarkerData$pm <- pm
   })
   observeEvent(kendrick.event.data.selected(), {
     event <- kendrick.event.data.selected()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
+    dt = cbind(mt_dataTable()[[2]][,1],mt_dataTable()[[1]])
+
+    selecteddata = dt[PrimaryId %in% selectedMarkerId,]
+    selectedvariablemetadata = mt_dataTable()[[2]][PrimaryId %in% selecteddata[, PrimaryId],]
+
     # save in reactiveValues object as datamatrix for table display
-    kendrickSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
+    kendrickSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
     # do not plot directly, wait for selection of a line in the table
   })
 
   # download handler for selected marker table
-  downloadCsvTable("kendrickSelMarkers", reactive(kendrickSelectedMarkerData$datamatrix))
+  downloadCsvTable("kendrickSelMarkers", reactive(cbind(kendrickSelectedMarkerData$data[[2]], kendrickSelectedMarkerData$data[[1]])))
 
   # save markertable in memory
-  saveMt("Selected markers from Kendrick plot", reactive("Markers selection from Kendrick plot"), reactive(kendrickSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+  saveMt("Selected markers from Kendrick plot", reactive("Markers selection from Kendrick plot"), reactive(kendrickSelectedMarkerData$data), mt_dataTable, reactive(mt_list))
 
   observe({
     req(input$kendrickSelectedMarkerTable_rows_selected)
     s = input$kendrickSelectedMarkerTable_rows_selected
-    data <- kendrickSelectedMarkerData$datamatrix
-    datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+    data <- kendrickSelectedMarkerData$data
+    datamatrix <- cbind(data[[2]][, 1], data[[1]])
     if(length(s)) {
       #s <- c(1,2,3)
       p <- datamatrix[s, , drop = F]
@@ -724,8 +1126,8 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
 # ---
 
 basicFilteredData <- reactive({
-  selectedsampledata <- mt_dataTable()[[1]]
-  datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime","Comment"))
+  selectedsampledata <- cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]])
+  datastack <- melt(selectedsampledata, id="PrimaryId")
   tmax <- max(datastack[,value])
   updateSliderInput(session, "basic_intensitythreshold", step = 1, min = 0, max = tmax)
 
@@ -733,35 +1135,40 @@ basicFilteredData <- reactive({
   datastack <- datastack[datastack[, .SD[, value] > threshold[1]]]
   datastack <- datastack[datastack[, .SD[, value] < threshold[2]]]
 
-  dt <- dcast(datastack, PrimaryId + mz + RetentionTime + DriftTime + Comment ~ variable, fill=0)
+  dt <- dcast(datastack, PrimaryId ~ variable, fill=0)
+  variablemetadata = mt_dataTable()[[2]][PrimaryId %in% dt[,PrimaryId], ]
+  list(dt[,-1], variablemetadata)
 })
 
 output$markernumbersinsamples <- renderDT({
-  dt <- basicFilteredData()
-  dt[, lapply(.SD, function(x) sum(x > 0) ), .SDcols=-(1:5)]
+  dt <- basicFilteredData()[[1]]
+  dt[, lapply(.SD, function(x) sum(x > 0) )]
 }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
     output$MarkersbySample <- renderPlotly({
-      NbMarker(basicFilteredData(), mt_dataTable()[[2]])
+      NbMarker(basicFilteredData(), mt_dataTable()[[3]])
     })
 
     output$totalintensityinsamples <- renderDT({
-      dt <- basicFilteredData()
-      dt[, lapply(.SD, sum), .SDcols=-(1:5)]
+      dt <- basicFilteredData()[[1]]
+      dt[, lapply(.SD, sum)]
     }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
         output$totalIntensityBySample <- renderPlotly({
-          totalIntensity(basicFilteredData(), mt_dataTable()[[2]])
+          totalIntensity(basicFilteredData(), mt_dataTable()[[3]])
         })
 
     output$average<- renderTable({
-      Propaverage(mt_dataTable()[[1]], input$basicStatsSamples)
+      data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+      Propaverage(data, input$basicStatsSamples)
     })
     output$median<- renderTable({
-      Propmedian(mt_dataTable()[[1]], input$basicStatsSamples)
+      data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+      Propmedian(data, input$basicStatsSamples)
     })
     output$distribution<- renderPlotly({
-      distribution(mt_dataTable()[[1]], input$basicStatsSamples, input$distributionaxis)
+      data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+      distribution(data, input$basicStatsSamples, input$distributionaxis)
     })
 
 
@@ -846,7 +1253,7 @@ output$markernumbersinsamples <- renderDT({
     })
 
     compgroupsamples <- reactive({
-      samplemetadata<-mt_dataTable()[[2]]
+      samplemetadata<-mt_dataTable()[[3]]
 
       if(input$Nbgroups == 2) {
         req(input$`2compGroupList1`)
@@ -908,12 +1315,13 @@ output$markernumbersinsamples <- renderDT({
       return(dt)
     })
 
-    GrpComp <- reactive(
-      {
-       Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+    GrpComp <- reactive({
+       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+       Grpcomp(data, compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
     })
     output$comparisonplot <- renderPlot({
-      Grpcomp(mt_dataTable()[[1]], compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+      data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+      Grpcomp(data, compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
     })
     # download handler for comparison plots
 
@@ -924,7 +1332,8 @@ output$markernumbersinsamples <- renderDT({
       # Generate the svg
       svg(file)
       p <- GrpComp()
-      #print(p)
+      # print is necessary to get output for Euler and Upset diagrams:
+      print(p)
       dev.off()
 })
 
@@ -933,7 +1342,7 @@ output$markernumbersinsamples <- renderDT({
 
 # Render the markertable for marker selection
 output$cor_datatable <- renderDT(
-      mt_dataTable()[[1]],
+cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]),
 style = "bootstrap",
 filter = "top",
 options = list(scrollX = TRUE),
@@ -950,7 +1359,7 @@ observeEvent(input$cor_resetSelection, {
 # warning message if calculate button clicked but no marker selected
 
 output$cor_warning <- renderText({
-    validate(
+    shiny::validate(
       need(input$cor_datatable_rows_selected != '', 'Please first select a marker in the table.'
       )
     )
@@ -963,26 +1372,31 @@ observe({
   req(input$cor_datatable_rows_selected)
   s = input$cor_datatable_rows_selected
   corSelectedMarkerData$selectedMarker <- mt_dataTable()[[1]][s, ]
+  corSelectedMarkerData$selectedMarkerId <- mt_dataTable()[[2]][s, ]
 })
 # generate the table of cor.test results between all markers and the selected one (with p-values and r Pearson)
 correlatedMarkers <- eventReactive(input$corcalcbutton,
   {
   req(input$cor_datatable_rows_selected)
   #selectedMarker <- dtlist[[1]][PrimaryId == "212.11777_5.021_4.52"]
-  sel <- corSelectedMarkerData$selectedMarker[, 6:ncol(mt_dataTable()[[1]])]
+  sel <- corSelectedMarkerData$selectedMarker
   y <- t(sel)
-  b = apply(t(mt_dataTable()[[1]][, 6:ncol(mt_dataTable()[[1]])]), 2, function(x) {
+  b = apply(t(mt_dataTable()[[1]]), 2, function(x) {
     cor.test(y, x, method = "pearson")
   })
   p.values <- sapply(b, "[[", "p.value")
-  datamatrix <- cbind(mt_dataTable()[[1]], p.values)
+  data = list(cbind(mt_dataTable()[[1]], p.values), mt_dataTable()[[2]], mt_dataTable()[[3]])
 })
 
 # table with p-values filtered with threshold defined by user
 
 filteredMarkers <- reactive({
   req(correlatedMarkers())
-  filteredMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
+  correlatedMarkers = cbind(correlatedMarkers()[[2]][,1], correlatedMarkers()[[1]])
+  filteredMarkers <- correlatedMarkers[p.values < as.numeric(input$pvalue),]
+  variablemetadata = correlatedMarkers()[[2]][PrimaryId %in% filteredMarkers[, PrimaryId], ]
+  datamatrix = filteredMarkers[, -1]
+  list(datamatrix, variablemetadata, mt_dataTable()[[3]])
 })
 
 # prepare table with only markerId and p-value to display
@@ -990,7 +1404,7 @@ filteredMarkers <- reactive({
 filteredMarkersDisplay <- reactive({
   req(filteredMarkers())
   filteredMarkers <- filteredMarkers()
-  datamatrix <- cbind(filteredMarkers[, 1], filteredMarkers[, ncol(filteredMarkers), with=F])
+  datamatrix <- cbind(filteredMarkers[[2]][, 1], filteredMarkers[[1]][, ncol(filteredMarkers[[1]]), with=F])
 })
 
 # render the table
@@ -1001,25 +1415,38 @@ output$cor_correlatedMarkerTable = renderDT(
   options = list(scrollX = TRUE)
  )
 
+ # needed to reset selection of rows
+ proxyCor2 = dataTableProxy('cor_correlatedMarkerTable')
+
+ observeEvent(input$cor2_resetSelection, {
+   proxyCor2 %>% selectRows("")
+ })
+
  # prepare table without p-value for saving
 
  filteredMarkersSave <- reactive({
    req(filteredMarkers())
-   filteredMarkers <- filteredMarkers()
+
+   # reset first table selection to avoid error when display is updated after saving
+   proxyCor %>% selectRows("")
+
+   filteredMarkers <- filteredMarkers()[[1]]
    datamatrix <- filteredMarkers[,1:ncol(filteredMarkers)-1, with=F]
+   list(datamatrix, filteredMarkers()[[2]], filteredMarkers()[[3]])
  })
 
  # save markertable in memory
- saveMt("Correlated markers", reactive(paste0("Markers correlated with ", corSelectedMarkerData$selectedMarker[, 1])), filteredMarkersSave, mt_dataTable, reactive(mt_list))
+ saveMt("Correlated markers", reactive(paste0("Markers correlated with ", corSelectedMarkerData$selectedMarkerId[, 1])), filteredMarkersSave, mt_dataTable, reactive(mt_list))
 
  observe({
    req(input$cor_correlatedMarkerTable_rows_selected)
    s = input$cor_correlatedMarkerTable_rows_selected
-   corMarkers <- correlatedMarkers()[p.values < as.numeric(input$pvalue),]
-   selectedMarkers <- corMarkers[s,]
-   corSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkers[,PrimaryId], ]
-   data <- corSelectedMarkerData$datamatrix
-   datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+   correlatedMarkers = cbind(correlatedMarkers()[[2]][,1], correlatedMarkers()[[1]])
+   filteredMarkers <- correlatedMarkers[p.values < as.numeric(input$pvalue),]
+   selectedMarkers <- filteredMarkers[s,]
+   datatable = cbind(mt_dataTable()[[2]][, 1], mt_dataTable()[[1]])
+   corSelectedMarkerData$datamatrix <- datatable[PrimaryId %in% selectedMarkers[,PrimaryId], ]
+   datamatrix <- corSelectedMarkerData$datamatrix
      if(length(s)) {
        #s <- c(1,2,3)
          p <- datamatrix
@@ -1046,18 +1473,17 @@ output$cor_correlatedMarkerTable = renderDT(
      req(corSelectedMarkerData$pm)
      pm <- corSelectedMarkerData$pm
      marker2 <- corSelectedMarkerData$datamatrix
-     marker1 <- corSelectedMarkerData$selectedMarker
-     marker1Id <- marker1[1,PrimaryId]
-     data2 <- cbind(marker2[, 1], marker2[, 6:ncol(marker2)])
-     sel <- melt(data2, id = c("PrimaryId"))
-     data1 <- marker1[, 6:ncol(marker1)]
-     data1t <- as.numeric(rep(data1, each=nrow(data2)))
+     marker1 <- cbind(corSelectedMarkerData$selectedMarkerId[,1], corSelectedMarkerData$selectedMarker)
+     marker1Id <- marker1[1, PrimaryId]
+     sel <- melt(marker2, id = c("PrimaryId"))
+     data1t <- as.numeric(rep(marker1, each=nrow(marker2)))
      data <- cbind(sel, data1t)
      plot_ly(data = data, x = ~data1t, y = ~value, split = ~PrimaryId, type="scatter", mode = "markers", text=paste0(data$variable)) %>%
         layout(
                xaxis = list(title = paste0("Marker 1: ", marker1Id," intensities")),
                yaxis = list(title = paste0("Marker(s) 2 intensities")))
      })
+
 # PCA
 # ---
 
@@ -1081,14 +1507,13 @@ output$cor_correlatedMarkerTable = renderDT(
   #return data table with intensities for samples selected by user in statSamples input
   pcaSelectedSamples <- eventReactive(input$pcacalcbutton, {
     req(input$pcacalcbutton)
-      dt <- mt_dataTable()[[1]]
-      variables <- variableMetadata()
+      dt <- cbind(mt_dataTable()[[2]][, 1], mt_dataTable()[[1]])
       # remove variables with only 0s in all samples.
-      dt <- dt[rowSums(abs(dt[, -c(1:5)]))>0, ]
+      dt <- dt[rowSums(abs(dt[, -1]))>0, ]
       remainingmarkers <- dt[,PrimaryId]
       variables <- variableMetadata()[PrimaryId %in% remainingmarkers,]
     statdt <- dt[,input$pcaSamples, with=F]
-    statdt <- cbind(variables, statdt)
+    statdt <- list(statdt, variables)
     return(statdt)
   })
 
@@ -1097,8 +1522,8 @@ output$cor_correlatedMarkerTable = renderDT(
     {
     req(input$pcacalcbutton)
     if (input$pcamarkerplottype == 2) {
-    primary_id <- pcaSelectedSamples()[,1]
-    selectedsamples <- pcaSelectedSamples()[,-c(1:5)]
+    primary_id <- pcaSelectedSamples()[[2]][,1]
+    selectedsamples <- pcaSelectedSamples()[[1]]
     # get index of column (sample) with highest intensity of marker (for each marker/line)
     indx <- max.col(selectedsamples, ties.method='first')
     selectedsamples <- as.data.frame(selectedsamples)
@@ -1146,7 +1571,7 @@ output$cor_correlatedMarkerTable = renderDT(
 
 # render table of selected markers
       output$pcaSelectedMarkerTable <- renderDT(
-      pcaSelectedMarkerData$datamatrix,
+      cbind(pcaSelectedMarkerData$data[[2]], pcaSelectedMarkerData$data[[1]]),
       style = "bootstrap",
       filter = "top",
       options = list(scrollX = TRUE)
@@ -1175,10 +1600,12 @@ output$cor_correlatedMarkerTable = renderDT(
         event <- pca.event.data.clicked()
         s <- as.numeric(event$pointNumber) + 1
         # save in reactiveValues object as datamatrix for table display
-        pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+        selecteddata <- mt_dataTable()[[1]][s,]
+        selectedvariablemetadata <- mt_dataTable()[[2]][s,]
+        pcaSelectedMarkerData$data <- list(selecteddata, selectedvariablemetadata, mt_dataTable()[[3]])
         # then preparing data for plotting
-        data <- pcaSelectedMarkerData$datamatrix
-        datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+        data <- pcaSelectedMarkerData$data
+        datamatrix <- cbind(data[[2]][, 1], data[[1]])
         pm <- melt(datamatrix, id = c("PrimaryId"))
         # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
         pcaSelectedMarkerData$pm <- pm
@@ -1187,21 +1614,23 @@ output$cor_correlatedMarkerTable = renderDT(
         event <- pca.event.data.selected()
         s <- as.numeric(event$pointNumber) + 1
         # save in reactiveValues object as datamatrix for table display
-        pcaSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][s,]
+        selecteddata <- mt_dataTable()[[1]][s,]
+        selectedvariablemetadata <- mt_dataTable()[[2]][s,]
+        pcaSelectedMarkerData$data <- list(selecteddata, selectedvariablemetadata, mt_dataTable()[[3]])
         # do not plot directly, wait for selection of a line in the table
       })
 
       # download handler for PCA selected marker table
-          downloadCsvTable("pcaSelMarkers", reactive(pcaSelectedMarkerData$datamatrix))
+          downloadCsvTable("pcaSelMarkers", reactive(cbind(pcaSelectedMarkerData$data[[2]], pcaSelectedMarkerData$data[[1]])))
 
           # save markertable in memory
-          saveMt("Selected markers from PCA", reactive("Selected markers from PCA"), reactive(pcaSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+          saveMt("Selected markers from PCA", reactive("Selected markers from PCA"), reactive(pcaSelectedMarkerData$data), mt_dataTable, reactive(mt_list))
 
       observe({
         req(input$pcaSelectedMarkerTable_rows_selected)
         s = input$pcaSelectedMarkerTable_rows_selected
-        data <- pcaSelectedMarkerData$datamatrix
-        datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+        data <- pcaSelectedMarkerData$data
+        datamatrix <- cbind(data[[2]][, 1], data[[1]])
           if(length(s)) {
             #s <- c(1,2,3)
               p <- datamatrix[s, , drop = F]
@@ -1312,13 +1741,13 @@ output$cor_correlatedMarkerTable = renderDT(
     })
 
     variableMetadata <- reactive({
-      mt_dataTable()[[1]][,1:5]
+      mt_dataTable()[[2]]
     })
     # get highest intensity of each marker in all samples selected for opls calculation, to get S-plot with bubbles proportional to the highest intensity
     oplsMarkerMaxIntensity <- reactive({
       req(input$oplscalcbutton)
       selectedsamples <- oplsSelectedSamples()
-      primary_id <- mt_dataTable()[[1]][,1]
+      primary_id <- variableMetadata()[,1]
       # get index of column (sample) with highest intensity of marker (for each marker/line)
       indx <- max.col(selectedsamples, ties.method='first')
       selectedsamples <- as.data.frame(selectedsamples)
@@ -1382,7 +1811,7 @@ output$cor_correlatedMarkerTable = renderDT(
     oplsSelectedMarkerData <- reactiveValues()
 
     output$oplsSelectedMarkerTable <- renderDT(
-    oplsSelectedMarkerData$datamatrix,
+    cbind(oplsSelectedMarkerData$data[[2]], oplsSelectedMarkerData$data[[1]]),
     style = "bootstrap",
     filter = "top",
     options = list(scrollX = TRUE)
@@ -1410,11 +1839,19 @@ output$cor_correlatedMarkerTable = renderDT(
       event <- opls.event.data.clicked()
       s <- as.numeric(event$pointNumber) + 1
       # save in reactiveValues object as datamatrix for table display
+
+      data <- pcaSelectedMarkerData$data
+      datamatrix <- cbind(data[[2]][, 1], data[[1]])
+
       selectedMarkerId <- splotdt()[s,PrimaryId]
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId==selectedMarkerId,]
+      data = cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]])
+      selecteddata = data[PrimaryId %in% selectedMarkerId,]
+      selectedvariablemetadata <- mt_dataTable()[[2]][PrimaryId %in% selectedMarkerId,]
+
+      oplsSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
       # then preparing data for plotting
-      data <- oplsSelectedMarkerData$datamatrix
-      datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+      data <- oplsSelectedMarkerData$data
+      datamatrix <- cbind(data[[2]][, 1], data[[1]])
       pm <- melt(datamatrix, id = c("PrimaryId"))
       # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
       oplsSelectedMarkerData$pm <- pm
@@ -1424,14 +1861,18 @@ output$cor_correlatedMarkerTable = renderDT(
       s <- as.numeric(event$pointNumber) + 1
       selectedMarkerId <- splotdt()[s,PrimaryId]
       # save in reactiveValues object as datamatrix for table display
-      oplsSelectedMarkerData$datamatrix <- mt_dataTable()[[1]][PrimaryId %in% selectedMarkerId,]
+      data = cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]])
+      selecteddata = data[PrimaryId %in% selectedMarkerId,]
+      selectedvariablemetadata <- mt_dataTable()[[2]][PrimaryId %in% selectedMarkerId,]
+
+      oplsSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
       # do not plot directly, wait for selection of a line in the table
     })
     observe({
       req(input$oplsSelectedMarkerTable_rows_selected)
       s = input$oplsSelectedMarkerTable_rows_selected
-      data <- oplsSelectedMarkerData$datamatrix
-      datamatrix <- cbind(data[, 1], data[, 6:ncol(data)])
+      data <- oplsSelectedMarkerData$data
+      datamatrix <- cbind(data[[2]][, 1], data[[1]])
         if(length(s)) {
           #s <- c(1,2,3)
             p <- datamatrix[s, , drop = F]
@@ -1444,10 +1885,10 @@ output$cor_correlatedMarkerTable = renderDT(
     })
 
     # download handler for opls selected marker table
-        downloadCsvTable("oplsSelMarkers", reactive(oplsSelectedMarkerData$datamatrix))
+        downloadCsvTable("oplsSelMarkers", reactive(cbind(oplsSelectedMarkerData$data[[2]], oplsSelectedMarkerData$data[[1]])))
 
     # save markertable in memory
-    saveMt("Selected markers from OPLS-DA", reactive("Selected markers from OPLS-DA"), reactive(oplsSelectedMarkerData$datamatrix), mt_dataTable, reactive(mt_list))
+    saveMt("Selected markers from OPLS-DA", reactive("Selected markers from OPLS-DA"), reactive(oplsSelectedMarkerData$data), mt_dataTable, reactive(mt_list))
 
 
     oplsSelectedMarkerPlotObj <- reactive({
@@ -1520,7 +1961,8 @@ output$cor_correlatedMarkerTable = renderDT(
      kaKendrickResults <- eventReactive(input$ka_calcbutton, {
        req(input$ka_sample1)
        req(input$ka_sample2)
-       kendrickComp(mt_dataTable()[[1]], input$ka_sample1, input$ka_sample2, kaKendrickMasses(), input$ka_mode, input$ka_diffthreshold)
+       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+       kendrickComp(data, input$ka_sample1, input$ka_sample2, kaKendrickMasses(), input$ka_mode, input$ka_diffthreshold)
      })
 
      output$ka_datatable <- renderDT(

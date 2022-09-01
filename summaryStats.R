@@ -7,9 +7,9 @@
 #datamatrix<-datamatrix[,-(2:5)]
 
 #======Number of features per sample
-NbMarker<-function(datamatrix, samplemetadata){
+NbMarker<-function(data, samplemetadata){
   #cat(file=stderr(), head(datamatrix), "\n")
-  datamatrix<-datamatrix[,-(2:5)]
+  datamatrix<-cbind(data[[2]][,1], data[[1]])
   namesnb = names(datamatrix)
   Number<-as.data.table(colSums(datamatrix > 0))
   Number$SampleName = namesnb
@@ -32,8 +32,9 @@ NbMarker<-function(datamatrix, samplemetadata){
 }
 
 #======Total intensity of features per sample
-totalIntensity<-function(datamatrix, samplemetadata){
-  ti = datamatrix[, lapply(.SD, sum), .SDcols=-(1:5)]
+totalIntensity<-function(data, samplemetadata){
+  datamatrix<-data[[1]]
+  ti = datamatrix[, lapply(.SD, sum)]
   namesti = names(ti)
   ti = as.data.table(t(ti))
   ti$SampleName = namesti

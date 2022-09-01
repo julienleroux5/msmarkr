@@ -20,10 +20,11 @@ markertablePrep <- function(dt, mtname){
     tdt <- cbind(dtrows2, tdt)
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
-
+    variablemetadata <- tdt[, 1:5]
+    tdt <- tdt[, -(1:5)]
     mtmetadata <- list("rawmtname" = mtname)
 
-    dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
+    dtlist <- list("dt" = tdt, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }
@@ -58,11 +59,11 @@ markertablePrepRds <- function(rdsfile, mtname){
     SampleType = "unknown"
   )
 
-  tdt <- cbind(variablemetadata, tdt)
+  #tdt <- cbind(variablemetadata, tdt)
 
   mtmetadata <- list("mtname" = mtname)
 
-  dtlist <- list("dt" = tdt, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
+  dtlist <- list("dt" = tdt, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }
