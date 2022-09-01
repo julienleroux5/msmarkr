@@ -25,23 +25,18 @@
                        rt = params.rtlist;
                        dt = params.dtlist;
                        mz = params.mzlist;
-                       console.log(rt);
-                       console.log(dt);
-                     console.log(mz);
-                    // dt = params.component[3];
-                    // mz = params.component[1];
        };
-                  // need conversion of string to number:
-                  const rt2 = rt.map(function convert(rt) {
-                       return (+rt).toFixed(3) / 60;
-                     })
+                  // if need conversion of string to number or modification of decimals:
+                  // const rt2 = rt.map(function convert(rt) {
+                  //      return (+rt).toFixed(3);
+                  //    })
+                  // This only works for a single value, not an array:
                   // dt = (+dt).toFixed(4);
                   // mz = (+mz).toFixed(8);
 
 
                   var sampleId = params.sample[0];
                   console.log("sampleID", sampleId);
-                  console.log(rt2);
 
                   function baseUrl() {
                      var srv = document.getElementById("serverurl").value;
