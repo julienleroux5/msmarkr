@@ -216,8 +216,8 @@ ui <- dashboardPage(skin = "blue",
                                 # verbatimTextOutput("samples_names"),
                                 htmlOutput("analysisCheck"),
                                 dataTableOutput("samples_list"),
-                                htmlOutput("selSampleBef", inline = T),
-                                verbatimTextOutput("selSample"),
+                                htmlOutput("selSampleBef"),
+                                htmlOutput("ccsAdded", inline = T)
 
 
 

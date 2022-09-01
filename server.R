@@ -292,7 +292,10 @@ observe({
           output$analysisCheck <- renderUI({
             req(checkAnalysisResult$result)
             if (checkAnalysisResult$result == T) {
-            tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> The selected Analysis matches the loaded marker table'), style = "color: green")
+              tagList(
+                tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> The selected Analysis matches the loaded marker table'), style = "color: green"),
+                p(strong("Drift time conversion to CCS values : Please select a sample in the following table and then click on the Convert button"))
+              )
             }
             else {
                 tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The selected Analysis does not match the loaded marker table. You should select the correct Analysis or try exporting the markertable again from the Analysis in Unifi.'), style = "color: red")
@@ -305,6 +308,11 @@ observe({
   observeEvent(input$folders_resetSelection, {
     proxySelAn %>% selectRows("")
   })
+
+  observe({
+    req(checkAnalysisResult$result)
+
+  if (checkAnalysisResult$result == T) {
 
       # Display table with list of samples in the selected Unifi analysis
         output$samples_list <- renderDT(
@@ -329,8 +337,8 @@ observe({
 
            output$selSampleBef <- renderUI({
                tagList(
-                 strong("Please first select a sample in the table above and then click the button to convert drift time values to CCS values"),
                  p("Selected Sample ID:"),
+                 verbatimTextOutput("selSample"),
                  actionButton("dtconvert", "Convert drift time to ccs")
                )
            })
@@ -359,9 +367,18 @@ observe({
          ccsvalues = as.data.table(ccsvalues)
          ccsvalues = round(ccsvalues, 2)
          variableMetadata()[, ccs := ccsvalues]
+
+                   output$ccsAdded <- renderUI({
+                     if ("ccs" %in% names(variableMetadata())) {
+                     tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> CCS values added to the imported marker table'), style = "color: green")
+                     }
+                     else {
+                         tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> CCS values were not added to the imported marker table.'), style = "color: red")
+                     }
+                   })
        })
-
-
+     }
+})
   # Marker tables panel
   # ===================
 
