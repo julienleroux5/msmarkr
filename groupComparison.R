@@ -20,7 +20,6 @@ Grpcomp<-function(datamatrix, samplemetadata, Graphtype, intensitythreshold){
     names(dt)[names(dt) == "V2"] <- levels(group)[i]
   }
 
-  # datastack <- melt(datamatrix, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
   dt <- melt(dt, id=c("PrimaryId"))
   dt <- dt[dt[, .SD[, value] > intensitythreshold]]
   dt <- dcast(dt, PrimaryId ~ variable, value.var = "value")

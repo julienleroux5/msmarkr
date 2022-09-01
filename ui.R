@@ -9,10 +9,13 @@
 
 library(shiny)
 library(shinydashboard)
+library(shinyjs)
 library(shinythemes)
 library(shinyjqui)
 library(shinycssloaders)
 library(shinyWidgets)
+library(jsTreeR)
+library(jsonlite)
 library(plotly)
 library(DT)
 library(data.table)
@@ -27,7 +30,9 @@ library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
 source("loadData.R")
+options(shiny.port = 5424)
 source("kendrick.R")
+source("unifiAnalysisData.R")
 source("rawPlot.R")
 source("plotly3D.R")
 source("pca.R")
@@ -37,6 +42,9 @@ source("preprocessing.R")
 source("groupComparison.R")
 source("modules.R")
 
+jsfile1 <- "www/googleload.js"
+jsfile2 <- "https://www.gstatic.com/charts/loader.js"
+jsfile3 <- "https://www.google.com/jsapi"
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
@@ -46,6 +54,7 @@ ui <- dashboardPage(skin = "blue",
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
+                        menuItem("Connect to UNIFI API", tabName = "unificonnect", icon = icon("plug")),
 						menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
 												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
 												   #      ),
@@ -66,6 +75,19 @@ ui <- dashboardPage(skin = "blue",
 
                     ## Body content
                     dashboardBody(
+											# includeScript(jsfile2),
+											# tags$head(tags$script(src = jsfile1)),
+                      tags$head(tags$script(src="jstree.js")),
+                      tags$link(rel = "stylesheet", type = "text/css", href = "style.min.css"),
+
+
+											useShinyjs(),
+                                            extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
+                                            extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
+											extendShinyjs(script = "dtccsconversion.js", functions = c("convertDt")),
+											# tags$head(tags$script(src = jsfile2)),
+											# tags$head(tags$script(src = jsfile3)),
+											# tags$head(includeScript(jsfile1)),
                       tabItems(
                         # First tab content: import of raw marker table
                         tabItem(tabName = "inputrawdata",
@@ -153,7 +175,57 @@ ui <- dashboardPage(skin = "blue",
 															)
 														)
 												),
-												#Third tab-content: preprocess
+												#Third tab-content: Connect to UNIFI API to retrieve MS spectrum of markers
+												tabItem(tabName = "unificonnect",
+													fluidRow(
+														box(width = 12,
+																title = "Connect to UNIFI API to retrieve MS spectra of markers",
+																status = "primary",
+																p("To connect to the UNIFI API, the API must first be installed in UNIFI. Create a client ID in the UNIFI API with the following parameters:"),
+																tags$ul(
+                                  tags$li("Client ID : simplefolder"),
+                                  tags$li("Response type : token"),
+																	tags$li("Scope : unifi"),
+                                  tags$li("State : 1234")
+                                ),
+                                p(strong("SSH tunnels to UNIFI computer (linux only)")),
+                                actionButton("opensshtunnels", "Open SSH tunnels"),
+                                actionButton("closesshtunnels", "Close SSH tunnels"),
+                                htmlOutput("sshconnectionstatus", inline = T),
+                                br(),br(),
+								p("Please enter the IP address of the UNIFI computer or server :"),
+								textInput("serverurl", label = "Server URL", value = "localhost:50034/unifi/v1", placeholder = "localhost:50034/unifi/v1"),
+								textInput("authorizationurl", label = "Authorization URL", value = "http://localhost:50333/identity/connect/authorize", placeholder = "http://localhost:50333/identity/connect/authorize"),
+								p("Clicking on the following button will open a connection window (Waters UNIFI Identity Server), please enter your credentials to access Unifi."),
+								actionButton("connecttounifi", "Connect to UNIFI API"),
+								actionButton("usetoken", "Use token"),
+								htmlOutput("authed", inline = T),
+								verbatimTextOutput("tokencallback"),
+                                p(strong("Click on the following button to load folders available in Unifi")), p("Once the list of folders is displayed, select the folder containing the Analysis related to the marker table that was loaded in the Input raw data panel"),
+								actionButton("loadfolders", "Load Folders"),
+								jstreeOutput("jstreefolders"),
+								htmlOutput("folders"),
+                                p(strong("Select the Analysis related to the loaded marker table in the following table")),
+                                p("Once selected, the app will verify that the Analysis and the marker table match (number of samples and sample names)"),
+                                dataTableOutput("folders_datatable"),
+                                actionButton("folders_resetSelection", "Reset selection"),
+                                br(), br(),
+                                htmlOutput("selAnalysisBef", inline = T),
+                                verbatimTextOutput("selAnalysis"),
+                                # dataTableOutput("samples_list"),
+                                # verbatimTextOutput("samples_names"),
+                                htmlOutput("analysisCheck"),
+                                dataTableOutput("samples_list"),
+                                htmlOutput("selSampleBef"),
+                                htmlOutput("ccsAdded", inline = T)
+
+
+
+
+															) #end box
+														) # end fluidrow
+												),
+												#Fourth tab-content: preprocess
 												tabItem(tabName = "preprocess",
 												        fluidRow(
 												          box(width = 12,
@@ -234,6 +306,8 @@ ui <- dashboardPage(skin = "blue",
 												#           )
 												#         )
 												# ),
+
+												#Fifth tab-content: list of available marker tables
                                                                                                                                                                                                                                           tabItem(tabName = "markertables",
                                                                                                                                                                                                                                                             fluidRow(
                                                       box(width = 3,
@@ -262,14 +336,22 @@ ui <- dashboardPage(skin = "blue",
                                   										downloadMtButton("available","Download as csv file compatible with reimportation")
                                                                         ),
                                                       box(width = 12,
-                                                                        title = "Selected marker(s)",
+                                                                        title = "Selected marker(s) - Summary plot",
                                                                         p("Select rows in the table above"),
                                                                         plotlyOutput("mt_selectedMarkerPlot")
-                                                           )
+                                                           ),
+                                                       box(width = 12,
+                                                                         title = "Selected marker - MS spectra",
+                                                                         textOutput("mt_selectedMarkerMSPlot"),
+                                                                         dataTableOutput("components_list"),
+                                                                         plotlyOutput("mt_selectedMarkerMSPlotlyLow")
+
+                                                            )
+
                                                                                                                                                                                                                                                             )
 
                                                                                                                                                                                                                                           ),
-												#Third tab-content:
+												#Sixth tab-content: various plots
 
 												tabItem(tabName = "rawplot",
 												        fluidRow(
@@ -335,7 +417,6 @@ ui <- dashboardPage(skin = "blue",
                                                            ) # end fluidRow
 												),
 
-											  # Fourth tab content
                         tabItem(tabName = "kendrickplot",
                                 fluidRow(
                                     column(
@@ -659,7 +740,6 @@ ui <- dashboardPage(skin = "blue",
                                     )
 								        ),
 
-								#7th tab-content : OPLS
 
 								tabItem(tabName = "opls",
 								        fluidRow(

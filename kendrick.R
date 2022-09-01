@@ -10,9 +10,8 @@ kendrickMassCalc <- function(kendrickratiogroup){
   return(masses)
 }
 
-calcKendrick <- function(datamatrix, samplelist, masses){
-  dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", noquote(samplelist)), with=F]
-  dt <- melt(dt, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+calcKendrick <- function(datamatrix, masses){
+  dt <- melt(datamatrix, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
   # dt <- dt%>%filter(value>0)
   dt <- dt[value>0,]
 
@@ -28,6 +27,7 @@ kendrickComp <- function(datamatrix, sample1, sample2, masses, mode, diffthresho
   s1 <- noquote(sample1)
   s2 <- noquote(sample2)
 
+# selection of variables:
 dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", ..s1, ..s2), with=F]
 dt2 <- melt(dt, id=c("PrimaryId","mz","DriftTime","RetentionTime"))
 dt2 <- dt2[value>0,]

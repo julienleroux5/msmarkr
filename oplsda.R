@@ -13,9 +13,9 @@ oplsCalc <- function(dt, factors, variablemetadata){
  #factors <- Kclass
   #dt <- readRDS("/mnt/ntfs/Cloudstation/markertables/PFA/oplsselectedsamples.RDS")
   # remove variables with only 0s in all samples
-  dt <- cbind(variablemetadata, dt)
+  dt <- cbind(variablemetadata[,1], dt)
   #excludedt <- dt[rowSums(dt==0, na.rm=TRUE)<ncol(dt), ]
-  excludedt <- dt[rowSums(abs(dt[, -c(1:5)]))>0, ]
+  excludedt <- dt[rowSums(abs(dt[, -1]))>0, ]
 #datamatrix <- IMIFA::pareto_scale(dt, centering = TRUE)
 #datamatrix <- transpose(as.data.table(datamatrix))
  # datamatrix <- transpose(excludedt)
@@ -32,7 +32,7 @@ oplsCalc <- function(dt, factors, variablemetadata){
   # transpose only afterwards for faster replacement of all negative or zero values using data.table
   # muma used a for loop with a matrix, much slower
 
-  tx <- excludedt[,-c(1:5)]
+  tx <- excludedt[,-1]
  # tx <- dt[, -c(1:5)]
 #  tx <- excludedt
   for(i in seq_along(tx)) tx[[i]][tx[[i]] <= 0] <- runif(nrow(tx), 0, 0.0000000001)
