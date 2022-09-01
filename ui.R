@@ -83,7 +83,8 @@ ui <- dashboardPage(skin = "blue",
 
 											useShinyjs(),
                                             extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
-											extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
+                                            extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
+											extendShinyjs(script = "dtccsconversion.js", functions = c("convertDt")),
 											# tags$head(tags$script(src = jsfile2)),
 											# tags$head(tags$script(src = jsfile3)),
 											# tags$head(includeScript(jsfile1)),
@@ -213,7 +214,13 @@ ui <- dashboardPage(skin = "blue",
                                 verbatimTextOutput("selAnalysis"),
                                 # dataTableOutput("samples_list"),
                                 # verbatimTextOutput("samples_names"),
-                                htmlOutput("analysisCheck")
+                                htmlOutput("analysisCheck"),
+                                dataTableOutput("samples_list"),
+                                htmlOutput("selSampleBef", inline = T),
+                                verbatimTextOutput("selSample"),
+
+
+
 
 															) #end box
 														) # end fluidrow

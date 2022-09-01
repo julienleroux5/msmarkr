@@ -254,7 +254,6 @@ observeEvent(input$opensshtunnels, {
     return(sel)
   })
 
-
   # when an analysis is selected, compare it to the markertable loaded (number of samples, sample nanes)
   # reactive values needed to get values without rendering
   checkAnalysisResult <- reactiveValues()
@@ -279,20 +278,13 @@ observeEvent(input$opensshtunnels, {
         req(samplemetadata())
         samples <- jsonlite::fromJSON(input$samples_datatable)
         samplesList$list <- as.data.table(samples)
-        setnames(samplesList$list, new = c('Id', 'UnifiId', 'Item Type', 'Sample Type', 'Sample Name', 'Description', 'Position', 'Run Time', 'Injection Volume', 'Replicate', 'JSON'));
+        setnames(samplesList$list, new = c('Item ID In Folder', 'ID', 'Type', 'Sample Type', 'Name', 'Description', 'Well Position', 'Acquisition Run Time', 'Injection Volume', 'Replicate Number', 'JSON'));
         checkAnalysisResult$result <- checkAnalysis(samplesList$list, samplemetadata())
-
+        list <- samplesList$list
+        res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
+        setDT(res)
+        samplesList$details <- res
       })
-
-      # output$samples_list <- renderDT(
-      #   samplesList$list
-      #   )
-
-
-      # output$samples_names <- renderText(
-      #   checkAnalysisResult()
-      # )
-
           }, ignoreNULL = TRUE)
 
 observe({
@@ -313,6 +305,62 @@ observe({
   observeEvent(input$folders_resetSelection, {
     proxySelAn %>% selectRows("")
   })
+
+      # Display table with list of samples in the selected Unifi analysis
+        output$samples_list <- renderDT(
+         samplesList$list,
+         options = list(scrollX = TRUE),
+         filter = "top",
+         selection = "single"
+         )
+
+         # the selected sample from the table
+         selSample <- reactive({
+           req(input$samples_list_rows_selected)
+           s = input$samples_list_rows_selected
+           slist <- samplesList$list
+           if(length(s)) {
+             sel <- slist[s,]
+           }
+           return(sel)
+         })
+
+         observeEvent(selSample(), {
+
+           output$selSampleBef <- renderUI({
+               tagList(
+                 strong("Please first select a sample in the table above and then click the button to convert drift time values to CCS values"),
+                 p("Selected Sample ID:"),
+                 actionButton("dtconvert", "Convert drift time to ccs")
+               )
+           })
+
+           sel <- selSample()
+
+         output$selSample <- renderText({
+           req(input$samples_list_rows_selected)
+           sel <- unlist(sel[,c("ID")])
+           sel
+         })
+
+         samplesList$sampleId <- jsonlite::toJSON(unlist(sel[,c("ID")]))
+       })
+
+       observeEvent(input$dtconvert, {
+         req(variableMetadata())
+             rtlist <- jsonlite::toJSON(unlist(variableMetadata()[,RetentionTime]))
+             dtlist <- jsonlite::toJSON(unlist(variableMetadata()[,DriftTime]))
+             mzlist <- jsonlite::toJSON(unlist(variableMetadata()[,mz]))
+             js$convertDt(samplesList$sampleId, rtlist, dtlist, mzlist)
+           })
+
+       observeEvent(input$ccsvalues_array, {
+         ccsvalues <- jsonlite::fromJSON(input$ccsvalues_array)
+         ccsvalues = as.data.table(ccsvalues)
+         ccsvalues = round(ccsvalues, 2)
+         variableMetadata()[, ccs := ccsvalues]
+       })
+
 
   # Marker tables panel
   # ===================
@@ -453,7 +501,6 @@ observe({
   # sampleid chosen for dev only: !remove after dev! (first sample = V0.4-d2)
   js$loadComponents("d73b9128-9284-4c93-83ee-ba645bcafe8b")
   # js$loadComponents(sampleId)
-
   componentsList <- reactiveValues()
 
   # possible status values: TargetIdentified ; TargetMissing ; CandidateIdentified ; CandidateUnidentified
@@ -537,7 +584,7 @@ observe({
   # Plot MS spectra if Unifi connection active and only one row selected in mt_datatable
   output$mt_selectedMarkerMSPlot = renderText({
     selected_marker <- input$mt_datatable_rows_selected
-    marker_spectra()
+    marker_spectra() #returns selected row number
 
     # instead of row id, retrieve m/z, rt and dt to filter components
     # to get markers in markertable, unifi aligns and take the average of each value among all samples (mz, rt, dt)
@@ -788,7 +835,8 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
 
   selecteddata <- reactive({
     selectedsampledata <- mt_dataTable()[[1]][, noquote(input$Samples), with=F]
-    selectedsampledata <- cbind(mt_dataTable()[[2]], selectedsampledata)
+    selectedvariables <- mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
+    selectedsampledata <- cbind(selectedvariables, selectedsampledata)
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
     datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
@@ -927,9 +975,9 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   kendrickResults <- reactive({
     req(input$kendrickSamples)
       datamatrix = mt_dataTable()[[1]]
-      variablemetadata = mt_dataTable()[[2]]
+      selectedvariables = mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
       dt <- datamatrix[, noquote(input$kendrickSamples), with=F]
-      selectedsampledata <- cbind(variablemetadata, dt)
+      selectedsampledata <- cbind(selectedvariables, dt)
       datastack <- calcKendrick(selectedsampledata, kendrickMasses())
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
   })

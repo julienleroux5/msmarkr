@@ -27,6 +27,7 @@ kendrickComp <- function(datamatrix, sample1, sample2, masses, mode, diffthresho
   s1 <- noquote(sample1)
   s2 <- noquote(sample2)
 
+# selection of variables:
 dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", ..s1, ..s2), with=F]
 dt2 <- melt(dt, id=c("PrimaryId","mz","DriftTime","RetentionTime"))
 dt2 <- dt2[value>0,]

@@ -14,7 +14,7 @@ checkAnalysis <- function(samples_datatable, samplemetadata){
 
 
 # sample names in marker tables combine the sample name and the replicate number, and add a suffix in case of duplicates (function above)
- samples_datatable[, new := do.call(paste, c(.SD, sep = "_replicate_")), .SDcols = c("Sample Name","Replicate")]
+ samples_datatable[, new := do.call(paste, c(.SD, sep = "_replicate_")), .SDcols = c("Name","Replicate Number")]
  samples_datatable[, SampleName := unlist(custom.make.unique(as.character(samples_datatable$new), sep = '_'))]
 
  check <- dplyr::all_equal(samples_datatable[, c("SampleName")], samplemetadata[, c("SampleName")], ignore_row_order = TRUE)
