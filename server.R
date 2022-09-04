@@ -1542,6 +1542,18 @@ output$cor_correlatedMarkerTable = renderDT(
     }
   )
 
+  # get_pca_var is slow, so better use it once for all and not in the plotting function (called each time a dimension input is changed)
+  res.pca.var.coord <- eventReactive(res.pca(), {
+    res.pca.var <- get_pca_var(res.pca())
+    res.pca.var.coord <- data.table(res.pca.var$coord)
+    dim1 = res.pca.var.coord[[1]]
+    dim2 = res.pca.var.coord[[2]]
+    dim3 = res.pca.var.coord[[3]]
+    dim4 = res.pca.var.coord[[4]]
+    dim5 = res.pca.var.coord[[5]]
+    dim6 = res.pca.var.coord[[6]]
+    return(list(dim1, dim2, dim3, dim4, dim5, dim6, res.pca.var.coord))
+  })
     #PCA plot
     pcaIndPlotlyObj <- reactive({
       pcaIndPlot(res.pca(), input$xdim, input$ydim, mt_samplemetadata())
@@ -1550,7 +1562,7 @@ output$cor_correlatedMarkerTable = renderDT(
         screePlot(res.pca())
     })
     pcaVarPlotlyObj <- reactive({
-       pcaVarPlot(res.pca(), pcaSelectedSamples(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
+       pcaVarPlot(res.pca.var.coord(), pcaSelectedSamples(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
     })
     output$pcaIndPlotly <- renderPlotly({
         pcaIndPlotlyObj()
