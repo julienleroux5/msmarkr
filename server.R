@@ -1145,18 +1145,29 @@ output$markernumbersinsamples <- renderDT({
   dt[, lapply(.SD, function(x) sum(x > 0) )]
 }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
+markersNbplotObj <- reactive({
+  NbMarker(basicFilteredData(), mt_dataTable()[[3]])
+})
     output$MarkersbySample <- renderPlotly({
-      NbMarker(basicFilteredData(), mt_dataTable()[[3]])
+      markersNbplotObj()
     })
+
+    downloadSvgPlot("markersNbPlot", markersNbplotObj)
 
     output$totalintensityinsamples <- renderDT({
       dt <- basicFilteredData()[[1]]
       dt[, lapply(.SD, sum)]
     }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
+    markersIntensityPlotObj <- reactive({
+      totalIntensity(basicFilteredData(), mt_dataTable()[[3]])
+    })
+
         output$totalIntensityBySample <- renderPlotly({
-          totalIntensity(basicFilteredData(), mt_dataTable()[[3]])
+          markersIntensityPlotObj()
         })
+        downloadSvgPlot("markersIntensityPlot", markersIntensityPlotObj)
+
 
     output$average<- renderTable({
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
@@ -1173,10 +1184,18 @@ output$markernumbersinsamples <- renderDT({
 
 
     # Summary boxplots
-    output$summaryBoxplots <- renderPlotly({
+
+    summaryBoxplotsObj <- reactive({
       if (!is.null(filteredData()))
       summaryBoxplots(filteredData(), session)
     })
+
+    output$summaryBoxplots <- renderPlotly({
+      summaryBoxplotsObj()
+    })
+
+    downloadSvgPlot("summaryBoxplot", summaryBoxplotsObj)
+
 
 # Group comparison
 # ---

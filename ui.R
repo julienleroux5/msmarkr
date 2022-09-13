@@ -519,11 +519,12 @@ ui <- dashboardPage(skin = "blue",
                                                                                                                           dataTableOutput("markernumbersinsamples"), hr(),
                								              p("The number of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
                								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500)),
+                                            downloadSvgButton("markersNbPlot", "Download plot as svg (vector format)"),
                                                                                                                  ),
                                                                                                               conditionalPanel("input.summary_graphchoice == 2",
                                                                                                                        dataTableOutput("totalintensityinsamples"), hr(),
                                                                                                                        p("The total intensity of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
-                                                                                                                       jqui_resizable(plotlyOutput("totalIntensityBySample", height = 500)),
+                                                                                                                       jqui_resizable(plotlyOutput("totalIntensityBySample", height = 500)), downloadSvgButton("markersIntensityPlot", "Download plot as svg (vector format)"),
                                                                                                             )
 
         								          ),
