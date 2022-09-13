@@ -15,7 +15,9 @@ downloadCsvTable <- function(id, table) {
               paste(ns("csvexport"), ".csv", sep="")
             },
             content = function(file) {
+              showModal(modalDialog("Preparing the download as CSV table, please wait...", footer=NULL))
               write.csv(table(), file, row.names = FALSE)
+              removeModal()
             }
       )
   })
@@ -70,6 +72,7 @@ downloadMt <- function(id, table, mt_dataTable) {
               paste(ns("mt"), ".csv", sep="")
             },
         content = function(file) {
+          showModal(modalDialog("Preparing the download as CSV table, please wait...", footer=NULL))
           tdt <- table()[[1]]
           variablemetadata <- table()[[2]]
           samplemetadata <- mt_dataTable()[[3]]
@@ -97,6 +100,7 @@ downloadMt <- function(id, table, mt_dataTable) {
           names(top2) <- NULL
           finaldt <- cbind(top2, dt)
           write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+          removeModal()
         }
       )
     })
@@ -119,9 +123,11 @@ downloadSvgPlot <- function(id, plot) {
               paste(ns("svgexport"), ".svg", sep="")
             },
             content = function(file) {
+              showModal(modalDialog("Downloading SVG plot, please wait...", footer=NULL))
               filepath <- paste("exported_fig/", ns("svgexport"), ".svg", sep="")
               save_image(plot(), filepath)
               file.copy(filepath, file)
+              removeModal()
             }
       )
   })
