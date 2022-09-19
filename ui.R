@@ -800,7 +800,8 @@ ui <- dashboardPage(skin = "blue",
 								              ),
 
 								              #textOutput("selectedGroups"),
-								              actionButton("oplscalcbutton", "Calculate and plot")
+								              actionButton("oplscalcbutton", "Calculate and plot"),
+                                              htmlOutput("oplssaverds")
 								          ),
 
 
