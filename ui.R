@@ -724,7 +724,9 @@ ui <- dashboardPage(skin = "blue",
                                               actionButton("selectall", label="Select/Deselect all"),
                                               checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
-								              actionButton("pcacalcbutton", "Calculate and plot")
+								              actionButton("pcacalcbutton", "Calculate and plot"),
+                                              htmlOutput("pcasaverds")
+
 								          )
                                       ),
                                       column(

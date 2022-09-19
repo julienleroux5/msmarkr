@@ -132,3 +132,28 @@ downloadSvgPlot <- function(id, plot) {
       )
   })
 }
+
+# Button to download objects as .RDS file
+
+downloadRdsButton <- function(id, label) {
+  ns <- NS(id)
+    downloadButton(ns("rdsexport"), label = label)
+}
+
+downloadRdsObject <- function(id, object) {
+  moduleServer(
+    id,
+    function(input, output, session) {
+      ns <- session$ns
+      output$rdsexport <- downloadHandler(
+        filename = function() {
+              paste(ns("rdsexport"), ".RDS", sep="")
+            },
+            content = function(file) {
+              showModal(modalDialog("Preparing the object as RDS file, please wait...", footer=NULL))
+              saveRDS(object(), file)
+              removeModal()
+            }
+      )
+  })
+}
