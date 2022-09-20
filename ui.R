@@ -88,6 +88,7 @@ ui <- dashboardPage(skin = "blue",
                                             extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
                                             extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
 											extendShinyjs(script = "dtccsconversion.js", functions = c("convertDt")),
+                                            # clickable valueBox inspired from https://stackoverflow.com/questions/37169039/direct-link-to-tabitem-with-r-shiny-dashboard
                                             tags$script(HTML("
                                             var openTab = function(tabName){
                                               $('a', $('.sidebar')).each(function() {
