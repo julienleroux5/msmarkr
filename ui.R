@@ -52,6 +52,7 @@ ui <- dashboardPage(skin = "blue",
                     dashboardHeader(title = "App"),
                     dashboardSidebar(
                       sidebarMenu(
+                        menuItem("Welcome", tabName = "welcome", icon = icon("home")),
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
@@ -87,11 +88,39 @@ ui <- dashboardPage(skin = "blue",
                                             extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
                                             extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
 											extendShinyjs(script = "dtccsconversion.js", functions = c("convertDt")),
+                                            tags$script(HTML("
+                                            var openTab = function(tabName){
+                                              $('a', $('.sidebar')).each(function() {
+                                                if(this.getAttribute('data-value') == tabName) {
+                                                  this.click()
+                                                };
+                                              });
+                                            }
+                                          ")),
 											# tags$head(tags$script(src = jsfile2)),
 											# tags$head(tags$script(src = jsfile3)),
 											# tags$head(includeScript(jsfile1)),
                       tabItems(
-                        # First tab content: import of raw marker table
+                        # First tab content: welcome page
+                        tabItem(tabName = "welcome",
+                            fluidRow(
+                                box(
+                                title = "Welcome to the marker app",
+                                width = 12,
+                                #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                status = "primary",
+                                p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses."),
+                                p(strong("Tables of markers"), "can be modified and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
+                                p(strong("Figures"), "can be saved as ", strong(".png files"), "directly with the plotly option in the legend, or exported as ", strong(".svg files"), "for further editing in a vector drawing software."),
+                                p("Results of ", strong("statistical analyses"), "(PCA, OPLS-DA) can be exported as ", strong(".RDS files"), "to import them later in R for further visualization or processing."),
+                                br(),
+                                a(
+                                valueBox("Start", "Load some data!", icon = icon("download"), color = "light-blue")
+                                , onclick = "openTab('inputrawdata')", href="#")
+                            )
+                            )
+                    ),
+                    # second tab: importation of raw marker table
                         tabItem(tabName = "inputrawdata",
                                 fluidRow(
                                   box(
@@ -161,7 +190,7 @@ ui <- dashboardPage(skin = "blue",
 																	      )
                                 )
                         ),
-                        #Second tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform
+                        #Third tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform
 												tabItem(tabName = "exportW4M",
 													fluidRow(
 														box(width = 12,
