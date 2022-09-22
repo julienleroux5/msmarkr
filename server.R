@@ -2056,4 +2056,25 @@ output$cor_correlatedMarkerTable = renderDT(
    # download Handler for Kendrick Plot
  downloadSvgPlot("ka_kendrickplot", ka_kendrickPlotlyObj)
 
+## mt comparison
+# --------------
+
+# source table selection
+
+output$cmt_source_table_choice <- renderUI({
+  selectInput("cmt_ch_source_table",
+    choices = names(mt_list),
+    label = NULL
+  )
+})
+
+# destination table selection
+
+output$cmt_destination_table_choice <- renderUI({
+  selectInput("cmt_ch_destination_table",
+    choices = names(mt_list),
+    label = NULL
+  )
+})
+
 } #end of server function
