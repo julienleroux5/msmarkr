@@ -45,7 +45,7 @@ saveMt <- function(id, process, table, mt_dataTable, mt_list) {
       mtmetadata$process <- c(mtmetadata$process, processid)
       mt_list <- mt_list()
       mtname <- substr(ns("savemt"), 1, nchar(ns("savemt"))-7)
-      mt_list[[mtname]] <- list(selectedMarkers, variablemetadata, samplemetadata, mtmetadata)
+      mt_list[[mtname]] <- list("dt" = selectedMarkers, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
       output$savemt <- renderUI({
         tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
       })
