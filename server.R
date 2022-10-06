@@ -2110,6 +2110,7 @@ cmt_destination_table <- reactive(
    return(dt)
  }
 )
+cmtMarkerData <- reactiveValues()
 
 # launch comparison and return common markers (markers from source table found in destination table)
 observeEvent(input$cmt_searchbutton, {
@@ -2117,7 +2118,16 @@ observeEvent(input$cmt_searchbutton, {
     shiny::need(cmt_source_table(), "Please load a source table") %then%
     shiny::need(cmt_destination_table(), "Please load a destination table")
   )
-  compare_mt(cmt_source_table(), cmt_destination_table(), 0.5, 1, 0.02)
+  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), 0.5, 1, 0.02)
 })
+
+# Render the data table of markers found
+output$cmt_found_markers <- renderDT(
+  cmtMarkerData$found_markers %>% datatable(class="nowrap",
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+)
+)
 
 } #end of server function

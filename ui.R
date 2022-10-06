@@ -900,9 +900,15 @@ ui <- dashboardPage(skin = "blue",
                                                               hr(),
                                                               actionButton("cmt_searchbutton", "Search markers from source in destination table")
 
-                                                          )
-                                                      )
-                                                  )
+                                                          ), # end box 1
+                                                          box(
+                                                            title = "Markers from source table found in destination table",
+                                                            width = 12,
+                                                            status = "primary",
+                                                            dataTableOutput("cmt_found_markers")
+                                                      ) # end box 2
+                                                  ) # end column
+                                              ) # end fluidRow
                                                ) # end tabItem
 								) #end tabItems
                                                                                                                               ) #end dashboardBody

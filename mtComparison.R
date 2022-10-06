@@ -19,6 +19,10 @@ compare_mt <- function(source, destination, rt_tolerance, dt_tolerance, mz_toler
 
     # use data.table non-equi join (ex. https://medium.com/analytics-vidhya/r-data-table-joins-48f00b46ce29) (also named fuzzy join - https://stackoverflow.com/questions/55550325/fuzzyjoin-two-data-frames-using-data-table)
    dt_final_data <- setDT(destination_data)[source_data,
-                               .(PrimaryId, mz, RetentionTime, DriftTime, list_sample, ID2 = i.PrimaryId, RT2 = i.RetentionTime, mz2 = i.mz, dt2 = i.DriftTime),
+                               .(PrimaryId, mz, RetentionTime, DriftTime, i.PrimaryId, i.RetentionTime, i.mz, i.DriftTime, list_sample),
                                on = .(lowRetentionTime < RetentionTime, highRetentionTime >= RetentionTime, lowDT < DriftTime, highDT >= DriftTime, lowMZ < mz, highMZ >= mz)][!is.na(PrimaryId)]
+
+   setnames(dt_final_data,  old = names(dt_final_data), new = c("destination.id", "destination.mz", "destination.rt", "destination.dt", "source.id", "source.rt", "source.mz", "source.dt", "present.in.samples.from.destination"))
+
+   return(dt_final_data)
 }
