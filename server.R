@@ -2118,7 +2118,7 @@ observeEvent(input$cmt_searchbutton, {
     shiny::need(cmt_source_table(), "Please load a source table") %then%
     shiny::need(cmt_destination_table(), "Please load a destination table")
   )
-  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), 0.5, 1, 0.02)
+  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), input$cmt_rt_tolerance, input$cmt_dt_tolerance, input$cmt_mz_tolerance)
 })
 
 # Render the data table of markers found

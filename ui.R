@@ -896,11 +896,37 @@ ui <- dashboardPage(skin = "blue",
                                                                                     accept = c("text/csv",
                                                                                                "text/comma-separated-values,text/plain",
                                                                                                ".csv"))
-                								              ),
-                                                              hr(),
-                                                              actionButton("cmt_searchbutton", "Search markers from source in destination table")
-
+                								              )
                                                           ), # end box 1
+                                                      ) # end column
+                                                  ), # end fluidRow
+                                                  fluidRow(
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              sliderInput("cmt_rt_tolerance", "RT tolerance", min = 0, max = 10, value = 0.5, step = 0.1, round = 0)
+                                                          )
+                                                      ),
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              sliderInput("cmt_mz_tolerance", "m/z tolerance", min = 0, max = 0.1, value = 0.02, step = 0.005, round = 0)
+                                                          )
+                                                      ),
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              sliderInput("cmt_dt_tolerance", "dt tolerance", min = 0, max = 5, value = 1, step = 0.1, round = 0)
+                                                          )
+                                                      )
+                                                  ), # end fluidRow
+                                                  fluidRow(
+                                                      column(
+                                                          width = 12,
+                                                          box(width = 12,
+                                                              actionButton("cmt_searchbutton", "Search markers from source in destination table")
+                                                          ),
+
                                                           box(
                                                             title = "Markers from source table found in destination table",
                                                             width = 12,
