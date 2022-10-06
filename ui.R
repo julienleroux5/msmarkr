@@ -40,6 +40,7 @@ source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
 source("groupComparison.R")
+source("mtComparison.R")
 source("modules.R")
 
 jsfile1 <- "www/googleload.js"

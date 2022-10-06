@@ -2077,4 +2077,47 @@ output$cmt_destination_table_choice <- renderUI({
   )
 })
 
+# source table object
+cmt_source_table <- reactive(
+ {
+   if (input$cmt_source_type == 1) {
+     selected_datatable <- input$cmt_ch_source_table
+     dt <- mt_list[[selected_datatable]]
+   }
+   else {
+     inFile <- input$cmt_fi_source_table
+     if (is.null(inFile)) return(NULL)
+     datafile <- fread(inFile$datapath)
+     dt <- markertablePrep(datafile, inFile$name)
+   }
+   return(dt)
+ }
+)
+
+# destination table object
+cmt_destination_table <- reactive(
+ {
+   if (input$cmt_destination_type == 1) {
+     selected_datatable <- input$cmt_ch_destination_table
+     dt <- mt_list[[selected_datatable]]
+   }
+   else {
+     inFile <- input$cmt_fi_destination_table
+     if (is.null(inFile)) return(NULL)
+     datafile <- fread(inFile$datapath)
+     dt <- markertablePrep(datafile, inFile$name)
+   }
+   return(dt)
+ }
+)
+
+# launch comparison and return common markers (markers from source table found in destination table)
+observeEvent(input$cmt_searchbutton, {
+  shiny::validate(
+    shiny::need(cmt_source_table(), "Please load a source table") %then%
+    shiny::need(cmt_destination_table(), "Please load a destination table")
+  )
+  compare_mt(cmt_source_table(), cmt_destination_table(), 0.5, 1, 0.02)
+})
+
 } #end of server function
