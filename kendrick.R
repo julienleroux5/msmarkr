@@ -147,7 +147,7 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
 
   # df<-df%>%filter(value>threshold)
   # radius <- sqrt(df$value/ pi) * 0.5
-  p <- plot_ly(type='scattergl', mode = "mCH2arkers", x = ~KMn, y = ~KMD, data=df, size=~value, sizes = bubblesize, split = df$variable, key = ~PrimaryId, source="kendrickselect",
+  p <- plot_ly(type='scattergl', mode = "markers", x = ~KMn, y = ~KMD, data=df, size=~value, sizes = bubblesize, split = df$variable, key = ~PrimaryId, source="kendrickselect",
                marker = list(
                  symbol = 'circle',
                  sizemode = 'diameter',
