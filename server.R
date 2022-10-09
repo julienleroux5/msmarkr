@@ -851,27 +851,45 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
   })
 
   selecteddata <- reactive({
+    req(mt_samplelist())
+    req(input$Samples)
+    if(input$Samples[1] != "Samples") {
     selectedsampledata <- mt_dataTable()[[1]][, noquote(input$Samples), with=F]
     selectedvariables <- mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
     selectedsampledata <- cbind(selectedvariables, selectedsampledata)
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
     datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
+    }
   })
 
 output$rawPlotly3D <- renderPlotly({
-  if(isTruthy(input$Samples)) {
+  if(input$Samples[1] != "Samples") {
     req(selecteddata())
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
   }
   })
+
+  ## reactive values for observer of events - see https://stackoverflow.com/questions/56273889/errors-with-plotly-click-in-r-plotly-version-4-9-0-is-there-a-bug-in-the-new-ve
+  rawevents <- reactiveValues(
+      suspended = TRUE,
+      clicked = NULL,
+      selected = NULL
+  )
+
 rawPlotlyObj <- reactive({
     req(selecteddata())
-    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
+      plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
   })
+
 output$rawPlotly <- renderPlotly({
-  if(isTruthy(input$Samples)) {
+  if(input$Samples[1] != "Samples") {
   req(selecteddata())
+  if(rawevents$suspended) {
+    rawclickobserver$resume()
+          rawselectobserver$resume()
+          rawevents$suspended <- FALSE
+        }
   rawPlotlyObj()
   plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
   }
@@ -898,16 +916,18 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   # selection events on markers plot
   raw.event.data.clicked <- reactive({
     req(input$Samples)
+    req(rawPlotlyObj())
     event_data("plotly_click", source = "rawplotselect")
   })
   raw.event.data.selected <- reactive({
     req(input$Samples)
+    req(rawPlotlyObj())
     event_data("plotly_selected", source = "rawplotselect")
   })
   # store selected markers data in reactive values object
   rawSelectedMarkerData <- reactiveValues()
 
-  observeEvent(raw.event.data.clicked(), {
+  rawclickobserver <- observeEvent(raw.event.data.clicked(), suspended = TRUE, {
     event <- raw.event.data.clicked()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
@@ -923,7 +943,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
     rawSelectedMarkerData$pm <- pm
   })
-  observeEvent(raw.event.data.selected(), {
+ rawselectobserver <-  observeEvent(raw.event.data.selected(), suspended = TRUE, {
     event <- raw.event.data.selected()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
@@ -990,22 +1010,40 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   })
 
   kendrickResults <- reactive({
+    req(mt_samplelist())
     req(input$kendrickSamples)
+    if(input$Samples[1] != "Samples") {
       datamatrix = mt_dataTable()[[1]]
       selectedvariables = mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
       dt <- datamatrix[, noquote(input$kendrickSamples), with=F]
       selectedsampledata <- cbind(selectedvariables, dt)
       datastack <- calcKendrick(selectedsampledata, kendrickMasses())
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
+    }
   })
+
+  ## reactive values for observer of events - see https://stackoverflow.com/questions/56273889/errors-with-plotly-click-in-r-plotly-version-4-9-0-is-there-a-bug-in-the-new-ve
+  kendrickevents <- reactiveValues(
+      suspended = TRUE,
+      clicked = NULL,
+      selected = NULL
+  )
 
     # render Kendrick plot
   kendrickPlotlyObj <- reactive({
-    req(input$kendrickSamples)
+    req(kendrickResults())
     kendrickPlot(kendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
   })
   output$kendrickPlot <- renderPlotly({
+    if(input$Samples[1] != "Samples") {
+    req(kendrickResults())
+    if(kendrickevents$suspended) {
+      kendrickclickobserver$resume()
+      kendrickselectobserver$resume()
+      kendrickevents$suspended <- FALSE
+      }
      kendrickPlotlyObj()
+   }
   })
   # download Handler for Kendrick Plot
 downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
@@ -1028,16 +1066,18 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
   # selection events on markers plot
   kendrick.event.data.clicked <- reactive({
     req(input$kendrickSamples)
+    req(kendrickPlotlyObj())
     event_data("plotly_click", source = "kendrickselect")
   })
   kendrick.event.data.selected <- reactive({
     req(input$kendrickSamples)
+    req(kendrickPlotlyObj())
     event_data("plotly_selected", source = "kendrickselect")
   })
   # store selected markers data in reactive values object
   kendrickSelectedMarkerData <- reactiveValues()
 
-  observeEvent(kendrick.event.data.clicked(), {
+  kendrickclickobserver <- observeEvent(kendrick.event.data.clicked(), suspended = TRUE, {
     req(input$kendrickSamples)
     event <- kendrick.event.data.clicked()
     s <- as.numeric(event$pointNumber) + 1
@@ -1054,7 +1094,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
     # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
     rawSelectedMarkerData$pm <- pm
   })
-  observeEvent(kendrick.event.data.selected(), {
+  kendrickselectobserver <- observeEvent(kendrick.event.data.selected(), suspended = TRUE, {
     event <- kendrick.event.data.selected()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
