@@ -12,6 +12,8 @@ markertablePrep <- function(dt, mtname){
     dtcols[[1]][1] <- "mz"
     # get table of sample metadata (sample name, sample group ID, sample type)
     samplemetadata <- dt[-(1:4),.(PrimaryId,`Group ID`,`Sample type`)]
+    if (samplemetadata[1,1] == "ccs")
+      samplemetadata <- samplemetadata[-1,]
     colnames(samplemetadata) <- c("SampleName", "GroupID", "SampleType")
 
     dt2 <- dt[,-(1:9)]
@@ -21,10 +23,15 @@ markertablePrep <- function(dt, mtname){
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
     variablemetadata <- tdt[, 1:5]
-    tdt <- tdt[, -(1:5)]
+    tdtf <- tdt[, -(1:5)]
+    if ("ccs" %in% names(tdt)) {
+      variablemetadata <- cbind(variablemetadata, ccs = tdt$ccs)
+      tdtf <- tdt[, -(1:6)]
+    }
+    
     mtmetadata <- list("rawmtname" = mtname)
 
-    dtlist <- list("dt" = tdt, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
+    dtlist <- list("dt" = tdtf, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   return(dtlist)
 
 }

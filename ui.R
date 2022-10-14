@@ -40,6 +40,7 @@ source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
 source("groupComparison.R")
+source("mtComparison.R")
 source("modules.R")
 
 jsfile1 <- "www/googleload.js"
@@ -51,6 +52,7 @@ ui <- dashboardPage(skin = "blue",
                     dashboardHeader(title = "App"),
                     dashboardSidebar(
                       sidebarMenu(
+                        menuItem("Welcome", tabName = "welcome", icon = icon("home")),
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
@@ -69,7 +71,8 @@ ui <- dashboardPage(skin = "blue",
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
                             menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon")),
   						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
-                      )
+                      ),
+                      menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone"))
                       )
                     ),
 
@@ -85,11 +88,41 @@ ui <- dashboardPage(skin = "blue",
                                             extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
                                             extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
 											extendShinyjs(script = "dtccsconversion.js", functions = c("convertDt")),
+                                            # clickable valueBox inspired from https://stackoverflow.com/questions/37169039/direct-link-to-tabitem-with-r-shiny-dashboard
+                                            tags$script(HTML("
+                                            var openTab = function(tabName){
+                                              $('a', $('.sidebar')).each(function() {
+                                                if(this.getAttribute('data-value') == tabName) {
+                                                  this.click()
+                                                };
+                                              });
+                                            }
+                                          ")),
 											# tags$head(tags$script(src = jsfile2)),
 											# tags$head(tags$script(src = jsfile3)),
 											# tags$head(includeScript(jsfile1)),
                       tabItems(
-                        # First tab content: import of raw marker table
+                        # First tab content: welcome page
+                        tabItem(tabName = "welcome",
+                            fluidRow(
+                                box(
+                                title = "Welcome to the marker app",
+                                width = 12,
+                                #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                status = "primary",
+                                p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses. It uses the", em("data.table"), "package for fast computing."),
+                                p(strong("Tables of markers"), "can be modified (e.g., filtered, normalized or substracted) and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
+                                p("If available, the app can be connected to the Unifi API to retrieve CCS values by conversion of the Drift Time values."),
+                                p(strong("Figures"), "can be saved as ", strong(".png files"), "directly with the plotly option in the legend, or exported as ", strong(".svg files"), "for further editing in a vector drawing software."),
+                                p("Results of ", strong("statistical analyses"), "(PCA, OPLS-DA) can be exported as ", strong(".RDS files"), "to import them later in R for further visualization or processing."),
+                                br(),
+                                a(
+                                valueBox("Start", "Load some data!", icon = icon("download"), color = "light-blue")
+                                , onclick = "openTab('inputrawdata')", href="#")
+                            )
+                            )
+                    ),
+                    # second tab: importation of raw marker table
                         tabItem(tabName = "inputrawdata",
                                 fluidRow(
                                   box(
@@ -104,7 +137,7 @@ ui <- dashboardPage(skin = "blue",
                                       tags$li("a CSV file exported from UNIFI. It should contain:"),
 																		  tags$ul(
 																			  tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
-                                    	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
+                                    	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample. CCS values can also be present if exported previously from the app.")
 																		  ),br(),
 																		  tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
                                       tags$li("an RDS file exported from a featureGroups object (S4) created in R with the patRoon package. It should contain:"),
@@ -159,7 +192,7 @@ ui <- dashboardPage(skin = "blue",
 																	      )
                                 )
                         ),
-                        #Second tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform
+                        #Third tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform
 												tabItem(tabName = "exportW4M",
 													fluidRow(
 														box(width = 12,
@@ -316,7 +349,9 @@ ui <- dashboardPage(skin = "blue",
                                                                         "Please select a marker table to be used in all following steps :",
                                                                         selectInput("availablemarkertables", label = "Available Marker Tables",
                                                                         choices = NULL
-                                                                        )
+                                                                    ),
+                                                                    downloadRdsButton("availableMT", "Download selected table as RDS")
+
 
                                                       ),
                                                       box(width = 9,
@@ -519,11 +554,12 @@ ui <- dashboardPage(skin = "blue",
                                                                                                                           dataTableOutput("markernumbersinsamples"), hr(),
                								              p("The number of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
                								              jqui_resizable(plotlyOutput("MarkersbySample", height = 500)),
+                                            downloadSvgButton("markersNbPlot", "Download plot as svg (vector format)"),
                                                                                                                  ),
                                                                                                               conditionalPanel("input.summary_graphchoice == 2",
                                                                                                                        dataTableOutput("totalintensityinsamples"), hr(),
                                                                                                                        p("The total intensity of markers displayed in the bar plot is the average number for the sample's replicates (defined by GroupID):"),
-                                                                                                                       jqui_resizable(plotlyOutput("totalIntensityBySample", height = 500)),
+                                                                                                                       jqui_resizable(plotlyOutput("totalIntensityBySample", height = 500)), downloadSvgButton("markersIntensityPlot", "Download plot as svg (vector format)"),
                                                                                                             )
 
         								          ),
@@ -690,7 +726,9 @@ ui <- dashboardPage(skin = "blue",
                                               actionButton("selectall", label="Select/Deselect all"),
                                               checkboxGroupInput("pcaSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
 
-								              actionButton("pcacalcbutton", "Calculate and plot")
+								              actionButton("pcacalcbutton", "Calculate and plot"),
+                                              htmlOutput("pcasaverds")
+
 								          )
                                       ),
                                       column(
@@ -764,7 +802,8 @@ ui <- dashboardPage(skin = "blue",
 								              ),
 
 								              #textOutput("selectedGroups"),
-								              actionButton("oplscalcbutton", "Calculate and plot")
+								              actionButton("oplscalcbutton", "Calculate and plot"),
+                                              htmlOutput("oplssaverds")
 								          ),
 
 
@@ -850,6 +889,99 @@ ui <- dashboardPage(skin = "blue",
                                                         )
                                                        )
                                                    ) # end fluidRow
+                                               ), # end tabItem
+                                        tabItem(tabName = "comparemt",
+                                                  fluidRow(
+                                                      column(
+                                                          width = 12,
+                                                          box(width = 12,
+                                                          collapsible = TRUE,
+                                                          status = "primary",
+                                                          title = "Find common markers between two marker tables",
+                                                              p("This option is to search for markers from a", em("source"), "table in a ", em("destination"), "table."),
+                                                              p("All markers from the ", em("source"), "table will be searched in the", em("destination"), "table, using defined tolerances for rt, m/z and dt parameters."),
+                                                              p("Each of the source and destination tables can be either selected from tables available in the app memory or from a CSV file exported from Unifi."),
+                                                              hr(),
+                                                              h4("Source table"),
+                                                              radioButtons("cmt_source_type", label = "Choose between a table available in the app memory or from a CSV file",
+                								                           choices = list("Table in app memory" = 1, "Import table from CSV file" = 2),
+                								                           selected = 1),
+                                                               strong("Please select source table:"),
+                                                               br(),br(),
+                								              conditionalPanel("input.cmt_source_type == 1",
+                								                  uiOutput("cmt_source_table_choice")
+                								              ),
+                								              conditionalPanel("input.cmt_source_type == 2",
+                                                                  fileInput("cmt_fi_source_table", "Choose CSV File",
+                                                                                    accept = c("text/csv",
+                                                                                               "text/comma-separated-values,text/plain",
+                                                                                               ".csv"))
+                								              ),
+                                                              "Name of marker table:", textOutput("cmt_source_name", inline = T),
+                                                              " ; Number of markers:", textOutput("cmt_source_markernumber", inline = T),
+                                                              " ; CCS values present in table:",
+                                                              textOutput("cmt_source_ccspresence", inline = T),
+                                                              hr(),
+                                                              h4("Destination table"),
+                                                              radioButtons("cmt_destination_type", label = "Choose between a table available in the app memory or from a CSV file",
+                								                           choices = list("Table in app memory" = 1, "Import table from CSV file" = 2),
+                								                           selected = 1),
+                                                               strong("Please select destination table:"),
+                                                               br(),br(),
+                								              conditionalPanel("input.cmt_destination_type == 1",
+                								                  uiOutput("cmt_destination_table_choice")
+                								              ),
+                								              conditionalPanel("input.cmt_destination_type == 2",
+                                                                  fileInput("cmt_fi_destination_table", "Choose CSV File",
+                                                                                    accept = c("text/csv",
+                                                                                               "text/comma-separated-values,text/plain",
+                                                                                               ".csv"))
+                								              ),
+                                                              "Name of marker table:", textOutput("cmt_destination_name", inline = T),
+                                                              " ; Number of markers:", textOutput("cmt_destination_markernumber", inline = T),
+                                                              " ; CCS values present in table:",
+                                                              textOutput("cmt_destination_ccspresence", inline = T),
+                                                              hr(),
+                                                              uiOutput("cmt_dt_or_ccs")
+                                                          ), # end box 1
+                                                      ) # end column
+                                                  ), # end fluidRow
+                                                  fluidRow(
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              sliderInput("cmt_rt_tolerance", "RT tolerance", min = 0, max = 10, value = 0.5, step = 0.1, round = 0)
+                                                          )
+                                                      ),
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              sliderInput("cmt_mz_tolerance", "m/z tolerance", min = 0, max = 0.1, value = 0.02, step = 0.005, round = 0)
+                                                          )
+                                                      ),
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              uiOutput("cmt_dt_or_ccs_slider"),
+                                                              tags$style(type="text/css", "#cmt_dt_tolerance-label {color : red;}")
+                                                          )
+                                                      )
+                                                  ), # end fluidRow
+                                                  fluidRow(
+                                                      column(
+                                                          width = 12,
+                                                          box(width = 12,
+                                                              actionButton("cmt_searchbutton", "Search markers from source in destination table")
+                                                          ),
+
+                                                          box(
+                                                            title = "Markers from source table found in destination table",
+                                                            width = 12,
+                                                            withSpinner(dataTableOutput("cmt_found_markers")),
+                                                            downloadCsvButton("cmt_common_markers", "Download table as csv file")
+                                                      ) # end box 2
+                                                  ) # end column
+                                              ) # end fluidRow
                                                ) # end tabItem
 								) #end tabItems
                                                                                                                               ) #end dashboardBody

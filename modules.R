@@ -15,7 +15,9 @@ downloadCsvTable <- function(id, table) {
               paste(ns("csvexport"), ".csv", sep="")
             },
             content = function(file) {
+              showModal(modalDialog("Preparing the download as CSV table, please wait...", footer=NULL))
               write.csv(table(), file, row.names = FALSE)
+              removeModal()
             }
       )
   })
@@ -43,7 +45,7 @@ saveMt <- function(id, process, table, mt_dataTable, mt_list) {
       mtmetadata$process <- c(mtmetadata$process, processid)
       mt_list <- mt_list()
       mtname <- substr(ns("savemt"), 1, nchar(ns("savemt"))-7)
-      mt_list[[mtname]] <- list(selectedMarkers, variablemetadata, samplemetadata, mtmetadata)
+      mt_list[[mtname]] <- list("dt" = selectedMarkers, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
       output$savemt <- renderUI({
         tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Table saved'), style = "color: green")
       })
@@ -70,6 +72,7 @@ downloadMt <- function(id, table, mt_dataTable) {
               paste(ns("mt"), ".csv", sep="")
             },
         content = function(file) {
+          showModal(modalDialog("Preparing the download as CSV table, please wait...", footer=NULL))
           tdt <- table()[[1]]
           variablemetadata <- table()[[2]]
           samplemetadata <- mt_dataTable()[[3]]
@@ -79,7 +82,7 @@ downloadMt <- function(id, table, mt_dataTable) {
           cols <- as.data.frame(names(tdt))
           cols <- as.data.frame(cols[-1,])
           names(cols) <- "PrimaryId"
-          nulls <- rep(NA, 4)
+          nulls <- rep(NA, length(variablemetadata) - 1)
           nulls <- as.data.frame(cbind(nulls,nulls,nulls))
           names(nulls) <- names(samplemetadata)
           samplemetadata <- rbind(nulls, samplemetadata)
@@ -97,6 +100,7 @@ downloadMt <- function(id, table, mt_dataTable) {
           names(top2) <- NULL
           finaldt <- cbind(top2, dt)
           write.table(finaldt, file, row.names = FALSE, col.names=FALSE)
+          removeModal()
         }
       )
     })
@@ -119,9 +123,36 @@ downloadSvgPlot <- function(id, plot) {
               paste(ns("svgexport"), ".svg", sep="")
             },
             content = function(file) {
+              showModal(modalDialog("Downloading SVG plot, please wait...", footer=NULL))
               filepath <- paste("exported_fig/", ns("svgexport"), ".svg", sep="")
               save_image(plot(), filepath)
               file.copy(filepath, file)
+              removeModal()
+            }
+      )
+  })
+}
+
+# Button to download objects as .RDS file
+
+downloadRdsButton <- function(id, label) {
+  ns <- NS(id)
+    downloadButton(ns("rdsexport"), label = label)
+}
+
+downloadRdsObject <- function(id, object) {
+  moduleServer(
+    id,
+    function(input, output, session) {
+      ns <- session$ns
+      output$rdsexport <- downloadHandler(
+        filename = function() {
+              paste(ns("rdsexport"), ".RDS", sep="")
+            },
+            content = function(file) {
+              showModal(modalDialog("Preparing the object as RDS file, please wait...", footer=NULL))
+              saveRDS(object(), file)
+              removeModal()
             }
       )
   })

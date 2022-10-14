@@ -113,7 +113,7 @@ server <- function(input, output, session) {
     proxy %>% selectRows("")
   })
 
-# 2nd panel - W4M files download
+# W4M files download
 # ==============================
   # export files ready for Workflow4metabolomics: 3 files datamatrix.tsv, variablemetadata.tsv, samplemetadata.tsv
   # The 3 tsv files are zipped into one archive using zip package
@@ -123,9 +123,9 @@ server <- function(input, output, session) {
     filename = "W4Mfiles.zip",
     content = function(file) {
       library(zip)
-      datamatrix <- dataTable0()[[1]]
-      variablemetadata <- dataTable0()[[2]]
-      samplemetadata <- dataTable0()[[3]]
+      datamatrix <- mt_dataTable()[[1]]
+      variablemetadata <- mt_dataTable()[[2]]
+      samplemetadata <- mt_dataTable()[[3]]
 
       fwrite(datamatrix, "datamatrix.tsv", sep="\t")
       fwrite(samplemetadata, "samplemetadata.tsv", sep="\t")
@@ -395,6 +395,9 @@ observe({
     )
   })
 
+  downloadRdsObject("availableMT", mt_dataTable)
+
+
   # the marker table selected by the user and used in all following steps
   mt_dataTable <- reactive({
     req(input$availablemarkertables)
@@ -454,12 +457,8 @@ observe({
   options = list(scrollX = TRUE)
   )
 
-  mt_dataTable_matrix <- reactive({
-    if (!is.null(mt_dataTable())) return(cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]))
-  })
-
   # download current marker table as csv file (same format than output from Unifi)
-  downloadMt("available", mt_dataTable_matrix, mt_dataTable)
+  downloadMt("available", mt_dataTable, mt_dataTable)
 
   # needed to reset selection of rows
   proxyMt = dataTableProxy('mt_datatable')
@@ -851,27 +850,45 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
   })
 
   selecteddata <- reactive({
+    req(mt_samplelist())
+    req(input$Samples)
+    if(input$Samples[1] != "Samples") {
     selectedsampledata <- mt_dataTable()[[1]][, noquote(input$Samples), with=F]
     selectedvariables <- mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
     selectedsampledata <- cbind(selectedvariables, selectedsampledata)
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
     datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
+    }
   })
 
 output$rawPlotly3D <- renderPlotly({
-  if(isTruthy(input$Samples)) {
+  if(input$Samples[1] != "Samples") {
     req(selecteddata())
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
   }
   })
+
+  ## reactive values for observer of events - see https://stackoverflow.com/questions/56273889/errors-with-plotly-click-in-r-plotly-version-4-9-0-is-there-a-bug-in-the-new-ve
+  rawevents <- reactiveValues(
+      suspended = TRUE,
+      clicked = NULL,
+      selected = NULL
+  )
+
 rawPlotlyObj <- reactive({
     req(selecteddata())
-    plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
+      plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
   })
+
 output$rawPlotly <- renderPlotly({
-  if(isTruthy(input$Samples)) {
+  if(input$Samples[1] != "Samples") {
   req(selecteddata())
+  if(rawevents$suspended) {
+    rawclickobserver$resume()
+          rawselectobserver$resume()
+          rawevents$suspended <- FALSE
+        }
   rawPlotlyObj()
   plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
   }
@@ -898,16 +915,18 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   # selection events on markers plot
   raw.event.data.clicked <- reactive({
     req(input$Samples)
+    req(rawPlotlyObj())
     event_data("plotly_click", source = "rawplotselect")
   })
   raw.event.data.selected <- reactive({
     req(input$Samples)
+    req(rawPlotlyObj())
     event_data("plotly_selected", source = "rawplotselect")
   })
   # store selected markers data in reactive values object
   rawSelectedMarkerData <- reactiveValues()
 
-  observeEvent(raw.event.data.clicked(), {
+  rawclickobserver <- observeEvent(raw.event.data.clicked(), suspended = TRUE, {
     event <- raw.event.data.clicked()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
@@ -923,7 +942,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
     rawSelectedMarkerData$pm <- pm
   })
-  observeEvent(raw.event.data.selected(), {
+ rawselectobserver <-  observeEvent(raw.event.data.selected(), suspended = TRUE, {
     event <- raw.event.data.selected()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
@@ -990,22 +1009,40 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   })
 
   kendrickResults <- reactive({
+    req(mt_samplelist())
     req(input$kendrickSamples)
+    if(input$Samples[1] != "Samples") {
       datamatrix = mt_dataTable()[[1]]
       selectedvariables = mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
       dt <- datamatrix[, noquote(input$kendrickSamples), with=F]
       selectedsampledata <- cbind(selectedvariables, dt)
       datastack <- calcKendrick(selectedsampledata, kendrickMasses())
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
+    }
   })
+
+  ## reactive values for observer of events - see https://stackoverflow.com/questions/56273889/errors-with-plotly-click-in-r-plotly-version-4-9-0-is-there-a-bug-in-the-new-ve
+  kendrickevents <- reactiveValues(
+      suspended = TRUE,
+      clicked = NULL,
+      selected = NULL
+  )
 
     # render Kendrick plot
   kendrickPlotlyObj <- reactive({
-    req(input$kendrickSamples)
+    req(kendrickResults())
     kendrickPlot(kendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
   })
   output$kendrickPlot <- renderPlotly({
+    if(input$Samples[1] != "Samples") {
+    req(kendrickResults())
+    if(kendrickevents$suspended) {
+      kendrickclickobserver$resume()
+      kendrickselectobserver$resume()
+      kendrickevents$suspended <- FALSE
+      }
      kendrickPlotlyObj()
+   }
   })
   # download Handler for Kendrick Plot
 downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
@@ -1028,16 +1065,18 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
   # selection events on markers plot
   kendrick.event.data.clicked <- reactive({
     req(input$kendrickSamples)
+    req(kendrickPlotlyObj())
     event_data("plotly_click", source = "kendrickselect")
   })
   kendrick.event.data.selected <- reactive({
     req(input$kendrickSamples)
+    req(kendrickPlotlyObj())
     event_data("plotly_selected", source = "kendrickselect")
   })
   # store selected markers data in reactive values object
   kendrickSelectedMarkerData <- reactiveValues()
 
-  observeEvent(kendrick.event.data.clicked(), {
+  kendrickclickobserver <- observeEvent(kendrick.event.data.clicked(), suspended = TRUE, {
     req(input$kendrickSamples)
     event <- kendrick.event.data.clicked()
     s <- as.numeric(event$pointNumber) + 1
@@ -1054,7 +1093,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
     # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
     rawSelectedMarkerData$pm <- pm
   })
-  observeEvent(kendrick.event.data.selected(), {
+  kendrickselectobserver <- observeEvent(kendrick.event.data.selected(), suspended = TRUE, {
     event <- kendrick.event.data.selected()
     s <- as.numeric(event$pointNumber) + 1
     selectedMarkerId <- event$key
@@ -1145,18 +1184,29 @@ output$markernumbersinsamples <- renderDT({
   dt[, lapply(.SD, function(x) sum(x > 0) )]
 }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
+markersNbplotObj <- reactive({
+  NbMarker(basicFilteredData(), mt_dataTable()[[3]])
+})
     output$MarkersbySample <- renderPlotly({
-      NbMarker(basicFilteredData(), mt_dataTable()[[3]])
+      markersNbplotObj()
     })
+
+    downloadSvgPlot("markersNbPlot", markersNbplotObj)
 
     output$totalintensityinsamples <- renderDT({
       dt <- basicFilteredData()[[1]]
       dt[, lapply(.SD, sum)]
     }, options = list(dom = 't', scrollX = TRUE), selection = "none")
 
+    markersIntensityPlotObj <- reactive({
+      totalIntensity(basicFilteredData(), mt_dataTable()[[3]])
+    })
+
         output$totalIntensityBySample <- renderPlotly({
-          totalIntensity(basicFilteredData(), mt_dataTable()[[3]])
+          markersIntensityPlotObj()
         })
+        downloadSvgPlot("markersIntensityPlot", markersIntensityPlotObj)
+
 
     output$average<- renderTable({
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
@@ -1173,10 +1223,18 @@ output$markernumbersinsamples <- renderDT({
 
 
     # Summary boxplots
-    output$summaryBoxplots <- renderPlotly({
+
+    summaryBoxplotsObj <- reactive({
       if (!is.null(filteredData()))
       summaryBoxplots(filteredData(), session)
     })
+
+    output$summaryBoxplots <- renderPlotly({
+      summaryBoxplotsObj()
+    })
+
+    downloadSvgPlot("summaryBoxplot", summaryBoxplotsObj)
+
 
 # Group comparison
 # ---
@@ -1542,6 +1600,33 @@ output$cor_correlatedMarkerTable = renderDT(
     }
   )
 
+  # download option of pca results once available
+
+  observeEvent(res.pca(), {
+    output$pcasaverds <- renderUI({
+        tagList(
+          br(),
+          p("Save PCA result (large prcomp object) as RDS file for further reimportation in R:"),
+          downloadRdsButton("pcaResults", "Download as RDS")
+        )
+    })
+
+  })
+
+  downloadRdsObject("pcaResults", res.pca)
+
+  # get_pca_var is slow, so better use it once for all and not in the plotting function (called each time a dimension input is changed)
+  res.pca.var.coord <- eventReactive(res.pca(), {
+    res.pca.var <- get_pca_var(res.pca())
+    res.pca.var.coord <- data.table(res.pca.var$coord)
+    dim1 = res.pca.var.coord[[1]]
+    dim2 = res.pca.var.coord[[2]]
+    dim3 = res.pca.var.coord[[3]]
+    dim4 = res.pca.var.coord[[4]]
+    dim5 = res.pca.var.coord[[5]]
+    dim6 = res.pca.var.coord[[6]]
+    return(list(dim1, dim2, dim3, dim4, dim5, dim6, res.pca.var.coord))
+  })
     #PCA plot
     pcaIndPlotlyObj <- reactive({
       pcaIndPlot(res.pca(), input$xdim, input$ydim, mt_samplemetadata())
@@ -1550,7 +1635,7 @@ output$cor_correlatedMarkerTable = renderDT(
         screePlot(res.pca())
     })
     pcaVarPlotlyObj <- reactive({
-       pcaVarPlot(res.pca(), pcaSelectedSamples(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
+       pcaVarPlot(res.pca.var.coord(), pcaSelectedSamples(), input$xdim, input$ydim, input$pcamarkerplottype, markerMaxIntensity())
     })
     output$pcaIndPlotly <- renderPlotly({
         pcaIndPlotlyObj()
@@ -1788,6 +1873,24 @@ output$cor_correlatedMarkerTable = renderDT(
                                 return(res.opls)
                               }
     )
+
+    # download option of opls results once available
+
+    observeEvent(res.opls(), {
+      res <<- res.opls()
+      output$oplssaverds <- renderUI({
+          tagList(
+            br(),
+            p("Save OPLS result (large list object) as RDS file for further reimportation in R:"),
+            downloadRdsButton("oplsResults", "Download as RDS")
+          )
+      })
+
+    })
+
+    downloadRdsObject("oplsResults", res.opls)
+
+
     splotdt <- reactive(
       {
         splotdt <- oplsSPlotCalc(variableMetadata(), res.opls())
@@ -1984,5 +2087,158 @@ output$cor_correlatedMarkerTable = renderDT(
    })
    # download Handler for Kendrick Plot
  downloadSvgPlot("ka_kendrickplot", ka_kendrickPlotlyObj)
+
+## mt comparison
+# --------------
+
+# source table selection
+
+output$cmt_source_table_choice <- renderUI({
+  selectInput("cmt_ch_source_table",
+    choices = names(mt_list),
+    label = NULL
+  )
+})
+
+# destination table selection
+
+output$cmt_destination_table_choice <- renderUI({
+  selectInput("cmt_ch_destination_table",
+    choices = names(mt_list),
+    label = NULL
+  )
+})
+
+# source table object
+cmt_source_table <- reactive(
+ {
+   req(input$cmt_ch_source_table)
+   if (input$cmt_source_type == 1) {
+     selected_datatable <- input$cmt_ch_source_table
+     dt <- mt_list[[selected_datatable]]
+   }
+   else {
+     inFile <- input$cmt_fi_source_table
+     if (is.null(inFile)) return(NULL)
+     datafile <- fread(inFile$datapath)
+     dt <- markertablePrep(datafile, inFile$name)
+   }
+   return(dt)
+ }
+)
+
+# destination table object
+cmt_destination_table <- reactive(
+ {
+   req(input$cmt_ch_destination_table)
+   if (input$cmt_destination_type == 1) {
+     selected_datatable <- input$cmt_ch_destination_table
+     dt <- mt_list[[selected_datatable]]
+   }
+   else {
+     inFile <- input$cmt_fi_destination_table
+     if (is.null(inFile)) return(NULL)
+     datafile <- fread(inFile$datapath)
+     dt <- markertablePrep(datafile, inFile$name)
+   }
+   return(dt)
+ }
+)
+cmtMarkerData <- reactiveValues()
+
+# render names of tables
+output$cmt_source_name = renderText({
+  req(cmt_source_table())
+  if (!is.null(cmt_source_table()))
+    cmt_source_table()[[4]]$rawmtname
+})
+output$cmt_destination_name = renderText({
+  req(cmt_destination_table())
+  if (!is.null(cmt_destination_table()))
+    cmt_destination_table()[[4]]$rawmtname
+})
+# render number of markers
+output$cmt_source_markernumber <- renderText({
+  req(cmt_source_table())
+  if (!is.null(cmt_source_table()))
+    cmt_source_table()[[1]][,.N]
+})
+output$cmt_destination_markernumber <- renderText({
+  req(cmt_destination_table())
+  if (!is.null(cmt_destination_table()))
+    cmt_destination_table()[[1]][,.N]
+})
+
+cmt_source_variablemetadata <- reactive(
+  {
+    req(cmt_source_table())
+    if (!is.null(cmt_source_table())) return(cmt_source_table()[[2]])
+  }
+)
+
+cmt_destination_variablemetadata <- reactive(
+  {
+    req(cmt_destination_table())
+    if (!is.null(cmt_destination_table())) return(cmt_destination_table()[[2]])
+  }
+)
+
+# render if ccs values available
+output$cmt_source_ccspresence <- renderText({
+  req(cmt_source_variablemetadata())
+  if ("ccs" %in% names(cmt_source_variablemetadata())) {
+    "yes"
+  } else {"no"}
+})
+output$cmt_destination_ccspresence <- renderText({
+  req(cmt_destination_variablemetadata())
+  if ("ccs" %in% names(cmt_destination_variablemetadata())) {
+    "yes"
+  } else {"no"}
+})
+# check if ccs available in tables and return a warning message if not
+
+output$cmt_dt_or_ccs <- renderUI({
+if ("ccs" %in% names(cmt_source_variablemetadata()) && "ccs" %in% names(cmt_destination_variablemetadata())
+) {
+  tags$span(HTML('CCS values available in both tables, they will be used for the comparison of markers.'), style = "color: green")
+  } else {
+  tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> CCS values not available in all tables of markers. Only Drift Time will be used for the comparison, but keep in mind that drift times can be quite different between different analytical sequences due to recalibration. For more precision, use tables containing CCS values.'), style = "color: red")
+  }
+})
+
+output$cmt_dt_or_ccs_slider <- renderUI({
+  if ("ccs" %in% names(cmt_source_variablemetadata()) && "ccs" %in% names(cmt_destination_variablemetadata())
+  ) {
+    sliderInput("cmt_ccs_tolerance", "CCS tolerance", min = 0, max = 5, value = 2, step = 0.1, round = 0)
+   } else {
+    sliderInput("cmt_dt_tolerance", "DT tolerance", min = 0, max = 5, value = 1, step = 0.1, round = 0)
+   }
+ })
+
+# launch comparison and return common markers (markers from source table found in destination table)
+observeEvent(input$cmt_searchbutton, {
+  shiny::validate(
+    shiny::need(cmt_source_table(), "Please load a source table") %then%
+    shiny::need(cmt_destination_table(), "Please load a destination table")
+  )
+  if (!is.null(input$cmt_ccs_tolerance)) {
+  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), input$cmt_rt_tolerance, input$cmt_dt_tolerance, input$cmt_mz_tolerance, input$cmt_ccs_tolerance)
+} else {
+  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), input$cmt_rt_tolerance, input$cmt_dt_tolerance, input$cmt_mz_tolerance)
+}
+})
+
+# Render the data table of markers found
+output$cmt_found_markers <- renderDT(
+  cmtMarkerData$found_markers %>% datatable(class="nowrap",
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+)
+)
+
+# download handler for table of common markers
+downloadCsvTable("cmt_common_markers", reactive(cmtMarkerData$found_markers))
 
 } #end of server function

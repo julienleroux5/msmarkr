@@ -67,12 +67,9 @@ screePlot <- function(res.pca){
 }
 
 # variables plot (markers plot)
-pcaVarPlot <- function(res.pca, pcaselectedsamples, xdim, ydim, markertype, markermaxintensity) {
+pcaVarPlot <- function(coord, pcaselectedsamples, xdim, ydim, markertype, markermaxintensity) {
   xdim <- as.numeric(xdim)
   ydim <- as.numeric(ydim)
-  res.pca.var <- get_pca_var(res.pca)
-  res.pca.var.coord <- data.frame(res.pca.var$coord)
-
   varnames = pcaselectedsamples[[2]][,PrimaryId]
   #xaxis <- paste("coord.Dim.",xdim,sep="")
   #yaxis <- paste("coord.Dim.",ydim,sep="")
@@ -89,7 +86,7 @@ pcaVarPlot <- function(res.pca, pcaselectedsamples, xdim, ydim, markertype, mark
     markersizes <- 3
     markersizelist <- NULL
   }
-  p <- plot_ly(res.pca.var.coord, x = res.pca.var.coord[[xdim]], y = res.pca.var.coord[[ydim]], text=paste("Marker PrimaryID:", varnames, "; Maximum intensity among samples :", maxintensity),
+  p <- plot_ly(coord[[7]], x = coord[[xdim]], y = coord[[ydim]],
                 size = markersize, sizes = markersizes, marker = markersizelist,
                type= "scattergl", mode = "markers", source = "pcaselect"
                # marker = list(size = 3)

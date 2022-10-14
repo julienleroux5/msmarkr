@@ -18,8 +18,8 @@ plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, thresh
   tmax <- max(selecteddata[,value])
   updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
 
-
-  p <- plot_ly(selecteddata, type=type, mode="markers", x = xaxis, y = yaxis, size=~value, split = ~variable, key = ~PrimaryId, source = "rawplotselect",
+# fill = ~'' to avoid error : `line.width` does not currently support multiple values. See https://stackoverflow.com/questions/52692760/spurious-warning-when-mapping-marker-size-in-plotly-r
+  p <- plot_ly(selecteddata, type=type, mode="markers", x = xaxis, y = yaxis, size=~value, fill = ~'', split = ~variable, key = ~PrimaryId, source = "rawplotselect",
                #Choosing the range of the bubbles' sizes:
                sizes = bubblesize,
                marker = list(
