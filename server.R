@@ -2171,13 +2171,26 @@ if ("ccs" %in% names(cmt_source_variablemetadata()) && "ccs" %in% names(cmt_dest
   }
 })
 
+output$cmt_dt_or_ccs_slider <- renderUI({
+  if ("ccs" %in% names(cmt_source_variablemetadata()) && "ccs" %in% names(cmt_destination_variablemetadata())
+  ) {
+    sliderInput("cmt_ccs_tolerance", "CCS tolerance", min = 0, max = 5, value = 2, step = 0.1, round = 0)
+   } else {
+    sliderInput("cmt_dt_tolerance", "DT tolerance", min = 0, max = 5, value = 1, step = 0.1, round = 0)
+   }
+ })
+
 # launch comparison and return common markers (markers from source table found in destination table)
 observeEvent(input$cmt_searchbutton, {
   shiny::validate(
     shiny::need(cmt_source_table(), "Please load a source table") %then%
     shiny::need(cmt_destination_table(), "Please load a destination table")
   )
+  if (!is.null(input$cmt_ccs_tolerance)) {
+  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), input$cmt_rt_tolerance, input$cmt_dt_tolerance, input$cmt_mz_tolerance, input$cmt_ccs_tolerance)
+} else {
   cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), input$cmt_rt_tolerance, input$cmt_dt_tolerance, input$cmt_mz_tolerance)
+}
 })
 
 # Render the data table of markers found

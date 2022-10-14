@@ -926,7 +926,7 @@ ui <- dashboardPage(skin = "blue",
                                                       column(
                                                           width = 4,
                                                           box(width = 12,
-                                                              sliderInput("cmt_dt_tolerance", "DT tolerance", min = 0, max = 5, value = 1, step = 0.1, round = 0),
+                                                              uiOutput("cmt_dt_or_ccs_slider"),
                                                               tags$style(type="text/css", "#cmt_dt_tolerance-label {color : red;}")
                                                           )
                                                       )
