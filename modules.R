@@ -82,7 +82,7 @@ downloadMt <- function(id, table, mt_dataTable) {
           cols <- as.data.frame(names(tdt))
           cols <- as.data.frame(cols[-1,])
           names(cols) <- "PrimaryId"
-          nulls <- rep(NA, 4)
+          nulls <- rep(NA, length(variablemetadata) - 1)
           nulls <- as.data.frame(cbind(nulls,nulls,nulls))
           names(nulls) <- names(samplemetadata)
           samplemetadata <- rbind(nulls, samplemetadata)
