@@ -395,6 +395,9 @@ observe({
     )
   })
 
+  downloadRdsObject("availableMT", mt_dataTable)
+
+
   # the marker table selected by the user and used in all following steps
   mt_dataTable <- reactive({
     req(input$availablemarkertables)
@@ -1597,6 +1600,21 @@ output$cor_correlatedMarkerTable = renderDT(
     }
   )
 
+  # download option of pca results once available
+
+  observeEvent(res.pca(), {
+    output$pcasaverds <- renderUI({
+        tagList(
+          br(),
+          p("Save PCA result (large prcomp object) as RDS file for further reimportation in R:"),
+          downloadRdsButton("pcaResults", "Download as RDS")
+        )
+    })
+
+  })
+
+  downloadRdsObject("pcaResults", res.pca)
+
   # get_pca_var is slow, so better use it once for all and not in the plotting function (called each time a dimension input is changed)
   res.pca.var.coord <- eventReactive(res.pca(), {
     res.pca.var <- get_pca_var(res.pca())
@@ -1855,6 +1873,24 @@ output$cor_correlatedMarkerTable = renderDT(
                                 return(res.opls)
                               }
     )
+
+    # download option of opls results once available
+
+    observeEvent(res.opls(), {
+      res <<- res.opls()
+      output$oplssaverds <- renderUI({
+          tagList(
+            br(),
+            p("Save OPLS result (large list object) as RDS file for further reimportation in R:"),
+            downloadRdsButton("oplsResults", "Download as RDS")
+          )
+      })
+
+    })
+
+    downloadRdsObject("oplsResults", res.opls)
+
+
     splotdt <- reactive(
       {
         splotdt <- oplsSPlotCalc(variableMetadata(), res.opls())
