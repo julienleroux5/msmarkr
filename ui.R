@@ -349,7 +349,9 @@ ui <- dashboardPage(skin = "blue",
                                                                         "Please select a marker table to be used in all following steps :",
                                                                         selectInput("availablemarkertables", label = "Available Marker Tables",
                                                                         choices = NULL
-                                                                        )
+                                                                    ),
+                                                                    downloadRdsButton("availableMT", "Download selected table as RDS")
+
 
                                                       ),
                                                       box(width = 9,

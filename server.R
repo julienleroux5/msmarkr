@@ -395,6 +395,9 @@ observe({
     )
   })
 
+  downloadRdsObject("availableMT", mt_dataTable)
+
+
   # the marker table selected by the user and used in all following steps
   mt_dataTable <- reactive({
     req(input$availablemarkertables)
