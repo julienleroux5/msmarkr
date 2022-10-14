@@ -1882,7 +1882,9 @@ output$cor_correlatedMarkerTable = renderDT(
           tagList(
             br(),
             p("Save OPLS result (large list object) as RDS file for further reimportation in R:"),
-            downloadRdsButton("oplsResults", "Download as RDS")
+            downloadRdsButton("oplsResults", "Download as RDS"),
+            p("Save OPLS S-plot data as RDS file for further reimportation in R:"),
+            downloadRdsButton("oplsSplot", "Download as RDS")
           )
       })
 
@@ -1899,6 +1901,8 @@ output$cor_correlatedMarkerTable = renderDT(
         return(splotdt)
       }
     )
+
+    downloadRdsObject("oplsSplot", splotdt)
 
     # OPLS plots
     oplsScorePlotlyObj <- reactive({
