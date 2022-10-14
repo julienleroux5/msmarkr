@@ -941,8 +941,8 @@ ui <- dashboardPage(skin = "blue",
                                                           box(
                                                             title = "Markers from source table found in destination table",
                                                             width = 12,
-                                                            status = "primary",
-                                                            dataTableOutput("cmt_found_markers")
+                                                            withSpinner(dataTableOutput("cmt_found_markers")),
+                                                            downloadCsvButton("cmt_common_markers", "Download table as csv file")
                                                       ) # end box 2
                                                   ) # end column
                                               ) # end fluidRow

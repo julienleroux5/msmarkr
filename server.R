@@ -2202,4 +2202,7 @@ output$cmt_found_markers <- renderDT(
 )
 )
 
+# download handler for table of common markers
+downloadCsvTable("cmt_common_markers", reactive(cmtMarkerData$found_markers))
+
 } #end of server function
