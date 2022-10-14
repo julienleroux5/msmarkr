@@ -40,6 +40,7 @@ source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
 source("groupComparison.R")
+source("mtComparison.R")
 source("modules.R")
 
 jsfile1 <- "www/googleload.js"
@@ -69,7 +70,8 @@ ui <- dashboardPage(skin = "blue",
                         	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
                             menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon")),
   						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
-                      )
+                      ),
+                      menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone"))
                       )
                     ),
 
@@ -851,6 +853,99 @@ ui <- dashboardPage(skin = "blue",
                                                         )
                                                        )
                                                    ) # end fluidRow
+                                               ), # end tabItem
+                                        tabItem(tabName = "comparemt",
+                                                  fluidRow(
+                                                      column(
+                                                          width = 12,
+                                                          box(width = 12,
+                                                          collapsible = TRUE,
+                                                          status = "primary",
+                                                          title = "Find common markers between two marker tables",
+                                                              p("This option is to search for markers from a", em("source"), "table in a ", em("destination"), "table."),
+                                                              p("All markers from the ", em("source"), "table will be searched in the", em("destination"), "table, using defined tolerances for rt, m/z and dt parameters."),
+                                                              p("Each of the source and destination tables can be either selected from tables available in the app memory or from a CSV file exported from Unifi."),
+                                                              hr(),
+                                                              h4("Source table"),
+                                                              radioButtons("cmt_source_type", label = "Choose between a table available in the app memory or from a CSV file",
+                								                           choices = list("Table in app memory" = 1, "Import table from CSV file" = 2),
+                								                           selected = 1),
+                                                               strong("Please select source table:"),
+                                                               br(),br(),
+                								              conditionalPanel("input.cmt_source_type == 1",
+                								                  uiOutput("cmt_source_table_choice")
+                								              ),
+                								              conditionalPanel("input.cmt_source_type == 2",
+                                                                  fileInput("cmt_fi_source_table", "Choose CSV File",
+                                                                                    accept = c("text/csv",
+                                                                                               "text/comma-separated-values,text/plain",
+                                                                                               ".csv"))
+                								              ),
+                                                              "Name of marker table:", textOutput("cmt_source_name", inline = T),
+                                                              " ; Number of markers:", textOutput("cmt_source_markernumber", inline = T),
+                                                              " ; CCS values present in table:",
+                                                              textOutput("cmt_source_ccspresence", inline = T),
+                                                              hr(),
+                                                              h4("Destination table"),
+                                                              radioButtons("cmt_destination_type", label = "Choose between a table available in the app memory or from a CSV file",
+                								                           choices = list("Table in app memory" = 1, "Import table from CSV file" = 2),
+                								                           selected = 1),
+                                                               strong("Please select destination table:"),
+                                                               br(),br(),
+                								              conditionalPanel("input.cmt_destination_type == 1",
+                								                  uiOutput("cmt_destination_table_choice")
+                								              ),
+                								              conditionalPanel("input.cmt_destination_type == 2",
+                                                                  fileInput("cmt_fi_destination_table", "Choose CSV File",
+                                                                                    accept = c("text/csv",
+                                                                                               "text/comma-separated-values,text/plain",
+                                                                                               ".csv"))
+                								              ),
+                                                              "Name of marker table:", textOutput("cmt_destination_name", inline = T),
+                                                              " ; Number of markers:", textOutput("cmt_destination_markernumber", inline = T),
+                                                              " ; CCS values present in table:",
+                                                              textOutput("cmt_destination_ccspresence", inline = T),
+                                                              hr(),
+                                                              uiOutput("cmt_dt_or_ccs")
+                                                          ), # end box 1
+                                                      ) # end column
+                                                  ), # end fluidRow
+                                                  fluidRow(
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              sliderInput("cmt_rt_tolerance", "RT tolerance", min = 0, max = 10, value = 0.5, step = 0.1, round = 0)
+                                                          )
+                                                      ),
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              sliderInput("cmt_mz_tolerance", "m/z tolerance", min = 0, max = 0.1, value = 0.02, step = 0.005, round = 0)
+                                                          )
+                                                      ),
+                                                      column(
+                                                          width = 4,
+                                                          box(width = 12,
+                                                              uiOutput("cmt_dt_or_ccs_slider"),
+                                                              tags$style(type="text/css", "#cmt_dt_tolerance-label {color : red;}")
+                                                          )
+                                                      )
+                                                  ), # end fluidRow
+                                                  fluidRow(
+                                                      column(
+                                                          width = 12,
+                                                          box(width = 12,
+                                                              actionButton("cmt_searchbutton", "Search markers from source in destination table")
+                                                          ),
+
+                                                          box(
+                                                            title = "Markers from source table found in destination table",
+                                                            width = 12,
+                                                            withSpinner(dataTableOutput("cmt_found_markers")),
+                                                            downloadCsvButton("cmt_common_markers", "Download table as csv file")
+                                                      ) # end box 2
+                                                  ) # end column
+                                              ) # end fluidRow
                                                ) # end tabItem
 								) #end tabItems
                                                                                                                               ) #end dashboardBody

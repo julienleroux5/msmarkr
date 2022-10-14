@@ -454,12 +454,8 @@ observe({
   options = list(scrollX = TRUE)
   )
 
-  mt_dataTable_matrix <- reactive({
-    if (!is.null(mt_dataTable())) return(cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]))
-  })
-
   # download current marker table as csv file (same format than output from Unifi)
-  downloadMt("available", mt_dataTable_matrix, mt_dataTable)
+  downloadMt("available", mt_dataTable, mt_dataTable)
 
   # needed to reset selection of rows
   proxyMt = dataTableProxy('mt_datatable')
@@ -2055,5 +2051,158 @@ output$cor_correlatedMarkerTable = renderDT(
    })
    # download Handler for Kendrick Plot
  downloadSvgPlot("ka_kendrickplot", ka_kendrickPlotlyObj)
+
+## mt comparison
+# --------------
+
+# source table selection
+
+output$cmt_source_table_choice <- renderUI({
+  selectInput("cmt_ch_source_table",
+    choices = names(mt_list),
+    label = NULL
+  )
+})
+
+# destination table selection
+
+output$cmt_destination_table_choice <- renderUI({
+  selectInput("cmt_ch_destination_table",
+    choices = names(mt_list),
+    label = NULL
+  )
+})
+
+# source table object
+cmt_source_table <- reactive(
+ {
+   req(input$cmt_ch_source_table)
+   if (input$cmt_source_type == 1) {
+     selected_datatable <- input$cmt_ch_source_table
+     dt <- mt_list[[selected_datatable]]
+   }
+   else {
+     inFile <- input$cmt_fi_source_table
+     if (is.null(inFile)) return(NULL)
+     datafile <- fread(inFile$datapath)
+     dt <- markertablePrep(datafile, inFile$name)
+   }
+   return(dt)
+ }
+)
+
+# destination table object
+cmt_destination_table <- reactive(
+ {
+   req(input$cmt_ch_destination_table)
+   if (input$cmt_destination_type == 1) {
+     selected_datatable <- input$cmt_ch_destination_table
+     dt <- mt_list[[selected_datatable]]
+   }
+   else {
+     inFile <- input$cmt_fi_destination_table
+     if (is.null(inFile)) return(NULL)
+     datafile <- fread(inFile$datapath)
+     dt <- markertablePrep(datafile, inFile$name)
+   }
+   return(dt)
+ }
+)
+cmtMarkerData <- reactiveValues()
+
+# render names of tables
+output$cmt_source_name = renderText({
+  req(cmt_source_table())
+  if (!is.null(cmt_source_table()))
+    cmt_source_table()[[4]]$rawmtname
+})
+output$cmt_destination_name = renderText({
+  req(cmt_destination_table())
+  if (!is.null(cmt_destination_table()))
+    cmt_destination_table()[[4]]$rawmtname
+})
+# render number of markers
+output$cmt_source_markernumber <- renderText({
+  req(cmt_source_table())
+  if (!is.null(cmt_source_table()))
+    cmt_source_table()[[1]][,.N]
+})
+output$cmt_destination_markernumber <- renderText({
+  req(cmt_destination_table())
+  if (!is.null(cmt_destination_table()))
+    cmt_destination_table()[[1]][,.N]
+})
+
+cmt_source_variablemetadata <- reactive(
+  {
+    req(cmt_source_table())
+    if (!is.null(cmt_source_table())) return(cmt_source_table()[[2]])
+  }
+)
+
+cmt_destination_variablemetadata <- reactive(
+  {
+    req(cmt_destination_table())
+    if (!is.null(cmt_destination_table())) return(cmt_destination_table()[[2]])
+  }
+)
+
+# render if ccs values available
+output$cmt_source_ccspresence <- renderText({
+  req(cmt_source_variablemetadata())
+  if ("ccs" %in% names(cmt_source_variablemetadata())) {
+    "yes"
+  } else {"no"}
+})
+output$cmt_destination_ccspresence <- renderText({
+  req(cmt_destination_variablemetadata())
+  if ("ccs" %in% names(cmt_destination_variablemetadata())) {
+    "yes"
+  } else {"no"}
+})
+# check if ccs available in tables and return a warning message if not
+
+output$cmt_dt_or_ccs <- renderUI({
+if ("ccs" %in% names(cmt_source_variablemetadata()) && "ccs" %in% names(cmt_destination_variablemetadata())
+) {
+  tags$span(HTML('CCS values available in both tables, they will be used for the comparison of markers.'), style = "color: green")
+  } else {
+  tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> CCS values not available in all tables of markers. Only Drift Time will be used for the comparison, but keep in mind that drift times can be quite different between different analytical sequences due to recalibration. For more precision, use tables containing CCS values.'), style = "color: red")
+  }
+})
+
+output$cmt_dt_or_ccs_slider <- renderUI({
+  if ("ccs" %in% names(cmt_source_variablemetadata()) && "ccs" %in% names(cmt_destination_variablemetadata())
+  ) {
+    sliderInput("cmt_ccs_tolerance", "CCS tolerance", min = 0, max = 5, value = 2, step = 0.1, round = 0)
+   } else {
+    sliderInput("cmt_dt_tolerance", "DT tolerance", min = 0, max = 5, value = 1, step = 0.1, round = 0)
+   }
+ })
+
+# launch comparison and return common markers (markers from source table found in destination table)
+observeEvent(input$cmt_searchbutton, {
+  shiny::validate(
+    shiny::need(cmt_source_table(), "Please load a source table") %then%
+    shiny::need(cmt_destination_table(), "Please load a destination table")
+  )
+  if (!is.null(input$cmt_ccs_tolerance)) {
+  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), input$cmt_rt_tolerance, input$cmt_dt_tolerance, input$cmt_mz_tolerance, input$cmt_ccs_tolerance)
+} else {
+  cmtMarkerData$found_markers = compare_mt(cmt_source_table(), cmt_destination_table(), input$cmt_rt_tolerance, input$cmt_dt_tolerance, input$cmt_mz_tolerance)
+}
+})
+
+# Render the data table of markers found
+output$cmt_found_markers <- renderDT(
+  cmtMarkerData$found_markers %>% datatable(class="nowrap",
+  style = "bootstrap",
+  filter = "top",
+  options = list(scrollX = TRUE)
+)
+)
+
+# download handler for table of common markers
+downloadCsvTable("cmt_common_markers", reactive(cmtMarkerData$found_markers))
 
 } #end of server function
