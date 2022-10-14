@@ -110,7 +110,7 @@ ui <- dashboardPage(skin = "blue",
                                 width = 12,
                                 #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
                                 status = "primary",
-                                p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses."),
+                                p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses. It uses the", em("data.table"), "package for fast computing."),
                                 p(strong("Tables of markers"), "can be modified (e.g., filtered, normalized or substracted) and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
                                 p("If available, the app can be connected to the Unifi API to retrieve CCS values by conversion of the Drift Time values."),
                                 p(strong("Figures"), "can be saved as ", strong(".png files"), "directly with the plotly option in the legend, or exported as ", strong(".svg files"), "for further editing in a vector drawing software."),
