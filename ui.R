@@ -111,7 +111,8 @@ ui <- dashboardPage(skin = "blue",
                                 #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
                                 status = "primary",
                                 p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses."),
-                                p(strong("Tables of markers"), "can be modified and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
+                                p(strong("Tables of markers"), "can be modified (e.g., filtered, normalized or substracted) and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
+                                p("If available, the app can be connected to the Unifi API to retrieve CCS values by conversion of the Drift Time values."),
                                 p(strong("Figures"), "can be saved as ", strong(".png files"), "directly with the plotly option in the legend, or exported as ", strong(".svg files"), "for further editing in a vector drawing software."),
                                 p("Results of ", strong("statistical analyses"), "(PCA, OPLS-DA) can be exported as ", strong(".RDS files"), "to import them later in R for further visualization or processing."),
                                 br(),
@@ -136,7 +137,7 @@ ui <- dashboardPage(skin = "blue",
                                       tags$li("a CSV file exported from UNIFI. It should contain:"),
 																		  tags$ul(
 																			  tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
-                                    	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample")
+                                    	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample. CCS values can also be present if exported previously from the app.")
 																		  ),br(),
 																		  tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
                                       tags$li("an RDS file exported from a featureGroups object (S4) created in R with the patRoon package. It should contain:"),
