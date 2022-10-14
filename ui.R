@@ -881,6 +881,10 @@ ui <- dashboardPage(skin = "blue",
                                                                                                "text/comma-separated-values,text/plain",
                                                                                                ".csv"))
                 								              ),
+                                                              "Name of marker table:", textOutput("cmt_source_name", inline = T),
+                                                              " ; Number of markers:", textOutput("cmt_source_markernumber", inline = T),
+                                                              " ; CCS values present in table:",
+                                                              textOutput("cmt_source_ccspresence", inline = T),
                                                               hr(),
                                                               h4("Destination table"),
                                                               radioButtons("cmt_destination_type", label = "Choose between a table available in the app memory or from a CSV file",
@@ -896,7 +900,13 @@ ui <- dashboardPage(skin = "blue",
                                                                                     accept = c("text/csv",
                                                                                                "text/comma-separated-values,text/plain",
                                                                                                ".csv"))
-                								              )
+                								              ),
+                                                              "Name of marker table:", textOutput("cmt_destination_name", inline = T),
+                                                              " ; Number of markers:", textOutput("cmt_destination_markernumber", inline = T),
+                                                              " ; CCS values present in table:",
+                                                              textOutput("cmt_destination_ccspresence", inline = T),
+                                                              hr(),
+                                                              uiOutput("cmt_dt_or_ccs")
                                                           ), # end box 1
                                                       ) # end column
                                                   ), # end fluidRow
@@ -916,7 +926,8 @@ ui <- dashboardPage(skin = "blue",
                                                       column(
                                                           width = 4,
                                                           box(width = 12,
-                                                              sliderInput("cmt_dt_tolerance", "dt tolerance", min = 0, max = 5, value = 1, step = 0.1, round = 0)
+                                                              sliderInput("cmt_dt_tolerance", "DT tolerance", min = 0, max = 5, value = 1, step = 0.1, round = 0),
+                                                              tags$style(type="text/css", "#cmt_dt_tolerance-label {color : red;}")
                                                           )
                                                       )
                                                   ), # end fluidRow

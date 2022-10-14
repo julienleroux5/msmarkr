@@ -2076,6 +2076,7 @@ output$cmt_destination_table_choice <- renderUI({
 # source table object
 cmt_source_table <- reactive(
  {
+   req(input$cmt_ch_source_table)
    if (input$cmt_source_type == 1) {
      selected_datatable <- input$cmt_ch_source_table
      dt <- mt_list[[selected_datatable]]
@@ -2093,6 +2094,7 @@ cmt_source_table <- reactive(
 # destination table object
 cmt_destination_table <- reactive(
  {
+   req(input$cmt_ch_destination_table)
    if (input$cmt_destination_type == 1) {
      selected_datatable <- input$cmt_ch_destination_table
      dt <- mt_list[[selected_datatable]]
@@ -2107,6 +2109,67 @@ cmt_destination_table <- reactive(
  }
 )
 cmtMarkerData <- reactiveValues()
+
+# render names of tables
+output$cmt_source_name = renderText({
+  req(cmt_source_table())
+  if (!is.null(cmt_source_table()))
+    cmt_source_table()[[4]]$rawmtname
+})
+output$cmt_destination_name = renderText({
+  req(cmt_destination_table())
+  if (!is.null(cmt_destination_table()))
+    cmt_destination_table()[[4]]$rawmtname
+})
+# render number of markers
+output$cmt_source_markernumber <- renderText({
+  req(cmt_source_table())
+  if (!is.null(cmt_source_table()))
+    cmt_source_table()[[1]][,.N]
+})
+output$cmt_destination_markernumber <- renderText({
+  req(cmt_destination_table())
+  if (!is.null(cmt_destination_table()))
+    cmt_destination_table()[[1]][,.N]
+})
+
+cmt_source_variablemetadata <- reactive(
+  {
+    req(cmt_source_table())
+    if (!is.null(cmt_source_table())) return(cmt_source_table()[[2]])
+  }
+)
+
+cmt_destination_variablemetadata <- reactive(
+  {
+    req(cmt_destination_table())
+    if (!is.null(cmt_destination_table())) return(cmt_destination_table()[[2]])
+  }
+)
+
+# render if ccs values available
+output$cmt_source_ccspresence <- renderText({
+  req(cmt_source_variablemetadata())
+  if ("ccs" %in% names(cmt_source_variablemetadata())) {
+    "yes"
+  } else {"no"}
+})
+output$cmt_destination_ccspresence <- renderText({
+  req(cmt_destination_variablemetadata())
+  if ("ccs" %in% names(cmt_destination_variablemetadata())) {
+    "yes"
+  } else {"no"}
+})
+# check if ccs available in tables and return a warning message if not
+
+output$cmt_dt_or_ccs <- renderUI({
+if ("ccs" %in% names(cmt_source_variablemetadata()) && "ccs" %in% names(cmt_destination_variablemetadata())
+) {
+  tags$span(HTML('CCS values available in both tables, they will be used for the comparison of markers.'), style = "color: green")
+  } else {
+  tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> CCS values not available in all tables of markers. Only Drift Time will be used for the comparison, but keep in mind that drift times can be quite different between different analytical sequences due to recalibration. For more precision, use tables containing CCS values.'), style = "color: red")
+  }
+})
 
 # launch comparison and return common markers (markers from source table found in destination table)
 observeEvent(input$cmt_searchbutton, {
