@@ -454,12 +454,8 @@ observe({
   options = list(scrollX = TRUE)
   )
 
-  mt_dataTable_matrix <- reactive({
-    if (!is.null(mt_dataTable())) return(cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]))
-  })
-
   # download current marker table as csv file (same format than output from Unifi)
-  downloadMt("available", mt_dataTable_matrix, mt_dataTable)
+  downloadMt("available", mt_dataTable, mt_dataTable)
 
   # needed to reset selection of rows
   proxyMt = dataTableProxy('mt_datatable')
