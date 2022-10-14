@@ -113,7 +113,7 @@ server <- function(input, output, session) {
     proxy %>% selectRows("")
   })
 
-# 2nd panel - W4M files download
+# W4M files download
 # ==============================
   # export files ready for Workflow4metabolomics: 3 files datamatrix.tsv, variablemetadata.tsv, samplemetadata.tsv
   # The 3 tsv files are zipped into one archive using zip package
@@ -123,9 +123,9 @@ server <- function(input, output, session) {
     filename = "W4Mfiles.zip",
     content = function(file) {
       library(zip)
-      datamatrix <- dataTable0()[[1]]
-      variablemetadata <- dataTable0()[[2]]
-      samplemetadata <- dataTable0()[[3]]
+      datamatrix <- mt_dataTable()[[1]]
+      variablemetadata <- mt_dataTable()[[2]]
+      samplemetadata <- mt_dataTable()[[3]]
 
       fwrite(datamatrix, "datamatrix.tsv", sep="\t")
       fwrite(samplemetadata, "samplemetadata.tsv", sep="\t")
