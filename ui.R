@@ -176,20 +176,9 @@ ui <- dashboardPage(skin = "blue",
                                     "Name:", textOutput("mtname", inline = T), br(),
 																		"Number of markers:", textOutput("markernumber"),
 																		"Number of samples:", textOutput("samplenumber"),
-                                    "Sample metadata:", tableOutput("samplemetadata")
-                                  ),
-                                  box(
-                                    title = "Imported table",
-                                    width = 12,
-                                    dataTableOutput("datatable0"),
-                                    actionButton("resetSelection", "Reset selection")
-                                  ),
-																	box(title = "Selected marker(s)",
-																	    width = 12,
-																	    p("Select rows in the table above"),
-																	    plotlyOutput("selectedMarkerPlot")
-
-																	      )
+                                                                        br(),
+                                    infoBoxOutput("importationInfobox")
+                                  )
                                 )
                         ),
                         #Third tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform
@@ -362,7 +351,8 @@ ui <- dashboardPage(skin = "blue",
                                                                         "Process steps performed:", textOutput("mt_mtprocess", inline = T), br(),
                                                                         "Number of markers:", textOutput("mt_markernumber"),
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
-                                                                        "Sample metadata:", tableOutput("mt_samplemetadata")
+                                                                        "Sample metadata:",
+                                                                        htmlOutput("groupIDCheckMessage", inline = T), htmlOutput("groupIDCheckButton", inline = T), tableOutput("mt_samplemetadata")
                                                       ),
                                                       box(width = 12,
                                                                         title = "Marker table",
