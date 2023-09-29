@@ -381,12 +381,20 @@ observe({
     return(mt_datatable)
   })
 
-  mt_samplemetadata <- reactive(
-    {
-      if (!is.null(mt_dataTable())) return(mt_dataTable()[[3]])
-      #colnames(dataTable0())[6:ncol(dataTable0())]
-    }
-  )
+  # mt_samplemetadata <- reactive(
+  #   {
+  #     if (!is.null(mt_dataTable())) return(mt_dataTable()[[3]])
+  #     #colnames(dataTable0())[6:ncol(dataTable0())]
+  #   }
+  # )
+  mt_samplemetadata <- reactiveValues(samplemetadata = NULL)
+
+   observeEvent(mt_dataTable(), {
+       if (!is.null(mt_dataTable())) {
+         mt_samplemetadata$samplemetadata = mt_dataTable()[[3]]
+     }
+   })
+
   # show markertable name
   output$mt_mtname <- renderText({
     mt_dataTable()[[4]]$rawmtname
@@ -411,10 +419,37 @@ observe({
   # output$samplelist <- renderText({
   #    paste(samplelist(),"; ")
   # })
-  # Render the sample metadata table to display it on the first panel
-  output$mt_samplemetadata <- renderTable(
-    mt_samplemetadata()
-  )
+
+# show message if no groupIDs in metadata and propose to generate them with button
+observeEvent(mt_samplemetadata$samplemetadata, {
+  if(!is.null(mt_samplemetadata$samplemetadata)) {
+   smt <- mt_samplemetadata$samplemetadata
+   if (all(is.na(smt$GroupID))) {
+     output$groupIDCheckMessage <- renderUI({
+       tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> The imported marker table does not contain groupIDs. Would you like to generate them from sample names?'), style = "color: red")
+       })
+     output$groupIDCheckButton <- renderUI({
+       actionButton("generateGroupIDs", "Generate GroupIDs")
+     })
+   } else {
+     output$groupIDCheckMessage <- renderUI({
+     })
+     output$groupIDCheckButton <- renderUI({
+     })
+   }
+  }
+  })
+  # creation of groupIDs in metadata table, from sample names
+  observeEvent(input$generateGroupIDs, {
+    smt <- mt_samplemetadata$samplemetadata
+    smt$GroupID = sub("_.*", "", smt$SampleName)
+    mt_samplemetadata$samplemetadata = smt
+  })
+
+  # Render the sample metadata table
+  output$mt_samplemetadata <- renderTable({
+    mt_samplemetadata$samplemetadata
+  })
 
   mt_samplelist <- reactive(
     {
@@ -1603,7 +1638,7 @@ output$cor_correlatedMarkerTable = renderDT(
   })
     #PCA plot
     pcaIndPlotlyObj <- reactive({
-      pcaIndPlot(res.pca(), input$xdim, input$ydim, mt_samplemetadata())
+      pcaIndPlot(res.pca(), input$xdim, input$ydim, mt_samplemetadata$samplemetadata)
     })
     screePlotlyObj <- reactive({
         screePlot(res.pca())
@@ -1723,7 +1758,7 @@ output$cor_correlatedMarkerTable = renderDT(
     output$oplsGroup1 <- renderUI({
 
       selectizeInput("oplsgroup1", "Select group 1:",
-                     choices = unique(mt_samplemetadata()[,GroupID]),
+                     choices = unique(mt_samplemetadata$samplemetadata[,GroupID]),
                      options = list(
                        placeholder = 'Please select an option below',
                        onInitialize = I('function() { this.setValue(""); }')
@@ -1733,7 +1768,7 @@ output$cor_correlatedMarkerTable = renderDT(
     # OPLS-DA choose group 2 among list of GroupID
     output$oplsGroup2 <- renderUI({
       selectizeInput("oplsgroup2", "Select group 2:",
-                     choices = unique(mt_samplemetadata()[,GroupID]),
+                     choices = unique(mt_samplemetadata$samplemetadata[,GroupID]),
                      options = list(
                        placeholder = 'Please select an option below',
                        onInitialize = I('function() { this.setValue(""); }')
@@ -1782,7 +1817,8 @@ output$cor_correlatedMarkerTable = renderDT(
        req(input$oplsgroup1)
        req(input$oplsgroup2)
        selectedgroups <- c(input$oplsgroup1, input$oplsgroup2)
-        samplenames <- mt_samplemetadata()[mt_samplemetadata()[,GroupID] %in% selectedgroups, SampleName]
+       smt = mt_samplemetadata$samplemetadata
+        samplenames <- smt[smt[,GroupID] %in% selectedgroups, SampleName]
         oplsdt <- mt_dataTable()[[1]][, samplenames, with=F]
         return(oplsdt)
      }
@@ -1822,7 +1858,8 @@ output$cor_correlatedMarkerTable = renderDT(
     groupIDs <- reactive({
       if(input$oplsRadioGroups == 1) {
         # get factor column from selected samples
-        groupIDs <- mt_samplemetadata()[mt_samplemetadata()[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
+        smt = mt_samplemetadata$samplemetadata
+        groupIDs <- smt[smt[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
         # TODO :convert groupIDs names to numeric factor
         groupIDs <- as.factor(groupIDs)
         return(groupIDs)
