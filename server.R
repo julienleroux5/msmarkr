@@ -67,51 +67,23 @@ server <- function(input, output, session) {
     samplemetadata()
   )
 
-  samplelist <- reactive(
-    {
-      return(dataTable0()[[3]][[1]])
-      #colnames(dataTable0())[6:ncol(dataTable0())]
-    }
-  )
-
-  # Render the raw data table to display it on the first panel
-  output$datatable0 <- renderDT(
-        cbind(dataTable0()[[2]],dataTable0()[[1]]),
-  style = "bootstrap",
-  filter = "top",
-  options = list(scrollX = TRUE)
-  )
-
-  output$selectedMarkerPlot = renderPlotly({
-    req(input$datatable0_rows_selected)
-    s = input$datatable0_rows_selected
-    datamatrix <- cbind(dataTable0()[[2]][, 1], dataTable0()[[1]])
-    #datamatrix <- dataTable0()[[1]][, 6:ncol(dataTable0()[[1]])]
-
-    if(length(s)) {
-
-      #s <- c(1,2,3)
-        p <- datamatrix[s, , drop = F]
-        #p$id = row.names(p)
-        pm <- melt(p, id = c("PrimaryId"))
-        pp <- pm %>%
-          plot_ly()
-
-        pp <- add_trace(pp, data = pm, x = ~variable, y = ~value, split = ~PrimaryId, type="bar") %>%
-          layout(barmode = 'group',
-                 xaxis = list(title = ""),
-                 yaxis = list(title = "Intensity"))
-      #pp
-      #barplot(unlist(datamatrix[s, ]))
-    }
+  observeEvent(mt_dataTable(), {
+  if(!is.null(samplemetadata())) {
+    output$importationInfobox <- renderInfoBox({
+    infoBox("Importation completed",
+      HTML('<p style="display:inline">Check the imported data in the</p><a href="#" onclick = "openTab(\'markertables\')" style="display:inline; text-decoration:underline; color:white"> available marker tables</a><p style="display:inline"> tab</p>'),
+      icon = icon("thumbs-up", lib = "glyphicon"), color = "green", fill = T
+    )
+  })
+  }
   })
 
-  # needed to reset selection of rows
-  proxy = dataTableProxy('datatable0')
-
-  observeEvent(input$resetSelection, {
-    proxy %>% selectRows("")
-  })
+  # samplelist <- reactive(
+  #   {
+  #     return(dataTable0()[[3]][[1]])
+  #     #colnames(dataTable0())[6:ncol(dataTable0())]
+  #   }
+  # )
 
 # W4M files download
 # ==============================
@@ -275,15 +247,17 @@ observeEvent(input$opensshtunnels, {
 
       observeEvent(input$samples_datatable, {
         # require that some markertable is loaded or else the checkAnalysis() function will return an error
-        req(samplemetadata())
+      if (!is.null(dataTable0())) {
+        # req(samplemetadata())
         samples <- jsonlite::fromJSON(input$samples_datatable)
         samplesList$list <- as.data.table(samples)
         setnames(samplesList$list, new = c('Item ID In Folder', 'ID', 'Type', 'Sample Type', 'Name', 'Description', 'Well Position', 'Acquisition Run Time', 'Injection Volume', 'Replicate Number', 'JSON'));
-        checkAnalysisResult$result <- checkAnalysis(samplesList$list, samplemetadata())
+        checkAnalysisResult$result <- checkAnalysis(samplesList$list, samplemetadata$samplemetadata)
         list <- samplesList$list
         res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
         setDT(res)
         samplesList$details <- res
+      }
       })
           }, ignoreNULL = TRUE)
 
@@ -1241,72 +1215,72 @@ markersNbplotObj <- reactive({
 
     output$`2compGroupList1`<- renderUI({
       selectizeInput(
-        '2compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+        '2compGroupList1', 'Select sample(s) in group 1', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`2compGroupList2` <- renderUI({
       selectizeInput(
-        '2compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+        '2compGroupList2', 'Select sample(s) in group 2', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`3compGroupList1` <- renderUI({
       selectizeInput(
-        '3compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+        '3compGroupList1', 'Select sample(s) in group 1', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`3compGroupList2` <- renderUI({
       selectizeInput(
-        '3compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+        '3compGroupList2', 'Select sample(s) in group 2', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`3compGroupList3` <- renderUI({
       selectizeInput(
-        '3compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+        '3compGroupList3', 'Select sample(s) in group 3', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList1` <- renderUI({
       selectizeInput(
-        '4compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+        '4compGroupList1', 'Select sample(s) in group 1', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList2` <- renderUI({
       selectizeInput(
-        '4compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+        '4compGroupList2', 'Select sample(s) in group 2', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList3` <- renderUI({
       selectizeInput(
-        '4compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+        '4compGroupList3', 'Select sample(s) in group 3', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$`4compGroupList4` <- renderUI({
       selectizeInput(
-        '4compGroupList4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+        '4compGroupList4', 'Select sample(s) in group 4', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$compGroupList1 <- renderUI({
       selectizeInput(
-        'compGroupList1', 'Select sample(s) in group 1', choices = samplelist(), multiple = TRUE
+        'compGroupList1', 'Select sample(s) in group 1', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$compGroupList2 <- renderUI({
       selectizeInput(
-        'compGroupList2', 'Select sample(s) in group 2', choices = samplelist(), multiple = TRUE
+        'compGroupList2', 'Select sample(s) in group 2', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$compGroupList3 <- renderUI({
       selectizeInput(
-        'compGroupList3', 'Select sample(s) in group 3', choices = samplelist(), multiple = TRUE
+        'compGroupList3', 'Select sample(s) in group 3', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$compGroupList4 <- renderUI({
       selectizeInput(
-        'compGroupList4', 'Select sample(s) in group 4', choices = samplelist(), multiple = TRUE
+        'compGroupList4', 'Select sample(s) in group 4', choices = mt_samplelist(), multiple = TRUE
       )
     })
     output$compGroupList5 <- renderUI({
       selectizeInput(
-        'compGroupList5', 'Select sample(s) in group 5', choices = samplelist(), multiple = TRUE
+        'compGroupList5', 'Select sample(s) in group 5', choices = mt_samplelist(), multiple = TRUE
       )
     })
 
