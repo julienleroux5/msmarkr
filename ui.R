@@ -73,7 +73,12 @@ ui <- dashboardPage(skin = "blue",
   						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
                       ),
                       menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone"))
-                      )
+                      ),
+						tags$div(
+						  tags$p("v0.7.1", style="position:relative;padding-left:10%;color:#b8c7ce"), 
+						  style = "position:fixed;bottom:0;width:230px"
+						        )
+                  
                     ),
 
                     ## Body content
