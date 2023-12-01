@@ -821,7 +821,7 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
 
   preprocess_normalizedmt <- reactive({
     if (input$normalizationmethod == 1) {
-      dt = ISNormalization(mt_dataTable()[[1]], input$normalizationisid)
+      dt = ISNormalization(cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]]), input$normalizationisid)
     }
     if (input$normalizationmethod == 2) {
       dt = TINormalization(mt_dataTable()[[1]])
