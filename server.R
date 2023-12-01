@@ -1838,7 +1838,7 @@ output$cor_correlatedMarkerTable = renderDT(
     variableMetadata <- reactive({
       mt_dataTable()[[2]]
     })
-    # get highest intensity of each marker in all samples selected for opls calculation, to get S-plot with bubbles proportional to the highest intensity
+    # get highest intensity of each marker in all samples selected for opls calculation (not all samples from initial dataset), to get S-plot with bubbles proportional to the highest intensity
     oplsMarkerMaxIntensity <- reactive({
       req(input$oplscalcbutton)
       selectedsamples <- oplsSelectedSamples()
@@ -1859,6 +1859,7 @@ output$cor_correlatedMarkerTable = renderDT(
       if(input$oplsRadioGroups == 1) {
         # get factor column from selected samples
         smt = mt_samplemetadata$samplemetadata
+        # keeps the initial order of groupIDs, even if selected in different order by the user:
         groupIDs <- smt[smt[,SampleName] %in% names(oplsSelectedSamples()), GroupID]
         # TODO :convert groupIDs names to numeric factor
         groupIDs <- as.factor(groupIDs)
@@ -1871,10 +1872,10 @@ output$cor_correlatedMarkerTable = renderDT(
         return(groupIDs)
       }
     })
-    output$selectedGroups <- renderText({
-      #names(oplsSelectedSamples())
-      groupIDs()
-    })
+    # output$selectedGroups <- renderText({
+    #   #names(oplsSelectedSamples())
+    #   groupIDs()
+    # })
 
     # pass data table with intensities for samples selected by user in statSamples as input to opls function
 
@@ -1907,9 +1908,11 @@ output$cor_correlatedMarkerTable = renderDT(
     splotdt <- reactive(
       {
         splotdt <- oplsSPlotCalc(variableMetadata(), res.opls())
+        # keep only markers kept by sample selecction and opls calculation
         maxintensity <- oplsMarkerMaxIntensity()[PrimaryId %in% splotdt$PrimaryId, ]
+        # gets reordered by increasing PrimaryId:
         splotdt <- merge(splotdt, maxintensity, by = "PrimaryId")
-        return(splotdt)
+          return(splotdt)
       }
     )
 
@@ -1929,7 +1932,7 @@ output$cor_correlatedMarkerTable = renderDT(
     oplsSelectedMarkerData <- reactiveValues()
 
     output$oplsSelectedMarkerTable <- renderDT(
-    cbind(oplsSelectedMarkerData$data[[2]], oplsSelectedMarkerData$data[[1]]),
+    oplsSelectedMarkerData$data[[1]],
     style = "bootstrap",
     filter = "top",
     options = list(scrollX = TRUE)
@@ -1958,18 +1961,24 @@ output$cor_correlatedMarkerTable = renderDT(
       s <- as.numeric(event$pointNumber) + 1
       # save in reactiveValues object as datamatrix for table display
 
-      data <- pcaSelectedMarkerData$data
-      datamatrix <- cbind(data[[2]][, 1], data[[1]])
+      # data <- pcaSelectedMarkerData$data
+      # datamatrix <- cbind(data[[2]][, 1], data[[1]])
 
       selectedMarkerId <- splotdt()[s,PrimaryId]
       data = cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]])
       selecteddata = data[PrimaryId %in% selectedMarkerId,]
       selectedvariablemetadata <- mt_dataTable()[[2]][PrimaryId %in% selectedMarkerId,]
-
-      oplsSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
+      # add maxintensities, p1 and pcorr1 values to the displayed table
+      selectedoplsdata <- splotdt()[PrimaryId %in% selectedMarkerId, ]
+      # merging by PrimaryId gets right order, but since it is ordered by pcorr1, order is different than in selecteddata
+      selectedvariablemetadata <- merge(selectedvariablemetadata, selectedoplsdata, by="PrimaryId")
+      # merging again by PrimaryId to get right order
+      seldata <- merge(selectedvariablemetadata, selecteddata, by = "PrimaryId")
+      # save in reactiveValues object as datamatrix for table display
+      oplsSelectedMarkerData$data <- list(seldata, mt_dataTable()[[3]])
       # then preparing data for plotting
       data <- oplsSelectedMarkerData$data
-      datamatrix <- cbind(data[[2]][, 1], data[[1]])
+      datamatrix <- data[[1]]
       pm <- melt(datamatrix, id = c("PrimaryId"))
       # directly save in reactiveValues object as pm for direct plotting without selecting line in Table
       oplsSelectedMarkerData$pm <- pm
@@ -1978,19 +1987,27 @@ output$cor_correlatedMarkerTable = renderDT(
       event <- opls.event.data.selected()
       s <- as.numeric(event$pointNumber) + 1
       selectedMarkerId <- splotdt()[s,PrimaryId]
-      # save in reactiveValues object as datamatrix for table display
+      # full matrix + PrimaryId
       data = cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]])
+      # selected markers, in all samples
       selecteddata = data[PrimaryId %in% selectedMarkerId,]
+      # variablemetadata for selected markers
       selectedvariablemetadata <- mt_dataTable()[[2]][PrimaryId %in% selectedMarkerId,]
-
-      oplsSelectedMarkerData$data <- list(selecteddata[,-1], selectedvariablemetadata, mt_dataTable()[[3]])
+      # add maxintensities, p1 and pcorr1 values to the displayed table
+      selectedoplsdata <- splotdt()[PrimaryId %in% selectedMarkerId, ]
+      # merging by PrimaryId gets right order, but since it is ordered by pcorr1, order is different than in selecteddata
+      selectedvariablemetadata <- merge(selectedvariablemetadata, selectedoplsdata, by="PrimaryId")
+      # merging again by PrimaryId to get right order
+      seldata <- merge(selectedvariablemetadata, selecteddata, by = "PrimaryId")
+      # save in reactiveValues object as datamatrix for table display
+      oplsSelectedMarkerData$data <- list(seldata, mt_dataTable()[[3]])
       # do not plot directly, wait for selection of a line in the table
     })
     observe({
       req(input$oplsSelectedMarkerTable_rows_selected)
       s = input$oplsSelectedMarkerTable_rows_selected
       data <- oplsSelectedMarkerData$data
-      datamatrix <- cbind(data[[2]][, 1], data[[1]])
+      datamatrix <- data[[1]][,-(2:8)]
         if(length(s)) {
           #s <- c(1,2,3)
             p <- datamatrix[s, , drop = F]
@@ -2003,10 +2020,10 @@ output$cor_correlatedMarkerTable = renderDT(
     })
 
     # download handler for opls selected marker table
-        downloadCsvTable("oplsSelMarkers", reactive(cbind(oplsSelectedMarkerData$data[[2]], oplsSelectedMarkerData$data[[1]])))
+        downloadCsvTable("oplsSelMarkers", reactive(oplsSelectedMarkerData$data[[1]]))
 
     # save markertable in memory
-    saveMt("Selected markers from OPLS-DA", reactive("Selected markers from OPLS-DA"), reactive(oplsSelectedMarkerData$data), mt_dataTable, reactive(mt_list))
+    saveMt("Selected markers from OPLS-DA", reactive("Selected markers from OPLS-DA"), reactive(list(oplsSelectedMarkerData$data[[1]][,-(1:8)], oplsSelectedMarkerData$data[[1]][,1:8], oplsSelectedMarkerData$data[[2]])), mt_dataTable, reactive(mt_list))
 
 
     oplsSelectedMarkerPlotObj <- reactive({
