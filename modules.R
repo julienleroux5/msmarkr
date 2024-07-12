@@ -118,6 +118,9 @@ downloadSvgPlot <- function(id, plot) {
     id,
     function(input, output, session) {
       ns <- session$ns
+      if (!file.exists("exported_fig")) {
+        dir.create("exported_fig")
+      }
       output$svgexport <- downloadHandler(
         filename = function() {
               paste(ns("svgexport"), ".svg", sep="")

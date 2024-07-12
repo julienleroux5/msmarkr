@@ -12,9 +12,10 @@ oplsCalc <- function(dt, factors, variablemetadata){
   factors <- as.numeric(factors)
  #factors <- Kclass
   #dt <- readRDS("/mnt/ntfs/Cloudstation/markertables/PFA/oplsselectedsamples.RDS")
-  # remove variables with only 0s in all samples
   dt <- cbind(variablemetadata[,1], dt)
   #excludedt <- dt[rowSums(dt==0, na.rm=TRUE)<ncol(dt), ]
+
+  # remove variables (markers) with only 0s in all of the selected samples
   excludedt <- dt[rowSums(abs(dt[, -1]))>0, ]
 #datamatrix <- IMIFA::pareto_scale(dt, centering = TRUE)
 #datamatrix <- transpose(as.data.table(datamatrix))
@@ -35,6 +36,7 @@ oplsCalc <- function(dt, factors, variablemetadata){
   tx <- excludedt[,-1]
  # tx <- dt[, -c(1:5)]
 #  tx <- excludedt
+# for each column/sample, replace zero/negative values with low value sampled in uniform distribution
   for(i in seq_along(tx)) tx[[i]][tx[[i]] <= 0] <- runif(nrow(tx), 0, 0.0000000001)
 
   x.x <- data.table::as.data.table(t(tx))
@@ -89,7 +91,8 @@ oplsCalc <- function(dt, factors, variablemetadata){
   #names(all.processed) <- excludedt[,PrimaryId]
   #x <- cbind(names(tx), all.processed)
   x.n = cbind(factors, all.processed)
-  sorted = x.n[order(x.n[,1]),]
+  sorted = x.n
+  # sorted = x.n[order(x.n[,1]),]
   k = matrix(sorted[,1], ncol=1)
   g = c()
   for (i in 1:nrow(sorted)) {

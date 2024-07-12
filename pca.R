@@ -88,9 +88,10 @@ pcaVarPlot <- function(coord, pcaselectedsamples, xdim, ydim, markertype, marker
   }
   p <- plot_ly(coord[[7]], x = coord[[xdim]], y = coord[[ydim]],
                 size = markersize, sizes = markersizes, marker = markersizelist,
-               type= "scattergl", mode = "markers", source = "pcaselect"
+               type= "scattergl", mode = "markers", source = "pcaselect", text = varnames
                # marker = list(size = 3)
              )
+  return(p)
   }
 #fviz_screeplot(res.pca, addlabels = TRUE, ylim = c(0, 50))
 #fviz_contrib(res.pca, choice = "var", axes = 1, top = 100)

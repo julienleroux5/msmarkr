@@ -64,7 +64,7 @@ substractblank <- function(dt, blanksample){
 # normalizing by intensity of Internal Standard
 ISNormalization <- function(dt, ISmarker){
   # creates NaN values when dividing 0 by 0:
-  tdtnorm <- as.data.table(mapply('/', dt, dt[PrimaryId == ISmarker,]))
+  tdtnorm <- as.data.table(mapply('/', dt[,2:ncol(dt)], dt[PrimaryId == ISmarker,2:ncol(dt)]))
   setnafill(tdtnorm, fill = 0)
   # rounding digits to limit the size of the exported csv table.
   tdtnorm = round(tdtnorm, 6)

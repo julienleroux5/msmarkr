@@ -32,7 +32,7 @@ markertablePrep <- function(dt, mtname){
     mtmetadata <- list("rawmtname" = mtname)
 
     dtlist <- list("dt" = tdtf, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
-  return(dtlist)
+    return(dtlist)
 
 }
 

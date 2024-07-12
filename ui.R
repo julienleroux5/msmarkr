@@ -8,7 +8,7 @@
 #
 
 library(shiny)
-library(shinydashboard)
+library(bs4Dash)
 library(shinyjs)
 library(shinythemes)
 library(shinyjqui)
@@ -49,8 +49,15 @@ jsfile3 <- "https://www.google.com/jsapi"
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
-                    dashboardHeader(title = "App"),
-                    dashboardSidebar(
+                    header = dashboardHeader(
+                      title = dashboardBrand(
+                        title = "Markers app",
+                        color = "white",
+                        image = "logo.svg",
+                      )
+                      ),
+                      dashboardSidebar(
+
                       sidebarMenu(
                         menuItem("Welcome", tabName = "welcome", icon = icon("home")),
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
@@ -73,7 +80,12 @@ ui <- dashboardPage(skin = "blue",
   						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
                       ),
                       menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone"))
-                      )
+                      ),
+						tags$div(
+						  tags$p("v0.7.1", style="position:relative;padding-left:10%;color:#b8c7ce"),
+						  style = "position:fixed;bottom:0;width:230px"
+						        )
+
                     ),
 
                     ## Body content
@@ -117,7 +129,7 @@ ui <- dashboardPage(skin = "blue",
                                 p("Results of ", strong("statistical analyses"), "(PCA, OPLS-DA) can be exported as ", strong(".RDS files"), "to import them later in R for further visualization or processing."),
                                 br(),
                                 a(
-                                valueBox("Start", "Load some data!", icon = icon("download"), color = "light-blue")
+                                valueBox("Start", "Load some data!", icon = icon("download"), color = "lightblue")
                                 , onclick = "openTab('inputrawdata')", href="#")
                             )
                             )
@@ -176,20 +188,9 @@ ui <- dashboardPage(skin = "blue",
                                     "Name:", textOutput("mtname", inline = T), br(),
 																		"Number of markers:", textOutput("markernumber"),
 																		"Number of samples:", textOutput("samplenumber"),
-                                    "Sample metadata:", tableOutput("samplemetadata")
-                                  ),
-                                  box(
-                                    title = "Imported table",
-                                    width = 12,
-                                    dataTableOutput("datatable0"),
-                                    actionButton("resetSelection", "Reset selection")
-                                  ),
-																	box(title = "Selected marker(s)",
-																	    width = 12,
-																	    p("Select rows in the table above"),
-																	    plotlyOutput("selectedMarkerPlot")
-
-																	      )
+                                                                        br(),
+                                    infoBoxOutput("importationInfobox")
+                                  )
                                 )
                         ),
                         #Third tab-content: Export marker table to 3 tsv files in zip file to further import to Workflow4metabolomics platform
@@ -362,7 +363,8 @@ ui <- dashboardPage(skin = "blue",
                                                                         "Process steps performed:", textOutput("mt_mtprocess", inline = T), br(),
                                                                         "Number of markers:", textOutput("mt_markernumber"),
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
-                                                                        "Sample metadata:", tableOutput("mt_samplemetadata")
+                                                                        "Sample metadata:",
+                                                                        htmlOutput("groupIDCheckMessage", inline = T), htmlOutput("groupIDCheckButton", inline = T), tableOutput("mt_samplemetadata")
                                                       ),
                                                       box(width = 12,
                                                                         title = "Marker table",
@@ -595,7 +597,7 @@ ui <- dashboardPage(skin = "blue",
     								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
     								                          selected = 1),
     								              numericInput("comp_intensitythreshold", "Marker intensity threshold", min = 0, max = 50000, value = 0, step = 1),
-    								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+    								              numericInput("Nbgroups", label = "Choose the number of groups to compare", 2,
     								                           min=2, max=5, step=1),
     								              conditionalPanel("input.Nbgroups==2",
     								                               uiOutput("2compGroupList1"),
