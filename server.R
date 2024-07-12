@@ -72,7 +72,7 @@ server <- function(input, output, session) {
     output$importationInfobox <- renderInfoBox({
     infoBox("Importation completed",
       HTML('<p style="display:inline">Check the imported data in the</p><a href="#" onclick = "openTab(\'markertables\')" style="display:inline; text-decoration:underline; color:white"> available marker tables</a><p style="display:inline"> tab</p>'),
-      icon = icon("thumbs-up", lib = "glyphicon"), color = "green", fill = T
+      icon = icon("thumbs-up", lib = "glyphicon"), color = "success", fill = T
     )
   })
   }
@@ -461,7 +461,7 @@ observeEvent(mt_samplemetadata$samplemetadata, {
   # Render the data table
   output$mt_datatable <- renderDT(
         cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]),
-  style = "bootstrap",
+  # style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
   )
@@ -504,7 +504,7 @@ observeEvent(mt_samplemetadata$samplemetadata, {
 
   observeEvent(dataTable0(), {
   output$markertables <- renderMenu({
-    menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "green")
+    menuItem("Available marker tables", tabName = "markertables", icon = icon("list"), badgeLabel = length(names(mt_list)), badgeColor = "success")
     })
   })
 
@@ -909,7 +909,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
   # render table of selected markers
   output$rawSelectedMarkerTable <- renderDT(
     cbind(rawSelectedMarkerData$data[[2]], rawSelectedMarkerData$data[[1]]),
-    style = "bootstrap",
+    # style = "bootstrap",
     filter = "top",
     options = list(scrollX = TRUE)
   )
@@ -1059,7 +1059,7 @@ downloadSvgPlot("kendrickplot", kendrickPlotlyObj)
   # render table of selected markers
   output$kendrickSelectedMarkerTable <- renderDT(
     cbind(kendrickSelectedMarkerData$data[[2]], kendrickSelectedMarkerData$data[[1]]),
-    style = "bootstrap",
+    # style = "bootstrap",
     filter = "top",
     options = list(scrollX = TRUE)
   )
@@ -1410,7 +1410,7 @@ markersNbplotObj <- reactive({
 # Render the markertable for marker selection
 output$cor_datatable <- renderDT(
 cbind(mt_dataTable()[[2]], mt_dataTable()[[1]]),
-style = "bootstrap",
+# style = "bootstrap",
 filter = "top",
 options = list(scrollX = TRUE),
 selection = "single"
@@ -1477,7 +1477,7 @@ filteredMarkersDisplay <- reactive({
 # render the table
 output$cor_correlatedMarkerTable = renderDT(
   filteredMarkersDisplay(),
-  style = "bootstrap",
+  # style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
  )
@@ -1666,7 +1666,7 @@ output$cor_correlatedMarkerTable = renderDT(
 # render table of selected markers
       output$pcaSelectedMarkerTable <- renderDT(
       cbind(pcaSelectedMarkerData$data[[2]], pcaSelectedMarkerData$data[[1]]),
-      style = "bootstrap",
+      # style = "bootstrap",
       filter = "top",
       options = list(scrollX = TRUE)
       )
@@ -1933,7 +1933,7 @@ output$cor_correlatedMarkerTable = renderDT(
 
     output$oplsSelectedMarkerTable <- renderDT(
     oplsSelectedMarkerData$data[[1]],
-    style = "bootstrap",
+    # style = "bootstrap",
     filter = "top",
     options = list(scrollX = TRUE)
     )
@@ -2102,7 +2102,7 @@ output$cor_correlatedMarkerTable = renderDT(
 
      output$ka_datatable <- renderDT(
      kaKendrickResults(),
-     style = "bootstrap",
+     # style = "bootstrap",
      filter = "top",
      options = list(scrollX = TRUE)
      )
@@ -2264,7 +2264,7 @@ observeEvent(input$cmt_searchbutton, {
 # Render the data table of markers found
 output$cmt_found_markers <- renderDT(
   cmtMarkerData$found_markers %>% datatable(class="nowrap",
-  style = "bootstrap",
+  # style = "bootstrap",
   filter = "top",
   options = list(scrollX = TRUE)
 )

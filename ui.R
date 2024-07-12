@@ -8,7 +8,7 @@
 #
 
 library(shiny)
-library(shinydashboard)
+library(bs4Dash)
 library(shinyjs)
 library(shinythemes)
 library(shinyjqui)
@@ -49,8 +49,15 @@ jsfile3 <- "https://www.google.com/jsapi"
 
 # Define UI for application that draws a histogram
 ui <- dashboardPage(skin = "blue",
-                    dashboardHeader(title = "App"),
-                    dashboardSidebar(
+                    header = dashboardHeader(
+                      title = dashboardBrand(
+                        title = "Markers app",
+                        color = "white",
+                        image = "logo.svg",
+                      )
+                      ),
+                      dashboardSidebar(
+
                       sidebarMenu(
                         menuItem("Welcome", tabName = "welcome", icon = icon("home")),
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
@@ -122,7 +129,7 @@ ui <- dashboardPage(skin = "blue",
                                 p("Results of ", strong("statistical analyses"), "(PCA, OPLS-DA) can be exported as ", strong(".RDS files"), "to import them later in R for further visualization or processing."),
                                 br(),
                                 a(
-                                valueBox("Start", "Load some data!", icon = icon("download"), color = "light-blue")
+                                valueBox("Start", "Load some data!", icon = icon("download"), color = "lightblue")
                                 , onclick = "openTab('inputrawdata')", href="#")
                             )
                             )
@@ -590,7 +597,7 @@ ui <- dashboardPage(skin = "blue",
     								                          choices = list("Venn diagram" = 1, "Euler diagram" = 2, "Upset diagram" = 3),
     								                          selected = 1),
     								              numericInput("comp_intensitythreshold", "Marker intensity threshold", min = 0, max = 50000, value = 0, step = 1),
-    								              numericInput("Nbgroups", label = "Choose the number of group to compare", 2,
+    								              numericInput("Nbgroups", label = "Choose the number of groups to compare", 2,
     								                           min=2, max=5, step=1),
     								              conditionalPanel("input.Nbgroups==2",
     								                               uiOutput("2compGroupList1"),
