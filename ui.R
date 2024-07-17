@@ -69,8 +69,9 @@ ui <- dashboardPage(skin = "blue",
 												   #      ),
                         menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("chart-bar")),
-												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("chart-bar")),
-												  menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("chart-bar"))),
+												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("chart-bar"))
+												  # menuSubItem("Van Krevelen Plot", tabName = "vankrevelenplot", icon = icon("chart-bar"))
+                                                                                                                                      ),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Summary statistics", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
                             menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),

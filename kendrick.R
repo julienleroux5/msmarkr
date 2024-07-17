@@ -11,7 +11,11 @@ kendrickMassCalc <- function(kendrickratiogroup){
 }
 
 calcKendrick <- function(datamatrix, masses){
-  dt <- melt(datamatrix, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+  if (!"DriftTime" %in% colnames(datamatrix)) {
+      dt <- melt(datamatrix, id=c("PrimaryId","RetentionTime","mz"))
+    } else {
+      dt <- melt(datamatrix, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+    }
   # dt <- dt%>%filter(value>0)
   dt <- dt[value>0,]
 
@@ -28,14 +32,23 @@ kendrickComp <- function(datamatrix, sample1, sample2, masses, mode, diffthresho
   s2 <- noquote(sample2)
 
 # selection of variables:
-dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", ..s1, ..s2), with=F]
-dt2 <- melt(dt, id=c("PrimaryId","mz","DriftTime","RetentionTime"))
+if (!"DriftTime" %in% colnames(datamatrix)) {
+    dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", ..s1, ..s2), with=F]
+    dt2 <- melt(dt, id=c("PrimaryId","mz","RetentionTime"))
+  } else {
+    dt <- datamatrix[, c("PrimaryId", "RetentionTime", "mz", "DriftTime", ..s1, ..s2), with=F]
+    dt2 <- melt(dt, id=c("PrimaryId","mz","DriftTime","RetentionTime"))
+  }
 dt2 <- dt2[value>0,]
 kendrickratio <- masses$kendrickratio[1]
 dt2[,KM:=mz*kendrickratio]
 dt2[,NKM:=round(KM,0)]
 dt2[,KMD:=NKM-KM] # not rounded now as in calcKendrick() function, check if needed
-dt3 <- dcast(dt2, PrimaryId + mz + DriftTime + RetentionTime + KM + NKM + KMD ~ variable, fill=0)
+if (!"DriftTime" %in% colnames(datamatrix)) {
+  dt3 <- dcast(dt2, PrimaryId + mz + RetentionTime + KM + NKM + KMD ~ variable, fill=0)
+} else {
+  dt3 <- dcast(dt2, PrimaryId + mz + DriftTime + RetentionTime + KM + NKM + KMD ~ variable, fill=0)
+}
 
 dt3[,inc:=ifelse((dt3[,..s2]-dt3[,..s1])*100/dt3[,..s2]>diffthreshold,T,F)]
 dt3[,dec:=ifelse((dt3[,..s1]-dt3[,..s2])*100/dt3[,..s1]>diffthreshold,T,F)]
@@ -141,7 +154,11 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
   #if(type==1){
   # p <- plot(df$KMn,df$KMD, split=df$variable)
   #}
-
+  if("DriftTime" %in% colnames(df)) {
+    hovertext = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime], "; intensity:", df[,value])
+  } else {
+    hovertext = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; intensity:", df[,value])
+  }
   max<-max(df[,value])
   updateSliderInput(session, "kendrick_threshold", step = 1, min = 0, max = max)
 
@@ -155,7 +172,8 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
                  line = list(width = 0.5, color = 'rgba(100, 100, 100,0.5)')
                ),
 
-               text = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime], "; intensity:", df[,value]))
+               text = hovertext
+             )
   p <- layout(p,
               xaxis=list(title="Nominal Kendrick Mass"
                          #,range=c(50,750)
@@ -171,13 +189,22 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
 # Kendrick analysis plot
 
 ka_kendrickPlot <- function(df, threshold, bubblesize, sample1, sample2, session){
+
+  if("DriftTime" %in% colnames(df)) {
+    hovertext1 = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime])
+    hovertext2 = paste("RT (min):", df[,i.RetentionTime], "; m/z:", df[,i.mz], "; Drift Time (ms):", df[,i.DriftTime])
+  } else {
+    hovertext1 = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz])
+    hovertext2 = paste("RT (min):", df[,i.RetentionTime], "; m/z:", df[,i.mz])
+  }
+
   p <- plot_ly(x = df[,NKMprec], y = df[,KMD], type = "scatter", name = sample1,
                            marker = list(size=10, color='rgba(255,90,90,.9'),
-                           text = paste("RT (min):", df[,RetentionTime], "; m/z:", df[,mz], "; Drift Time (ms):", df[,DriftTime])
+                           text = hovertext1
                            )
 p <- add_trace(p, x=df[,NKMprod2], y=df[,i.KMD], name = sample2,
                              marker = list(size=10, color='rgba(90,90,90,.9'),
-                             text = paste("RT (min):", df[,i.RetentionTime], "; m/z:", df[,i.mz], "; Drift Time (ms):", df[,i.DriftTime])
+                             text = hovertext2
                              )
 p <- layout(p,
            xaxis=list(title="Nominal Kendrick Mass"),

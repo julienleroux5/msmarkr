@@ -18,17 +18,25 @@ markertablePrep <- function(dt, mtname){
 
     dt2 <- dt[,-(1:9)]
     dtrows2 <- dtrows[-(1:9)]
+    # following tdt table contains all intensities and variablemetadata columns (mz, rt, dt if present, comment)
     tdt <- transpose(dt2)
+    # adding PrimaryId column
     tdt <- cbind(dtrows2, tdt)
     # tdt[, "ID" := dtrows]
     setnames(tdt, old = names(tdt), new = c("PrimaryId",dtcols[[1]]))
-    variablemetadata <- tdt[, 1:5]
-    tdtf <- tdt[, -(1:5)]
+    # check if DriftTime column is present
+    if (!"DriftTime" %in% colnames(tdt)) {
+      variablemetadata <- tdt[, 1:4]
+      tdtf <- tdt[, -(1:4)]
+    } else {
+      variablemetadata <- tdt[, 1:5]
+      tdtf <- tdt[, -(1:5)]
+    }
     if ("ccs" %in% names(tdt)) {
       variablemetadata <- cbind(variablemetadata, ccs = tdt$ccs)
       tdtf <- tdt[, -(1:6)]
     }
-    
+
     mtmetadata <- list("rawmtname" = mtname)
 
     dtlist <- list("dt" = tdtf, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)

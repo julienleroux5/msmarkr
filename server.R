@@ -863,18 +863,31 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
     req(input$Samples)
     if(input$Samples[1] != "Samples") {
     selectedsampledata <- mt_dataTable()[[1]][, noquote(input$Samples), with=F]
-    selectedvariables <- mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
+    selectedvariables <- mt_dataTable()[[2]]
     selectedsampledata <- cbind(selectedvariables, selectedsampledata)
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
-    datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+    if (!"DriftTime" %in% colnames(selectedsampledata)) {
+        datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz"))
+      } else {
+        datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+      }
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
     }
   })
 
 output$rawPlotly3D <- renderPlotly({
+  req(input$Samples)
   if(input$Samples[1] != "Samples") {
     req(selecteddata())
+    if (!"DriftTime" %in% colnames(selecteddata())) {
+
+    shiny::validate(
+      need(T == F, "Warning: no drift time in the data. 3D plot cannot be generated.")
+    )
+
+  } else {
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
+  }
   }
   })
 
@@ -887,10 +900,15 @@ output$rawPlotly3D <- renderPlotly({
 
 rawPlotlyObj <- reactive({
     req(selecteddata())
+    if (!"DriftTime" %in% colnames(selecteddata())) {
+        shiny::validate(need(try(input$xaxis != "DriftTime"), "Warning: no drift time in the data"))
+        shiny::validate(need(try(input$yaxis != "DriftTime"), "Warning: no drift time in the data"))
+    }
       plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
   })
 
 output$rawPlotly <- renderPlotly({
+  req(input$Samples)
   if(input$Samples[1] != "Samples") {
   req(selecteddata())
   if(rawevents$suspended) {
@@ -899,6 +917,11 @@ output$rawPlotly <- renderPlotly({
           rawevents$suspended <- FALSE
         }
   rawPlotlyObj()
+  if (!"DriftTime" %in% colnames(selecteddata())) {
+    shiny::validate(need(try(input$xaxis != "DriftTime"), "Warning: no drift time in the data"))
+    shiny::validate(need(try(input$yaxis != "DriftTime"), "Warning: no drift time in the data"))
+  }
+
   plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
   }
 })
@@ -1022,7 +1045,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     req(input$kendrickSamples)
     if(input$Samples[1] != "Samples") {
       datamatrix = mt_dataTable()[[1]]
-      selectedvariables = mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
+      selectedvariables = mt_dataTable()[[2]]
       dt <- datamatrix[, noquote(input$kendrickSamples), with=F]
       selectedsampledata <- cbind(selectedvariables, dt)
       datastack <- calcKendrick(selectedsampledata, kendrickMasses())
@@ -1043,6 +1066,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     kendrickPlot(kendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
   })
   output$kendrickPlot <- renderPlotly({
+    req(input$Samples)
     if(input$Samples[1] != "Samples") {
     req(kendrickResults())
     if(kendrickevents$suspended) {
@@ -1218,15 +1242,21 @@ markersNbplotObj <- reactive({
 
 
     output$average<- renderTable({
+      req(input$basicStatsSamples)
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
       Propaverage(data, input$basicStatsSamples)
     })
     output$median<- renderTable({
+      req(input$basicStatsSamples)
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
       Propmedian(data, input$basicStatsSamples)
     })
     output$distribution<- renderPlotly({
+      req(input$basicStatsSamples)
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+      if (!"DriftTime" %in% colnames(data)) {
+        shiny::validate(need(try(input$distributionaxis != 3), "Warning: no drift time in the data"))
+      }
       distribution(data, input$basicStatsSamples, input$distributionaxis)
     })
 

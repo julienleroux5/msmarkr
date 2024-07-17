@@ -62,14 +62,21 @@ totalIntensity<-function(data, samplemetadata){
 #distributionaxis<-"Area"
 
 distribution<-function(datamatrix, samplelist, distributionaxis){
-  selectedsampledata <- datamatrix[, c("RetentionTime", "mz", "DriftTime", noquote(samplelist)), with=F]
-  datastack2 <- melt(selectedsampledata, id=c("RetentionTime","mz","DriftTime"))
+
+  if("DriftTime" %in% colnames(datamatrix)) {
+    selectedsampledata <- datamatrix[, c("RetentionTime", "mz", "DriftTime", noquote(samplelist)), with=F]
+    datastack2 <- melt(selectedsampledata, id=c("RetentionTime","mz","DriftTime"))
+  } else {
+    selectedsampledata <- datamatrix[, c("RetentionTime", "mz", noquote(samplelist)), with=F]
+    datastack2 <- melt(selectedsampledata, id=c("RetentionTime","mz"))
+  }
+
   datastack2<-datastack2%>%dplyr::filter(value>0)
   datastack2 <- as.data.table(datastack2)
   if(distributionaxis==1){xaxis <- datastack2$mz; bin=10; xaxistitle<-"m/z"}
   if(distributionaxis==2){xaxis <- datastack2$RetentionTime; bin=15; xaxistitle<-"Retention Time (min)"}
-  if(distributionaxis==3){xaxis <- datastack2$DriftTime; bin=15; xaxistitle<-"Drift Time (ms)"}
   if(distributionaxis==4){xaxis <- log10(datastack2$value); bin=15; xaxistitle<-"log(Area)"}
+  if(distributionaxis==3){xaxis <- datastack2$DriftTime; bin=15; xaxistitle<-"Drift Time (ms)"}
 
   p<-plot_ly(alpha=0.5,
              type='histogram',
@@ -89,26 +96,40 @@ distribution<-function(datamatrix, samplelist, distributionaxis){
 #datamatrix<-dataTable0[[1]]
 
 Propaverage<-function(datamatrix, samplelist){
-  selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
-  datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
+  if("DriftTime" %in% colnames(datamatrix)) {
+    selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
+    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
+    columnnames <- cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Drift Time (ms)", "Average Intensity")
+  } else {
+    selectedsampledata <- datamatrix[, c("mz", "RetentionTime", noquote(samplelist)), with=F]
+    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime"))
+    columnnames <- cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Intensity")
+  }
   dt <- datastack3 %>%
     dplyr::filter(value>0) %>%
     dplyr::select(variable, everything())
   dt <- as.data.table(dt)
-  average <- aggregate(dt[, 2:5], list(dt$variable), mean)
-  colnames(average)<-cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Drift Time (ms)", "Average Intensity")
+  average <- aggregate(dt[, -1], list(dt$variable), mean)
+  colnames(average)<- columnnames
   return(average)
 }
 
 Propmedian<-function(datamatrix, samplelist){
-  selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
-  datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
+  if("DriftTime" %in% colnames(datamatrix)) {
+    selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
+    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
+    columnnames <- cbind("Sample","m/z median", "Retention Time median (min)", "Drift Time median (ms)", "Intensity median")
+  } else {
+    selectedsampledata <- datamatrix[, c("mz", "RetentionTime", noquote(samplelist)), with=F]
+    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime"))
+    columnnames <- cbind("Sample","m/z median", "Retention Time median (min)", "Intensity median")
+  }
   dt <- datastack3 %>%
     dplyr::filter(value>0) %>%
     dplyr::select(variable, everything())
   dt <- as.data.table(dt)
-  median <- aggregate(dt[, 2:5], list(dt$variable), median)
-  colnames(median)<-cbind("Sample","m/z median", "Retention Time median (min)", "Drift Time median (ms)", "Intensity median")
+  median <- aggregate(dt[, -1], list(dt$variable), median)
+  colnames(median)<-columnnames
   return(median)
 }
 
