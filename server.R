@@ -1233,15 +1233,21 @@ markersNbplotObj <- reactive({
 
 
     output$average<- renderTable({
+      req(input$basicStatsSamples)
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
       Propaverage(data, input$basicStatsSamples)
     })
     output$median<- renderTable({
+      req(input$basicStatsSamples)
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
       Propmedian(data, input$basicStatsSamples)
     })
     output$distribution<- renderPlotly({
+      req(input$basicStatsSamples)
       data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
+      if (!"DriftTime" %in% colnames(data)) {
+        shiny::validate(need(try(input$distributionaxis != 3), "Warning: no drift time in the data"))
+      }
       distribution(data, input$basicStatsSamples, input$distributionaxis)
     })
 
