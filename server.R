@@ -876,9 +876,18 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
   })
 
 output$rawPlotly3D <- renderPlotly({
+  req(input$Samples)
   if(input$Samples[1] != "Samples") {
     req(selecteddata())
+    if (!"DriftTime" %in% colnames(selecteddata())) {
+
+    shiny::validate(
+      need(T == F, "Warning: no drift time in the data. 3D plot cannot be generated.")
+    )
+
+  } else {
     plotly3Dscatter(selecteddata(), input$intensitythreshold, input$bubblesize, session)
+  }
   }
   })
 
