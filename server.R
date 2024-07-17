@@ -1036,7 +1036,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     req(input$kendrickSamples)
     if(input$Samples[1] != "Samples") {
       datamatrix = mt_dataTable()[[1]]
-      selectedvariables = mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
+      selectedvariables = mt_dataTable()[[2]]
       dt <- datamatrix[, noquote(input$kendrickSamples), with=F]
       selectedsampledata <- cbind(selectedvariables, dt)
       datastack <- calcKendrick(selectedsampledata, kendrickMasses())
@@ -1057,6 +1057,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
     kendrickPlot(kendrickResults(), input$kendrick_threshold, input$kendrick_bubblesize, session)
   })
   output$kendrickPlot <- renderPlotly({
+    req(input$Samples)
     if(input$Samples[1] != "Samples") {
     req(kendrickResults())
     if(kendrickevents$suspended) {
