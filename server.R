@@ -863,10 +863,14 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
     req(input$Samples)
     if(input$Samples[1] != "Samples") {
     selectedsampledata <- mt_dataTable()[[1]][, noquote(input$Samples), with=F]
-    selectedvariables <- mt_dataTable()[[2]][, c("PrimaryId","RetentionTime","mz","DriftTime"), with=F]
+    selectedvariables <- mt_dataTable()[[2]]
     selectedsampledata <- cbind(selectedvariables, selectedsampledata)
     #selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(input$Samples), with=F], MARGIN = 1, function(x) any(x > input$intensitythreshold)), ]
-    datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+    if (!"DriftTime" %in% colnames(selectedsampledata)) {
+        datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz"))
+      } else {
+        datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
+      }
     datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
     }
   })
@@ -887,10 +891,15 @@ output$rawPlotly3D <- renderPlotly({
 
 rawPlotlyObj <- reactive({
     req(selecteddata())
+    if (!"DriftTime" %in% colnames(selecteddata())) {
+        shiny::validate(need(try(input$xaxis != "DriftTime"), "Warning: no drift time in the data"))
+        shiny::validate(need(try(input$yaxis != "DriftTime"), "Warning: no drift time in the data"))
+    }
       plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scatter", session)
   })
 
 output$rawPlotly <- renderPlotly({
+  req(input$Samples)
   if(input$Samples[1] != "Samples") {
   req(selecteddata())
   if(rawevents$suspended) {
@@ -899,6 +908,11 @@ output$rawPlotly <- renderPlotly({
           rawevents$suspended <- FALSE
         }
   rawPlotlyObj()
+  if (!"DriftTime" %in% colnames(selecteddata())) {
+    shiny::validate(need(try(input$xaxis != "DriftTime"), "Warning: no drift time in the data"))
+    shiny::validate(need(try(input$yaxis != "DriftTime"), "Warning: no drift time in the data"))
+  }
+
   plotly2Dscattergl(selecteddata(), input$xaxis, input$yaxis, input$intensitythreshold, input$bubblesize, "scattergl", session)
   }
 })

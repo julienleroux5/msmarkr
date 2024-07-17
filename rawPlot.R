@@ -3,11 +3,17 @@ plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, thresh
   require(dplyr)
 
   if(selectedxaxis=="m/z"){xaxis <- ~mz; xaxistitle <- "m/z"}
-  if(selectedxaxis=="DriftTime"){xaxis <- ~DriftTime; xaxistitle <- "Drift Time (ms)"}
   if(selectedxaxis=="RetentionTime"){xaxis <- ~RetentionTime; xaxistitle <- "Retention Time (min)"}
   if(selectedyaxis=="m/z"){yaxis <- ~mz; yaxistitle <- "m/z"}
-  if(selectedyaxis=="DriftTime"){yaxis <- ~DriftTime; yaxistitle <- "Drift Time (ms)"}
   if(selectedyaxis=="RetentionTime"){yaxis <- ~RetentionTime; yaxistitle <- "Retention Time (min)"}
+
+  if("DriftTime" %in% colnames(selecteddata)) {
+    if(selectedxaxis=="DriftTime"){xaxis <- ~DriftTime; xaxistitle <- "Drift Time (ms)"}
+    if(selectedyaxis=="DriftTime"){yaxis <- ~DriftTime; yaxistitle <- "Drift Time (ms)"}
+    hovertext = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value])
+  } else {
+    hovertext = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; intensity:", selecteddata[,value])
+  }
 
   #selectedsample <<- selectedsample
   # selectedsampledata <- sample[, c("RetentionTime", "m/z", "DriftTime", noquote(selectedsample)), with=F]
@@ -29,9 +35,7 @@ plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, thresh
                  line = list(width = 0.5, color = 'rgba(100, 100, 100,0.5)')
                  ),
 
-                 text = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value]
-
-              )
+                 text = hovertext
         )
   p <- layout(p,
                   xaxis=list(title=xaxistitle
