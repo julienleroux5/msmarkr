@@ -854,6 +854,7 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
     updateCheckboxGroupInput(session, "vanKrevelenSamples", "Select sample(s)", choices = x, selected=x[1])
     updateCheckboxGroupInput(session, "basicStatsSamples", "Select sample(s)", choices = x, selected=x[1])
     updateCheckboxGroupInput(session, "pcaSamples", "Select sample(s)", choices = x, selected=x)
+    updateCheckboxGroupInput(session, "pca3dSamples", "Select sample(s)", choices = x, selected=x)
     updateSelectInput(session, "ka_sample1", choices = x, selected = NULL)
     updateSelectInput(session, "ka_sample2", choices = x, selected = NULL)
   })
@@ -1778,6 +1779,86 @@ output$cor_correlatedMarkerTable = renderDT(
         output$pcaSelectedMarkerPlot <- renderPlotly({
           pcaSelectedMarkerPlotObj()
         })
+
+        # 3D PCA
+        # ------
+
+         # select/deselect all button
+
+         observe({
+          if (input$selectall3d > 0) {
+            if (input$selectall3d %% 2 == 0){
+              updateCheckboxGroupInput(session=session,
+                                       inputId="pca3dSamples",
+                                       selected=mt_samplelist())
+
+            } else {
+              updateCheckboxGroupInput(session=session,
+                                       inputId="pca3dSamples",
+                                       selected = "")
+
+            }}
+        })
+
+          #return data table with intensities for samples selected by user in statSamples input
+          pca3dSelectedSamples <- eventReactive(input$pca3dcalcbutton, {
+            req(input$pca3dcalcbutton)
+              dt <- cbind(mt_dataTable()[[2]][, 1], mt_dataTable()[[1]])
+              # remove variables with only 0s in all samples.
+              dt <- dt[rowSums(abs(dt[, -1]))>0, ]
+              remainingmarkers <- dt[,PrimaryId]
+              variables <- variableMetadata()[PrimaryId %in% remainingmarkers,]
+            statdt <- dt[,input$pcaSamples, with=F]
+            statdt <- list(statdt, variables)
+            return(statdt)
+          })
+
+          res.pca3d <- eventReactive(input$pca3dcalcbutton,
+            {
+              req(input$pca3dSamples)
+              res.pca3d <- pcaCalc(pca3dSelectedSamples(), input$scale3d)
+              return(res.pca3d)
+            }
+          )
+
+          # download option of pca results once available
+
+          observeEvent(res.pca3d(), {
+            output$pca3dsaverds <- renderUI({
+                tagList(
+                  br(),
+                  p("Save PCA result (large prcomp object) as RDS file for further reimportation in R:"),
+                  downloadRdsButton("pca3dResults", "Download as RDS")
+                )
+            })
+
+          })
+
+          downloadRdsObject("pca3dResults", res.pca3d)
+
+          # get_pca_var is slow, so better use it once for all and not in the plotting function (called each time a dimension input is changed)
+          res.pca3d.var.coord <- eventReactive(res.pca3d(), {
+            res.pca3d.var <- get_pca_var(res.pca3d())
+            res.pca3d.var.coord <- data.table(res.pca3d.var$coord)
+            dim1 = res.pca3d.var.coord[[1]]
+            dim2 = res.pca3d.var.coord[[2]]
+            dim3 = res.pca3d.var.coord[[3]]
+            dim4 = res.pca3d.var.coord[[4]]
+            dim5 = res.pca3d.var.coord[[5]]
+            dim6 = res.pca3d.var.coord[[6]]
+            return(list(dim1, dim2, dim3, dim4, dim5, dim6, res.pca3d.var.coord))
+          })
+            #PCA plot
+            pca3dIndPlotlyObj <- reactive({
+              pca3dIndPlot(res.pca3d(), input$xdim3d, input$ydim3d, input$zdim3d, input$pca3dmarkersize, mt_samplemetadata$samplemetadata)
+            })
+            output$pca3dIndPlotly <- renderPlotly({
+                pca3dIndPlotlyObj()
+            })
+
+        # download handler for 3D PCA plot
+            downloadSvgPlot("pca3dIndPlot", pca3dIndPlotlyObj)
+
 
     # OPLS-DA
     # -------
