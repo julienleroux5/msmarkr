@@ -123,3 +123,31 @@ pcaVarPlot <- function(coord, pcaselectedsamples, xdim, ydim, markertype, marker
 #res.pca.scores <- data.frame(res.pca$ind)
 #p <- plot_ly(res.pca.scores, x = res.pca.scores[["coord.Dim.1"]], y = res.pca.scores[["coord.Dim.2"]], text=row.names(res.pca.scores), type="scattergl", mode = "markers", marker = list(size = 11))
 #p
+
+pca3dIndPlot <- function(res.pca, xdim, ydim, zdim, markersize, samplemetadata){
+
+  xdim <- as.numeric(xdim)
+  ydim <- as.numeric(ydim)
+  zdim <- as.numeric(zdim)
+  res.pca.scores <- data.frame(res.pca$x)
+  res.pca.eig <- data.frame(get_eigenvalue(res.pca))
+  # get percentage of variance explained by components displayed on x and y axes
+  xvarianceperc <- round(res.pca.eig[xdim, 2], 1)
+  yvarianceperc <- round(res.pca.eig[ydim, 2], 1)
+  zvarianceperc <- round(res.pca.eig[zdim, 2], 1)
+
+  #xaxis <- paste("coord.Dim.",xdim,sep="")
+  #yaxis <- paste("coord.Dim.",ydim,sep="")
+  p <- plot_ly(res.pca.scores, x = res.pca.scores[[xdim]], y = res.pca.scores[[ydim]], z = res.pca.scores[[zdim]], text=row.names(res.pca.scores),
+              color = samplemetadata[samplemetadata[,SampleName] %in% row.names(res.pca.scores), GroupID],
+              type = "scatter3d", mode = "markers", marker = list(size = markersize))
+
+  p <- layout(p,
+              scene = list(
+              xaxis = list(title = paste("PC ", xdim, " (", xvarianceperc, "%)", sep="")),
+              yaxis = list(title = paste("PC ", ydim, " (", yvarianceperc, "%)", sep="")),
+              zaxis = list(title = paste("PC ", zdim, " (", zvarianceperc, "%)", sep=""))
+              )
+             )
+  return(p)
+}

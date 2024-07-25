@@ -76,7 +76,8 @@ ui <- dashboardPage(skin = "blue",
                         	menuSubItem("Summary statistics", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
                             menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
 						    menuSubItem("Correlations", tabName = "correlations", icon = icon("chart-line")),
-                        	menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
+                menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
+                        	menuSubItem("3D PCA", tabName = "3dpca", icon = icon("stats", lib = "glyphicon")),
                             menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon")),
   						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
                       ),
@@ -779,7 +780,49 @@ ui <- dashboardPage(skin = "blue",
                                         )
                                     )
                                     )
-								        ),
+                                ), #end tabItem pca
+
+                            tabItem(tabName = "3dpca",
+						        fluidRow(
+                                  column(
+                                      width = 3,
+        								          box(width = 12,
+        								              title = "Statistics: 3D PCA",
+        								              status = "primary",
+        								              collapsible = TRUE,
+        								              selectInput("xdim3d", label = "Dimension on X axis",
+        								                          choices = list(1, 2, 3, 4, 5, 6),
+        								                          selected = 1),
+        								              selectInput("ydim3d", label = "Dimension on Y axis",
+        								                          choices = list(1, 2, 3, 4, 5, 6),
+        								                          selected = 2),
+                                                      selectInput("zdim3d", label = "Dimension on Z axis",
+        								                          choices = list(1, 2, 3, 4, 5, 6),
+        								                          selected = 3),
+                                                      selectInput("scale3d", label = "Scaling data",
+                                                        choices = list("Yes" = TRUE, "No" = FALSE),
+                                                        selected = 1),
+                                                        sliderInput("pca3dmarkersize", "Points size", min = 0, max = 12, value = 5, step = 1),
+                                                      actionButton("selectall3d", label="Select/Deselect all"),
+                                                      checkboxGroupInput("pca3dSamples", "Select sample(s)", c("Samples"),selected=c("Samples")),
+
+        								              actionButton("pca3dcalcbutton", "Calculate and plot"),
+                                                      htmlOutput("pca3dsaverds")
+
+        								          )
+                                              ),
+                                              column(width = 9,
+                                                  box(
+        								            title = "3D Principal Component Analysis - Samples plot",
+        								            width = 12,
+        								            status = "primary",
+        								            withSpinner(jqui_resizable(plotlyOutput("pca3dIndPlotly", height = "100%"))),
+                                                    downloadSvgButton("pca3dIndPlot", "Download plot as svg (vector format)")
+                                                )
+                                            )
+                                          ) # end fluidRow
+
+                                          ), #end tabItem pca3D
 
 
 								tabItem(tabName = "opls",
