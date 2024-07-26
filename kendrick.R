@@ -161,7 +161,8 @@ kendrickPlot <- function(df, threshold, bubblesize, session){
   }
   max<-max(df[,value])
   updateSliderInput(session, "kendrick_threshold", step = 1, min = 0, max = max)
-
+  updateNumericInput(session, "kendrick_threshold_num", min = 0, max = max)
+  
   # df<-df%>%filter(value>threshold)
   # radius <- sqrt(df$value/ pi) * 0.5
   p <- plot_ly(type='scattergl', mode = "markers", x = ~KMn, y = ~KMD, data=df, size=~value, fill = ~'', sizes = bubblesize, split = df$variable, key = ~PrimaryId, source="kendrickselect",

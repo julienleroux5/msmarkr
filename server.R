@@ -892,6 +892,14 @@ output$rawPlotly3D <- renderPlotly({
   }
   })
 
+# update dependent inputs (slider and numeric for intensity threshold)
+observeEvent(input$intensity_threshold_num, {
+  updateSliderInput(session, "intensitythreshold", value = input$intensity_threshold_num)
+}, ignoreInit = TRUE)
+observeEvent(input$intensitythreshold, {
+  updateNumericInput(session, "intensity_threshold_num", value = input$intensitythreshold)
+}, ignoreInit = TRUE)
+
   ## reactive values for observer of events - see https://stackoverflow.com/questions/56273889/errors-with-plotly-click-in-r-plotly-version-4-9-0-is-there-a-bug-in-the-new-ve
   rawevents <- reactiveValues(
       suspended = TRUE,
@@ -1053,6 +1061,14 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
     }
   })
+  
+  # update dependent inputs (slider and numeric for intensity threshold)
+  observeEvent(input$kendrick_threshold_num, {
+    updateSliderInput(session, "kendrick_threshold", value = input$kendrick_threshold_num)
+  }, ignoreInit = TRUE)
+  observeEvent(input$kendrick_threshold, {
+    updateNumericInput(session, "kendrick_threshold_num", value = input$kendrick_threshold)
+  }, ignoreInit = TRUE)
 
   ## reactive values for observer of events - see https://stackoverflow.com/questions/56273889/errors-with-plotly-click-in-r-plotly-version-4-9-0-is-there-a-bug-in-the-new-ve
   kendrickevents <- reactiveValues(
