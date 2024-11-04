@@ -668,15 +668,15 @@ observeEvent(mt_samplemetadata$samplemetadata, {
   # Give the number of total markers before and after the filtration
   # Fill in missing value depending on the user's choice : with 0, with LD = min value of marker, with a given threshold
   output$markernumberbefore <- renderText({
-    dataTable0()[[1]][,.N]
+    mt_dataTable()[[1]][,.N]
   })
 
 
   dataTable1 <- eventReactive(input$Missingvaluetype,
     {
-      datamatrix <- dataTable0()[[1]]
-      samplemetadata <- dataTable0()[[3]]
-      variablemetadata <- dataTable0()[[2]]
+      datamatrix <- mt_dataTable()[[1]]
+      samplemetadata <- mt_dataTable()[[3]]
+      variablemetadata <- mt_dataTable()[[2]]
       datamatrix <- cbind(variablemetadata[,1],datamatrix)
       filtereddt <- repfilter(datamatrix, variablemetadata, samplemetadata)
       newvariablemetadata = filtereddt[[1]]
