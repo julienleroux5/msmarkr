@@ -365,8 +365,8 @@ ui <- dashboardPage(skin = "blue",
                                                                         "Process steps performed:", textOutput("mt_mtprocess", inline = T), br(),
                                                                         "Number of markers:", textOutput("mt_markernumber"),
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
-                                                                        "Sample metadata:",
-                                                                        htmlOutput("groupIDCheckMessage", inline = T), htmlOutput("groupIDCheckButton", inline = T), tableOutput("mt_samplemetadata")
+                                                                        "Sample metadata (values can be edited in the table):",
+                                                                        htmlOutput("groupIDCheckMessage", inline = T), htmlOutput("groupIDCheckButton", inline = T), DTOutput("mt_samplemetadata")
                                                       ),
                                                       box(width = 12,
                                                                         title = "Marker table",
