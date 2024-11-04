@@ -48,7 +48,7 @@ server <- function(input, output, session) {
   )
   # show markertable name
   output$mtname <- renderText({
-    dataTable0()[[4]]$mtname
+    dataTable0()[[4]]$rawmtname
   })
   # render number of markers
   output$markernumber <- renderText({
@@ -444,11 +444,46 @@ observeEvent(mt_samplemetadata$samplemetadata, {
     smt <- mt_samplemetadata$samplemetadata
     smt$GroupID = sub("_.*", "", smt$SampleName)
     mt_samplemetadata$samplemetadata = smt
+
+    # update modified datatable with updated groupIDs and the list of mts
+    datamatrix <- mt_dataTable()[[1]]
+    samplemetadata <- mt_samplemetadata$samplemetadata
+    variablemetadata <- mt_dataTable()[[2]]
+    mtmetadata <- mt_dataTable()[[4]]
+    mtmetadata$process <- c(mtmetadata$process, "Updated groupIDs")
+
+    mtname <- "Markertable with updated groupIDs"
+    mt_list[[mtname]] <- list("dt" = datamatrix, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   })
 
   # Render the sample metadata table
-  output$mt_samplemetadata <- renderTable({
+  output$mt_samplemetadata <- renderDT(
     mt_samplemetadata$samplemetadata
+  , editable = T)
+
+  proxy = dataTableProxy('mt_samplemetadata')
+
+  observeEvent(input$mt_samplemetadata_cell_edit, {
+    info = input$mt_samplemetadata_cell_edit
+    str(info)
+    i = info$row
+    j = info$col
+    v = info$value
+
+    smt = as.data.frame(mt_samplemetadata$samplemetadata)
+    smt[i, j] <- isolate(DT::coerceValue(v, smt[i, j]))
+    # update samplemetadata reactive object
+    mt_samplemetadata$samplemetadata = as.data.table(smt)
+
+    # update modified datatable with updated groupIDs and the list of mts
+    datamatrix <- mt_dataTable()[[1]]
+    samplemetadata <- mt_samplemetadata$samplemetadata
+    variablemetadata <- mt_dataTable()[[2]]
+    mtmetadata <- mt_dataTable()[[4]]
+    mtmetadata$process <- c(mtmetadata$process, "Updated groupIDs")
+
+    mtname <- "Markertable with updated groupIDs"
+    mt_list[[mtname]] <- list("dt" = datamatrix, "variablemetadata" = variablemetadata, "samplemetadata" = samplemetadata, "mtmetadata" = mtmetadata)
   })
 
   mt_samplelist <- reactive(
@@ -1061,7 +1096,7 @@ downloadSvgPlot("raw2Dplot", rawPlotlyObj)
       datastack <- datastack[datastack[, .SD[, value] > input$kendrick_threshold]]
     }
   })
-  
+
   # update dependent inputs (slider and numeric for intensity threshold)
   observeEvent(input$kendrick_threshold_num, {
     updateSliderInput(session, "kendrick_threshold", value = input$kendrick_threshold_num)
