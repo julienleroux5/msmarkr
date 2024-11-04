@@ -129,3 +129,35 @@ sampleChoice <- function() {
     assign(paste0("dftstack", i), subset(dftstack, sample %in% samplelist[i]), envir = .GlobalEnv)
   }
 }
+
+
+#Function to import  a feature table from MZmine (csv file exported from MZmine), prepare and clean the data table, and list all samples
+
+markertablePrepMzmine <- function(featureList, mtname){
+  fl = featureList
+  vartable = fl[, c("rt", "mz", "ion_mobility")]
+  vartable = vartable[, PrimaryId := paste(mz, rt, ion_mobility, sep = "_")]
+  setcolorder(vartable, c("PrimaryId", "mz", "rt", "ion_mobility"))
+  setnames(vartable, c("PrimaryId", "mz", "rt", "ion_mobility"), c("PrimaryId", "mz", "RetentionTime", "DriftTime"))
+
+  samplestable = select(fl,contains("datafile"))
+  samplestable = select(samplestable, contains("area"))
+  # replace NA by 0
+  samplestable[is.na(samplestable)] = 0
+
+  samplenames = substring(names(samplestable),10, nchar(names(samplestable))-10)
+  samplenames = str_remove(samplenames, "\\.")
+
+  setnames(samplestable, names(samplestable), samplenames)
+
+  samplemetadata = data.frame("SampleName" = names(samplestable))
+  samplemetadata2 = setNames(data.table(matrix(nrow = nrow(samplemetadata), ncol = 2)), c("GroupID", "SampleType"))
+  samplemeta = cbind(samplemetadata, samplemetadata2)
+  samplemeta = as.data.table(samplemeta)
+
+    mtmetadata <- list("rawmtname" = mtname)
+
+    dtlist <- list("dt" = samplestable, "variablemetadata" = vartable, "samplemetadata" = samplemeta, "mtmetadata" = mtmetadata)
+    return(dtlist)
+
+}

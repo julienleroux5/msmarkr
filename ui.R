@@ -14,6 +14,7 @@ library(shinythemes)
 library(shinyjqui)
 library(shinycssloaders)
 library(shinyWidgets)
+library(stringr)
 library(jsTreeR)
 library(jsonlite)
 library(plotly)
@@ -163,7 +164,7 @@ ui <- dashboardPage(skin = "blue",
                                     ),
 																		"Choose the type of marker table file you want to upload:",br(),
 																		selectInput("dataType", label = "Data type",
-																		            choices = list("UNIFI CSV file" = 1, "patRoon RDS file" = 2, "demo dataset" = 3),
+																		            choices = list("UNIFI CSV file" = 1, "MZmine CSV features list" = 2, "patRoon RDS file" = 3, "demo dataset" = 4),
 																		            selected = 1),
 																		conditionalPanel("input.dataType == 1",
 																		                 fileInput("file0", "Choose CSV File",
@@ -171,12 +172,18 @@ ui <- dashboardPage(skin = "blue",
 																		                                      "text/comma-separated-values,text/plain",
 																		                                      ".csv"))
 																		                 ),
-																		conditionalPanel("input.dataType == 2",
-																		                 fileInput("file1", "Choose featureGroups RDS File",
+                                                                                         conditionalPanel("input.dataType == 2",
+                                                                                         fileInput("file1", "Choose CSV File",
+                                                                                                   accept = c("text/csv",
+                                                                                                              "text/comma-separated-values,text/plain",
+                                                                                                              ".csv"))
+                                                                                     ),
+																		conditionalPanel("input.dataType == 3",
+																		                 fileInput("file2", "Choose featureGroups RDS File",
 																		                           accept = c("text/rds",
 																		                                      "text/rds",
 																		                                      ".rds")),
-																		                 fileInput("file2", "Choose formulas RDS File",
+																		                 fileInput("file3", "Choose formulas RDS File",
 																		                           accept = c("text/rds",
 																		                                      "text/rds",
 																		                                      ".rds"))

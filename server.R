@@ -29,6 +29,13 @@ server <- function(input, output, session) {
       else if (input$dataType == 2) {
         inFile <- input$file1
         if (is.null(inFile)) return(NULL)
+        datafile <- fread(inFile$datapath)
+        #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
+        dt <- markertablePrepMzmine(datafile, inFile$name)
+      }
+      else if (input$dataType == 3) {
+        inFile <- input$file2
+        if (is.null(inFile)) return(NULL)
         datafile <- readRDS(inFile$datapath)
         #datafile <- readRDS("../fGroupsopenmsChlorationDiclo.rds")
         dt <- markertablePrepRds(datafile, inFile$name)
