@@ -444,7 +444,7 @@ observeEvent(mt_samplemetadata$samplemetadata, {
   observeEvent(input$generateGroupIDs, {
     smt <- mt_samplemetadata$samplemetadata
     smt$GroupID = sub("_.*", "", smt$SampleName)
-    mt_samplemetadata$samplemetadata = smt
+    mt_samplemetadata$samplemetadata = as.data.table(smt)
 
     # update modified datatable with updated groupIDs and the list of mts
     datamatrix <- mt_dataTable()[[1]]
