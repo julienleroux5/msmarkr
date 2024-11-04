@@ -365,7 +365,8 @@ observe({
 
   observe({
     updateSelectInput(session, "availablemarkertables",
-      choices = names(mt_list)
+      choices = names(mt_list),
+      selected = last(names(mt_list))
     )
   })
 
@@ -465,7 +466,7 @@ observeEvent(mt_samplemetadata$samplemetadata, {
 
   observeEvent(input$mt_samplemetadata_cell_edit, {
     info = input$mt_samplemetadata_cell_edit
-    str(info)
+    # str(info)
     i = info$row
     j = info$col
     v = info$value
