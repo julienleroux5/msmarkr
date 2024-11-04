@@ -42,8 +42,13 @@ pcaIndPlot <- function(res.pca, xdim, ydim, samplemetadata){
 
   #xaxis <- paste("coord.Dim.",xdim,sep="")
   #yaxis <- paste("coord.Dim.",ydim,sep="")
+  if (all(is.na(samplemetadata$GroupID))) {
+    col = NULL
+  } else {
+    col = samplemetadata[samplemetadata[,SampleName] %in% row.names(res.pca.scores), GroupID]
+  }
   p <- plot_ly(res.pca.scores, x = res.pca.scores[[xdim]], y = res.pca.scores[[ydim]], text=row.names(res.pca.scores),
-              color = samplemetadata[samplemetadata[,SampleName] %in% row.names(res.pca.scores), GroupID],
+              color = col,
                type= "scattergl", mode = "markers", marker = list(size = 11))
 
   p <- layout(p,
