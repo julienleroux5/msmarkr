@@ -384,7 +384,7 @@ ui <- dashboardPage(skin = "blue",
                                                       box(width = 12,
                                                                         title = "Selected marker(s) - Summary plot",
                                                                         p("Select rows in the table above"),
-                                                                        plotlyOutput("mt_selectedMarkerPlot")
+                                                                        jqui_resizable(plotlyOutput("mt_selectedMarkerPlot"))
                                                            ),
                                                        box(width = 12,
                                                                          title = "Selected marker - MS spectra",
