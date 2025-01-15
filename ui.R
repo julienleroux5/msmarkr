@@ -160,7 +160,9 @@ ui <- dashboardPage(skin = "blue",
                                         tags$li("a ",tags$i("groups")," slot containing intensity values of each marker for each sample"),
                                         tags$li("an ",tags$i("analysisInfo")," slot containing sample names (\"analysis\") and group IDs (\"group\")"),
                                         tags$li("a ",tags$i("groupInfo")," slot containing m/z (\"mzs\") and Retention time (\"rts\") values of all markers")
-                                      )
+                                      ),
+                                      br(),
+                                      tags$li("a feature list exported from MZmine as a CSV file.")
                                     ),
 																		"Choose the type of marker table file you want to upload:",br(),
 																		selectInput("dataType", label = "Data type",
