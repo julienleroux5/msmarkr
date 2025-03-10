@@ -837,9 +837,9 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
     }
   })
   preprocess_substractedmt <- reactive({
-    req(dataTable1())
-    submatrix = substractblank(mt_dataTable()[[1]], preprocess_selectedblanksample())
-    substracteddt = list(submatrix, mt_dataTable()[[2]], mt_dataTable()[[3]])
+    req(mt_dataTable())
+    mt = mt_dataTable()
+    submt = substractblank(mt, preprocess_selectedblanksample())
   })
 
   output$markernumberbeforesub <- renderText({

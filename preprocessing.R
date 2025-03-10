@@ -1,8 +1,7 @@
 
 #datamatrix<-dtlist[[1]]
-#variablemetadata <- datamatrix[,1:5]
-#datamatrix<-datamatrix[,-(2:5)]
-#samplemetadata<-dtlist[[2]]
+#variablemetadata <- dtlist[[2]]
+#samplemetadata<-dtlist[[3]]
 
 #dt=datamatrix
 
@@ -37,16 +36,25 @@ repfilter<-function(dt, variablemetadata, samplemetadata){
 
 
 #substract blank sample
-substractblank <- function(dt, blanksample){
+substractblank <- function(mt, blanksample){
+  datamatrix <- mt[[1]]
+  samplemetadata <- mt[[3]]
+  variablemetadata <- mt[[2]]
+  datamatrix <- cbind(variablemetadata[,1],datamatrix)
  # dt<-dt%>%filter((dt[, names(dt)[names(dt) %in% blank]])==0)
-  dtsub <- dt
+  dtsub <- datamatrix
   for(sample in blanksample) {
     # test needed if replicates have been filtered previously (then removing markers from only one sample among the groupID is enough, and there remains only zero values in all replicates of the groupID)
     if(colSums(dtsub[,..sample])!=0) {
       dtsub <- dtsub[-which(dtsub[,..sample]!=0),]
+      dtsub <- merge(variablemetadata, dtsub, by = "PrimaryId")
+      newvariablemetadata = dtsub[, 1:ncol(variablemetadata)]
+      variablemetadata = newvariablemetadata
+      dtsub = dtsub[, -(1:ncol(variablemetadata))]
     }
   }
-  return(dtsub)
+  submt = list(dtsub, variablemetadata, samplemetadata)
+  return(submt)
 }
 
 
