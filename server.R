@@ -189,44 +189,113 @@ server <- function(input, output, session) {
     js$useToken()
   })
   observeEvent(input$tokenCallback, {
-    output$tokencallback <- renderText(input$tokenCallback)
-    output$authed <- renderUI({
-      tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+              output$tokencallback <- renderText(input$tokenCallback)
+              # output$authedtext2 <- renderText(jsonlite::prettify(jsonlite::toJSON(input$tokenValidated1, auto_unbox = TRUE),4))
+              output$authed <- renderUI({
+                  tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+              })
+          }, ignoreNULL = TRUE)
+
+  rv = reactiveValues()
+
+  observeEvent(input$connecttowatersconnect, {
+    spsComps::shinyCatch({
+        rv$con = arcMS::create_connection_params(apihosturl = input$serverurl, identityurl = input$authorizationurl, username = input$unifiuser, password = input$unifipwd)
+    }, prefix = "", blocking_level = "error")
     })
-  }, ignoreNULL = TRUE)
-  
-  observeEvent(input$loadfolders, {
-    js$loadFolders('foldersDiv')
+
+  observeEvent(rv$con, {
+    if(!is.null(rv$con)) {
+      output$connectionInfobox <- shinydashboard::renderInfoBox({
+      shinydashboard::infoBox("Connected to the UNIFI API",
+      tags$span(p("Navigate in the folders and data in the", style = "display: inline"), actionLink("switch_tab", "Navigate tab", style = "color: white; text-decoration: underline; display: inline")),
+        icon = icon("thumbs-up", lib = "glyphicon"), color = "green", fill = T
+      )
+    })
+    }
   })
+
+  observeEvent(input$loadfolders, {
+
+    if (is.null(rv$con)) {
+        js$loadFolders('foldersDiv')
+    }
+    else {
+            rv$folders = arcMS::folders_search(rv$con)
+            nodes = makeNodes(rv$folders$path)
+            output$jstreefolders <- jsTreeR::renderJstree(suppressMessages(jsTreeR::jstree(nodes, theme = "proton")))
+         }
+      })
+
+  observe({
+        rv$sel = input[["jstreefolders_selected"]]
+    })
+
   output$folders <- renderUI({
     tags$span(HTML('<div id="foldersDiv"></div>'))
   })
-  foldersList <- eventReactive(input$folders_sel_datatable, {
-    folders <- jsonlite::fromJSON(input$folders_sel_datatable)
-    foldersList <- as.data.table(folders)
-    setnames(foldersList, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
-    return(foldersList)
+  analysisList <- shiny::eventReactive({
+    input$folders_sel_datatable
+    input$jstreefolders_selected
+    1
+    }, {
+
+          if(length(input$jstreefolders_selected) != 0) {
+    df = rv$folders
+    selfolder = input$jstreefolders_selected[[1]]$text
+    folderid = df[df$name %in% selfolder,]
+    folderid = folderid[,c("id")]
+    rv$analysislist = arcMS::analysis_search(folderid, rv$con)
+    analysisList <- data.table::as.data.table(rv$analysislist)
+    return(analysisList)
+    } else {
+
+    analyses <- jsonlite::fromJSON(input$folders_sel_datatable)
+    # folders <- input$folders_sel_datatable
+    # cat(as.character(input$folders_sel_datatable))
+    # cat(folders)
+    # request <- lapply(input$folders_sel_datatable, jsonlite::fromJSON)
+    # cat(request)
+  # foldersList <- lapply(request, function(x) {
+  #   x[sapply(x, is.null)] <- NA
+  #   # as.data.frame(t(x))
+  #   unlist(x)
+  # })
+
+    # foldersList <- jsonlite::fromJSON(folders, simplifyDataFrames=TRUE, flatten=T)
+    # foldersList <- purrr::map(folders, jsonlite::fromJSON)
+    # cat(foldersList)
+    # foldersDt <- as.data.table(folders)
+    analysisList <- as.data.table(analyses)
+    setnames(analysisList, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
+    return(analysisList)
+  # folders_sel_dataTable <- reactive({
+    # req(input$availablemarkertables)
+    # folders_sel_datatable <-
+    # return(folders_sel_datatable)
+    }
   })
-  
-  foldersDt <- reactive({
-    foldersDt1 <- foldersList()
-    foldersDtCols <- c("Id", "Item Name", "Description")
-    foldersDt <- foldersDt1[,..foldersDtCols]
-    return(foldersDt)
+
+  analysisDt <- reactive({
+    req(analysisList())
+    analysisDt1 <- analysisList()
+    analysisDtCols <- c("id", "name", "description")
+    analysisDt <- analysisDt1[,..analysisDtCols]
+    return(analysisDt)
   })
-  
-  output$folders_datatable <- renderDT(
-    foldersDt(),
+
+  output$analysis_datatable <- DT::renderDT(
+    analysisDt(),
     selection = "single"
   )
   
   # the selected analysis from Unifi
   selAnalysis <- reactive({
-    req(input$folders_datatable_rows_selected)
-    s = input$folders_datatable_rows_selected
-    foldersList <- foldersList()
+    req(input$analysis_datatable_rows_selected)
+    s = input$analysis_datatable_rows_selected
+    analysisList <- analysisList()
     if(length(s)) {
-      sel <- foldersList[s,]
+      sel <- analysisList[s,]
     }
     return(sel)
   })
@@ -241,21 +310,43 @@ server <- function(input, output, session) {
       p("Selected Analysis:")
     })
     sel <- selAnalysis()
-    
-    output$selAnalysis <- renderText({
-      req(input$folders_datatable_rows_selected)
-      sel <- unlist(sel[,c("Item Name")])
-      sel
-    })
-    folderId <- jsonlite::toJSON(unlist(sel[,c("UnifiId")]))
-    js$loadSamples(folderId)
-    
-    observeEvent(input$samples_datatable, {
+
+      output$selAnalysis <- renderText({
+        req(input$analysis_datatable_rows_selected)
+        sel <- unlist(sel[,c("name")])
+        sel
+      })
+      analysisId <- unlist(sel[,c("id")])
+      # analysisId <- jsonlite::toJSON(unlist(sel[,c("UnifiId")]))
+
+    if (is.null(rv$con)) {
+      js$loadSamples(folderId)
+    } else {
+      rv$samples_list <- arcMS::get_samples_list(analysisId, rv$con)
+    }
+
+      observeEvent(
+        {input$samples_datatable
+        rv$samples_list
+        1
+        }, {
+        # require that some markertable is loaded or else the checkAnalysis() function will return an error
       if (!is.null(dataTable0())) {
-        samples <- jsonlite::fromJSON(input$samples_datatable)
-        samplesList$list <- as.data.table(samples)
-        setnames(samplesList$list, new = c('Item ID In Folder', 'ID', 'Type', 'Sample Type', 'Name', 'Description', 'Well Position', 'Acquisition Run Time', 'Injection Volume', 'Replicate Number', 'JSON'));
-        checkAnalysisResult$result <- checkAnalysis(samplesList$list, samplemetadata$samplemetadata)
+        # req(samplemetadata())
+        if (!is.null(input$samples_datatable)) {
+          samples <- jsonlite::fromJSON(input$samples_datatable)
+          samplesList$list <- as.data.table(samples)
+          setnames(samplesList$list, new = c('Item ID In Folder', 'ID', 'Type', 'Sample Type', 'Name', 'Description', 'Well Position', 'Acquisition Run Time', 'Injection Volume', 'Replicate Number', 'JSON'))
+          checkAnalysisResult$result <- checkAnalysis(samplesList$list, mt_samplemetadata$samplemetadata)
+          
+        } else {
+          samples <- rv$samples_list
+          samplesList$list <- as.data.table(samples)
+          samplenames = samplesList$list[,c("sampleName")]
+          smpmetadata = mt_samplemetadata$samplemetadata
+          checkAnalysisResult$result <- checkAnalysis(samplenames, smpmetadata)
+         }
+
         list <- samplesList$list
         res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
         setDT(res)
