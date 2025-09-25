@@ -773,6 +773,7 @@ observeEvent(mt_samplemetadata$samplemetadata, {
   )
 
   output$sampleselection <- renderUI({
+    req(mt_samplelist())
     pickerInput(
       inputId = "sampleselection",
       label = "Select sample(s) to keep",
@@ -792,6 +793,7 @@ observeEvent(mt_samplemetadata$samplemetadata, {
   })
 
   preprocess_modifiedmt <- reactive({
+    req(mt_dataTable())
     selectedsampledata <- mt_dataTable()[[1]][, noquote(input$sampleselection), with=F]
     selectedsampledata <- cbind(mt_dataTable()[[2]][,1], selectedsampledata)
     dtstack <- melt(selectedsampledata, id=c("PrimaryId"))
@@ -809,11 +811,15 @@ observeEvent(mt_samplemetadata$samplemetadata, {
     # reorder datatable to match samplemetadata order
     data.table::setcolorder(newdatamatrix, samplemetadata$SampleName)
     modifieddt = list(newdatamatrix, newvariablemetadata, samplemetadata)
-  })
+  }) %>%
+    debounce(500)
+
   output$markernumberbeforefiltration <- renderText({
+    req(mt_dataTable())
     mt_dataTable()[[1]][,.N]
   })
   output$markernumberafterfiltration <- renderText({
+    req(mt_dataTable())
     req(input$sampleselection)
     preprocess_modifiedmt()[[2]][,.N]
   })
@@ -840,7 +846,8 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
     req(mt_dataTable())
     mt = mt_dataTable()
     submt = substractblank(mt, preprocess_selectedblanksample())
-  })
+  }) %>%
+    debounce(500)
 
   output$markernumberbeforesub <- renderText({
     mt_dataTable()[[1]][,.N]
@@ -864,12 +871,17 @@ saveMt("Modified markertable", reactive(paste0("Threshold filtration at ", input
 
   preprocess_normalizedmt <- reactive({
     if (input$normalizationmethod == 1) {
-      dt = ISNormalization(cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]]), input$normalizationisid)
-    }
+      ISmarker = input$normalizationisid
+      dt = ISNormalization(cbind(mt_dataTable()[[2]][,1], mt_dataTable()[[1]]), ISmarker)
+      # delete IS marker from list of markers in variable metadata
+      variablemetadata = mt_dataTable()[[2]]
+      variablemetadata = variablemetadata[!(variablemetadata$PrimaryId %in% ISmarker),]
+      }
     if (input$normalizationmethod == 2) {
       dt = TINormalization(mt_dataTable()[[1]])
+      variablemetadata = mt_dataTable()[[2]]
     }
-    normalizeddt = list(dt, mt_dataTable()[[2]], mt_dataTable()[[3]])
+    normalizeddt = list(dt, variablemetadata, mt_dataTable()[[3]])
     return(normalizeddt)
   })
 

@@ -53,6 +53,8 @@ substractblank <- function(mt, blanksample){
       dtsub = dtsub[, -(1:ncol(variablemetadata))]
     }
   }
+  #remove blank samples columns
+  dtsub = dtsub[, (blanksample):=NULL]
   submt = list(dtsub, variablemetadata, samplemetadata)
   return(submt)
 }
@@ -71,17 +73,25 @@ substractblank <- function(mt, blanksample){
 
 # normalizing by intensity of Internal Standard
 ISNormalization <- function(dt, ISmarker){
+  # separate PrimaryId column
+  PrimaryIds <- dt[,"PrimaryId"]
   # creates NaN values when dividing 0 by 0:
   tdtnorm <- as.data.table(mapply('/', dt[,2:ncol(dt)], dt[PrimaryId == ISmarker,2:ncol(dt)]))
   setnafill(tdtnorm, fill = 0)
   # rounding digits to limit the size of the exported csv table.
   tdtnorm = round(tdtnorm, 6)
   #tdtnorm <- cbind(dt[,1:5],tdtnorm)
+  # remove IS marker to avoid bugs in statistics (e.g. PCA scaling) due to zero variance
+  tdtnorm <- cbind(PrimaryIds, tdtnorm)
+  tdtnorm <- tdtnorm[!(tdtnorm$PrimaryId %in% ISmarker),]
+  #remove PrimaryId column
+  tdtnorm <- tdtnorm[,-1]
   return(tdtnorm)
 }
 # normalizing by total intensity of sample
 TINormalization <- function(dt){
   tdtnorm <- as.data.table(mapply('/', dt, colSums(dt)))
+  setnafill(tdtnorm, fill = 0)
   tdtnorm = round(tdtnorm, 6)
   #tdtnorm <- cbind(dt[,1:5],tdtnorm)
   return(tdtnorm)
