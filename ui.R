@@ -75,7 +75,8 @@ ui <- dashboardPage(skin = "blue",
                                                                                                                                       ),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Summary statistics", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
-                            menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
+                                    menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
+                                   menuSubItem("Fold change", tabName = "foldchange", icon = icon("stats", lib = "glyphicon")),
 						    menuSubItem("Correlations", tabName = "correlations", icon = icon("chart-line")),
                 menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
                         	menuSubItem("3D PCA", tabName = "3dpca", icon = icon("stats", lib = "glyphicon")),
@@ -85,7 +86,7 @@ ui <- dashboardPage(skin = "blue",
                       menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone"))
                       ),
 						tags$div(
-						  tags$p("v0.7.1", style="position:relative;padding-left:10%;color:#b8c7ce"),
+						  tags$p("v0.9.1", style="position:relative;padding-left:10%;color:#b8c7ce"),
 						  style = "position:fixed;bottom:0;width:230px"
 						        )
 
@@ -599,7 +600,7 @@ ui <- dashboardPage(skin = "blue",
                                                   )
 								          )
 								        ),
-
+                                        # group comparisons
 								tabItem(tabName = "comparison",
 								        fluidRow(
                                             column(
@@ -643,25 +644,28 @@ ui <- dashboardPage(skin = "blue",
                                           )
                                       )
                                   ),
+                                  # fold change
+                                  tabItem(tabName = "foldchange",
+                                  fluidRow(
+                                      column(
+                                          width = 3,
+                                          box(width=12,
+                                            title = "Fold change analysis"
+                                        )
+                                    ),
+                                    column(
+                                        width = 9,
+                                        box(width = 12,
+                                            title = "Fold change results",
+                                            tableOutput("fcresults"),
+                                            dataTableOutput("fcresults2"), hr(),
+                                            # jqui_resizable(plotOutput("comparisonplot", height = 500)),
+                                            # downloadButton("grpcomp_plot", "Download plot as svg (vector format)")
+                                        )
+                                    )
+                                )
 
-								       # ),
-								        #      collapsible = TRUE,
-								              #textInput("threshold", label = "Value of threshold used to filter lowest peaks", value = "Enter threshold value"),
-								         #     sliderInput("threshold", "Value of threshold used to filter lowest peaks", min = 0, max = 100000,
-								          #                value = 0, step = 0.1, round = 0),
-
-								           #   selectInput("xaxis", label = h4("X axis"),
-								            #              choices = list("m/z", "RetentionTime", "DriftTime"),
-								            #              selected = "RetentionTime"),
-								            #  selectInput("yaxis", label = h4("Y axis"),
-								            #              choices = list("m/z", "RetentionTime", "DriftTime"),
-								            #              selected = "m/z"),
-								            #  uiOutput("statsampleList"),
-								            #  hr(),
-								            #  actionButton("statplot", "New plot")
-								        #  ),
-								        #)
-								#), #end tabItem
+                              ),
 
                                 # correlations
                                 tabItem(tabName = "correlations",
