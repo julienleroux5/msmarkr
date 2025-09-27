@@ -1506,6 +1506,35 @@ markersNbplotObj <- reactive({
       dev.off()
 })
 
+# Group comparison
+# ---
+
+    output$fcGroupList1 <- renderUI({
+      selectizeInput(
+        'fcGroupList1', 'Select sample(s) in group 1', choices = mt_samplelist(), multiple = TRUE
+      )
+    })
+    output$fcGroupList2 <- renderUI({
+      selectizeInput(
+        'fcGroupList2', 'Select sample(s) in group 2', choices = mt_samplelist(), multiple = TRUE
+      )
+    })
+    fcValues <- reactive({
+      req(input$fcGroupList1)
+      req(input$fcGroupList2)
+       fcValuesCalc(mt_dataTable(), input$fcGroupList1, input$fcGroupList2)
+    })
+
+    fcValuesNb <- reactive({
+      nrow(fcValues())
+    })
+    output$fcValuesNb <- renderText({
+      fcValuesNb()
+    })
+    output$fcplot <- renderPlotly({
+      fcPlotGen(fcValues())
+    })
+
 # Correlations
 # ---
 

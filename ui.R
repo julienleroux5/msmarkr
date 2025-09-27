@@ -30,6 +30,7 @@ library(UpSetR)
 library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
+library(ggplot2)
 source("loadData.R")
 options(shiny.port = 5424)
 source("kendrick.R")
@@ -41,6 +42,7 @@ source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
 source("groupComparison.R")
+source("foldChange.R")
 source("mtComparison.R")
 source("modules.R")
 
@@ -650,17 +652,31 @@ ui <- dashboardPage(skin = "blue",
                                       column(
                                           width = 3,
                                           box(width=12,
-                                            title = "Fold change analysis"
+                                            title = "Fold change analysis",
+                                            p("Select two samples or groups of samples to compare the changes in markers intensities (e.g., before/after treatment)."),
+                                            uiOutput("fcGroupList1"),
+                                            uiOutput("fcGroupList2")
                                         )
                                     ),
                                     column(
                                         width = 9,
                                         box(width = 12,
                                             title = "Fold change results",
+                                            p("Number of markers present in at least one group:", textOutput("fcValuesNb", inline = T)),
+                                            p("Fold change value is the ratio of intensities between Group2 and Group1."),
+                                            p("Markers are categorized as follows:"),
+                                            tags$ul(
+                                                tags$li("Consistent: fold change value < 2 and > 0.5"),
+                                                tags$li("Eliminated: fold change value < 0.2"),
+                                                tags$li("Decreased: fold change value < 0.5 and > 0.2"),
+                                                tags$li("Increased: fold change value < 5 and > 2"),
+                                                tags$li("Formed: fold change value >= 5")
+                                            ),
                                             tableOutput("fcresults"),
-                                            dataTableOutput("fcresults2"), hr(),
-                                            # jqui_resizable(plotOutput("comparisonplot", height = 500)),
-                                            # downloadButton("grpcomp_plot", "Download plot as svg (vector format)")
+                                            jqui_resizable(plotlyOutput("fcplot", height = 500)),
+                                            downloadButton("fc_plot", "Download plot as svg (vector format)"),
+                                            p("Properties of each category:"),
+                                            dataTableOutput("fcresults2"), hr()
                                         )
                                     )
                                 )
