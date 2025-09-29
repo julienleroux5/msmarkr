@@ -673,11 +673,19 @@ ui <- dashboardPage(skin = "blue",
                                                 tags$li("Increased: fold change value < 5 and > 2"),
                                                 tags$li("Formed: fold change value >= 5")
                                             ),
-                                            tableOutput("fcresults"),
-                                            jqui_resizable(plotlyOutput("fcplot", height = 500)),
-                                            downloadButton("fc_plot", "Download plot as svg (vector format)"),
+                                            fluidRow(
+                                              column(width = 6,
+                                                            jqui_resizable(plotlyOutput("fcplot", height = 500)),
+                                                     downloadSvgButton("fcPlot", "Download plot as svg (vector format)")
+                                              ),
+                                              column(width = 6,
+                                                     dataTableOutput("fcresults"),
+                                                     downloadCsvButton("fc_results_table", "Download table as csv file")
+                                              )
+                                            ),
+                                            hr(),
                                             p("Properties of each category:"),
-                                            dataTableOutput("fcresults2"), hr()
+                                            dataTableOutput("fcresults2")
                                         )
                                     )
                                 )

@@ -1531,10 +1531,21 @@ markersNbplotObj <- reactive({
     output$fcValuesNb <- renderText({
       fcValuesNb()
     })
-    output$fcplot <- renderPlotly({
+    fcPlotlyObj <- reactive({
       fcPlotGen(fcValues())
     })
-
+    output$fcplot <- renderPlotly({
+      fcPlotlyObj()
+    })
+    downloadSvgPlot("fcPlot", fcPlotlyObj)
+    
+    output$fcresults <- renderDT(
+      fcValues(),
+      filter = "top",
+      options = list(scrollX = TRUE),
+      selection = "single"
+    )
+    downloadCsvTable("fc_results_table", fcValues)
 # Correlations
 # ---
 
