@@ -56,9 +56,9 @@ fcValuesCalc <- function(mt, group1, group2) {
 
 fcPlotGen <- function(t) {
   g <- ggplot(t, aes(fcclass, fill=factor(fcclass)))
-  ggplotly(g + geom_bar() + theme_light() + theme(axis.title.x=element_blank(), legend.position="none") + scale_fill_brewer(palette="Spectral", direction = -1))
+  ggplotly(g + geom_bar() + geom_text(stat = "count", aes(label = after_stat(count), y = after_stat(count)+100), position = position_dodge(width = 0.9)) + labs(y = "count") + theme_light() + theme(axis.title.x=element_blank(), legend.position="none") + scale_fill_brewer(palette="Spectral", direction = -1))
 }
 
 
 
-  c = t |> count(fcclass)
+ # c = t |> count(fcclass)
