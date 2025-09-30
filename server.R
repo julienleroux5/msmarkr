@@ -1538,7 +1538,7 @@ markersNbplotObj <- reactive({
       fcPlotlyObj()
     })
     downloadSvgPlot("fcPlot", fcPlotlyObj)
-    
+
     output$fcresults <- renderDT(
       fcValues(),
       filter = "top",
@@ -1546,6 +1546,24 @@ markersNbplotObj <- reactive({
       selection = "single"
     )
     downloadCsvTable("fc_results_table", fcValues)
+
+    # Properties of fc markers
+    fcmzPlotlyObj <- reactive({
+       fcpropPlot(fcValues(), "mz", input$fcpropplottype)
+    })
+    output$fcmzPlotly <- renderPlotly({
+        fcmzPlotlyObj()
+    })
+    downloadSvgPlot("fcmzPlot", fcmzPlotlyObj)
+
+    fcrtPlotlyObj <- reactive({
+      fcpropPlot(fcValues(), "RetentionTime", input$fcpropplottype)
+    })
+    output$fcrtPlotly <- renderPlotly({
+        fcrtPlotlyObj()
+    })
+    downloadSvgPlot("fcrtPlot", fcrtPlotlyObj)
+
 # Correlations
 # ---
 

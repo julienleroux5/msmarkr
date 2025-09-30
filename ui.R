@@ -32,6 +32,7 @@ library(Rdisop)
 library(Morpho)
 library(ggplot2)
 library(forcats)
+library(ggpubr)
 source("loadData.R")
 options(shiny.port = 5424)
 source("kendrick.R")
@@ -656,7 +657,10 @@ ui <- dashboardPage(skin = "blue",
                                             title = "Fold change analysis",
                                             p("Select two samples or groups of samples to compare the changes in markers intensities (e.g., before/after treatment)."),
                                             uiOutput("fcGroupList1"),
-                                            uiOutput("fcGroupList2")
+                                            uiOutput("fcGroupList2"),
+                                            selectInput("fcpropplottype", label = "Type of plot for properties (density or histogram)",
+                                                       choices = list("density" = 1, "histogram" = 2),
+                                                       selected = 1)
                                         )
                                     ),
                                     column(
@@ -675,7 +679,7 @@ ui <- dashboardPage(skin = "blue",
                                             ),
                                             fluidRow(
                                               column(width = 6,
-                                                            jqui_resizable(plotlyOutput("fcplot", height = 500)),
+                                                     jqui_resizable(plotlyOutput("fcplot", height = 500)),
                                                      downloadSvgButton("fcPlot", "Download plot as svg (vector format)")
                                               ),
                                               column(width = 6,
@@ -685,7 +689,17 @@ ui <- dashboardPage(skin = "blue",
                                             ),
                                             hr(),
                                             p("Properties of each category:"),
-                                            dataTableOutput("fcresults2")
+                                            dataTableOutput("fcresults2"),
+                                            fluidRow(
+                                              column(width = 6,
+                                                     jqui_resizable(plotlyOutput("fcmzPlotly", height = 500)),
+                                                     downloadSvgButton("fcmzPlot", "Download plot as svg (vector format)")
+                                              ),
+                                              column(width = 6,
+                                                     jqui_resizable(plotlyOutput("fcrtPlotly", height = 500)),
+                                                     downloadSvgButton("fcrtPlot", "Download plot as svg (vector format)")
+                                              )
+                                            )
                                         )
                                     )
                                 )

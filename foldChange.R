@@ -59,6 +59,33 @@ fcPlotGen <- function(t) {
   ggplotly(g + geom_bar() + geom_text(stat = "count", aes(label = after_stat(count), y = after_stat(count)+100), position = position_dodge(width = 0.9)) + labs(y = "count") + theme_light() + theme(axis.title.x=element_blank(), legend.position="none") + scale_fill_brewer(palette="Spectral", direction = -1))
 }
 
+fcpropPlot <- function(fcvalues, var, type) {
+  fc = fcvalues
 
+  fc1 = fc[fcclass == "consistent", .(PrimaryId)]
+  fc1s = subset(mt[[2]],PrimaryId %in% fc1$PrimaryId)
+  fc1s$cat = "consistent"
 
- # c = t |> count(fcclass)
+  fc2 = fc[fcclass == "eliminated", .(PrimaryId)]
+  fc2s = subset(mt[[2]],PrimaryId %in% fc2$PrimaryId)
+  fc2s$cat = "eliminated"
+
+  fc3 = fc[fcclass == "formed", .(PrimaryId)]
+  fc3s = subset(mt[[2]],PrimaryId %in% fc3$PrimaryId)
+  fc3s$cat = "formed"
+
+  df = rbind(fc1s, fc2s, fc3s)
+
+  if (type == 1) {
+    g = ggdensity(df, x = var,
+          add = "mean", rug = TRUE,
+          color = "cat", fill = "cat",
+          palette = c("#00AFBB", "#E7B800", "#FC4E07"))
+  } else {
+    if (var == "RetentionTime") {bw = 2} else {bw = 50}
+    var = sym(var)
+    g = ggplot(df, aes(x=!!var, fill=cat)) +
+      geom_histogram(binwidth=bw, position="dodge")
+  }
+return(ggplotly(g))
+}
