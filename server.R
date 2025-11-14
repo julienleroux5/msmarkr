@@ -1879,7 +1879,7 @@ output$cor_correlatedMarkerTable = renderDT(
               dt <- dt[rowSums(abs(dt[, -1]))>0, ]
               remainingmarkers <- dt[,PrimaryId]
               variables <- variableMetadata()[PrimaryId %in% remainingmarkers,]
-            statdt <- dt[,input$pcaSamples, with=F]
+            statdt <- dt[,input$pca3dSamples, with=F]
             statdt <- list(statdt, variables)
             return(statdt)
           })
