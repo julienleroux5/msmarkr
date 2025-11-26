@@ -47,6 +47,7 @@ source("groupComparison.R")
 source("foldChange.R")
 source("mtComparison.R")
 source("modules.R")
+source("degradationProducts.R") 
 
 jsfile1 <- "www/googleload.js"
 jsfile2 <- "https://www.gstatic.com/charts/loader.js"
@@ -60,18 +61,18 @@ ui <- dashboardPage(skin = "blue",
                         color = "white",
                         image = "logo.svg",
                       )
-                      ),
-                      dashboardSidebar(
-
+                    ),
+                    dashboardSidebar(
+                      
                       sidebarMenu(
                         menuItem("Welcome", tabName = "welcome", icon = icon("home")),
                         menuItem("Input Raw data", tabName = "inputrawdata", icon = icon("file-import")),
                         menuItemOutput("markertables"),
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
                         menuItem("Connect to UNIFI API", tabName = "unificonnect", icon = icon("plug")),
-						menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
-												  #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
-												   #      ),
+                        menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
+                        #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
+                        #      ),
                         menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("chart-bar")),
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("chart-bar"))
@@ -95,21 +96,21 @@ ui <- dashboardPage(skin = "blue",
 						        )
 
                     ),
-
+                    
                     ## Body content
                     dashboardBody(
-											# includeScript(jsfile2),
-											# tags$head(tags$script(src = jsfile1)),
+                      # includeScript(jsfile2),
+                      # tags$head(tags$script(src = jsfile1)),
                       tags$head(tags$script(src="jstree.js")),
                       tags$link(rel = "stylesheet", type = "text/css", href = "style.min.css"),
-
-
-											useShinyjs(),
-                                            extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
-                                            extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
-											extendShinyjs(script = "dtccsconversion.js", functions = c("convertDt")),
-                                            # clickable valueBox inspired from https://stackoverflow.com/questions/37169039/direct-link-to-tabitem-with-r-shiny-dashboard
-                                            tags$script(HTML("
+                      
+                      
+                      useShinyjs(),
+                      extendShinyjs(script = "auth.js", functions = c("getToken", "useToken")),
+                      extendShinyjs(script = "explorer.js", functions = c("loadFolders", "loadSamples", "loadComponents", "loadSpectra", "loadChrom", "loadChromData")),
+                      extendShinyjs(script = "dtccsconversion.js", functions = c("convertDt")),
+                      # clickable valueBox inspired from https://stackoverflow.com/questions/37169039/direct-link-to-tabitem-with-r-shiny-dashboard
+                      tags$script(HTML("
                                             var openTab = function(tabName){
                                               $('a', $('.sidebar')).each(function() {
                                                 if(this.getAttribute('data-value') == tabName) {
@@ -118,31 +119,31 @@ ui <- dashboardPage(skin = "blue",
                                               });
                                             }
                                           ")),
-											# tags$head(tags$script(src = jsfile2)),
-											# tags$head(tags$script(src = jsfile3)),
-											# tags$head(includeScript(jsfile1)),
+                      # tags$head(tags$script(src = jsfile2)),
+                      # tags$head(tags$script(src = jsfile3)),
+                      # tags$head(includeScript(jsfile1)),
                       tabItems(
                         # First tab content: welcome page
                         tabItem(tabName = "welcome",
-                            fluidRow(
-                                box(
-                                title = "Welcome to the marker app",
-                                width = 12,
-                                #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
-                                status = "primary",
-                                p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses. It uses the", em("data.table"), "package for fast computing."),
-                                p(strong("Tables of markers"), "can be modified (e.g., filtered, normalized or substracted) and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
-                                p("If available, the app can be connected to the Unifi API to retrieve CCS values by conversion of the Drift Time values."),
-                                p(strong("Figures"), "can be saved as ", strong(".png files"), "directly with the plotly option in the legend, or exported as ", strong(".svg files"), "for further editing in a vector drawing software."),
-                                p("Results of ", strong("statistical analyses"), "(PCA, OPLS-DA) can be exported as ", strong(".RDS files"), "to import them later in R for further visualization or processing."),
-                                br(),
-                                a(
-                                valueBox("Start", "Load some data!", icon = icon("download"), color = "lightblue")
-                                , onclick = "openTab('inputrawdata')", href="#")
-                            )
-                            )
-                    ),
-                    # second tab: importation of raw marker table
+                                fluidRow(
+                                  box(
+                                    title = "Welcome to the marker app",
+                                    width = 12,
+                                    #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
+                                    status = "primary",
+                                    p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses. It uses the", em("data.table"), "package for fast computing."),
+                                    p(strong("Tables of markers"), "can be modified (e.g., filtered, normalized or substracted) and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
+                                    p("If available, the app can be connected to the Unifi API to retrieve CCS values by conversion of the Drift Time values."),
+                                    p(strong("Figures"), "can be saved as ", strong(".png files"), "directly with the plotly option in the legend, or exported as ", strong(".svg files"), "for further editing in a vector drawing software."),
+                                    p("Results of ", strong("statistical analyses"), "(PCA, OPLS-DA) can be exported as ", strong(".RDS files"), "to import them later in R for further visualization or processing."),
+                                    br(),
+                                    a(
+                                      valueBox("Start", "Load some data!", icon = icon("download"), color = "lightblue")
+                                      , onclick = "openTab('inputrawdata')", href="#")
+                                  )
+                                )
+                        ),
+                        # second tab: importation of raw marker table
                         tabItem(tabName = "inputrawdata",
                                 fluidRow(
                                   box(
@@ -155,13 +156,13 @@ ui <- dashboardPage(skin = "blue",
                                     "Input marker table must be either:", br(),
                                     tags$ul(
                                       tags$li("a CSV file exported from UNIFI. It should contain:"),
-																		  tags$ul(
-																			  tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
-                                    	  tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample. CCS values can also be present if exported previously from the app.")
-																		  ),br(),
-																		  tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
+                                      tags$ul(
+                                        tags$li("as columns: names of samples, group ID of samples, and names (ID) of all markers"),
+                                        tags$li("as lines: m/z, RetentionTime, DriftTime, Comment, and intensity values of each marker for each sample. CCS values can also be present if exported previously from the app.")
+                                      ),br(),
+                                      tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
                                       tags$li("an RDS file exported from a featureGroups object (S4) created in R with the patRoon package. It should contain:"),
-																		  tags$ul(
+                                      tags$ul(
                                         tags$li("a ",tags$i("groups")," slot containing intensity values of each marker for each sample"),
                                         tags$li("an ",tags$i("analysisInfo")," slot containing sample names (\"analysis\") and group IDs (\"group\")"),
                                         tags$li("a ",tags$i("groupInfo")," slot containing m/z (\"mzs\") and Retention time (\"rts\") values of all markers")
@@ -198,13 +199,13 @@ ui <- dashboardPage(skin = "blue",
 
                                   ),
                                   box(
-																		title = "Information about imported marker table",
-																		width = 12,
-																		collapsible = TRUE,
+                                    title = "Information about imported marker table",
+                                    width = 12,
+                                    collapsible = TRUE,
                                     "Name:", textOutput("mtname", inline = T), br(),
-																		"Number of markers:", textOutput("markernumber"),
-																		"Number of samples:", textOutput("samplenumber"),
-                                                                        br(),
+                                    "Number of markers:", textOutput("markernumber"),
+                                    "Number of samples:", textOutput("samplenumber"),
+                                    br(),
                                     infoBoxOutput("importationInfobox")
                                   )
                                 )
@@ -293,18 +294,18 @@ ui <- dashboardPage(skin = "blue",
 												              p("Number of markers after filtration:", textOutput("markernumberafter")),br(),
                                       p(strong("Download the filtered marker table as a CSV file compatible with reimportation in the app, or save it to the memory for further processing")),
                                       p("Once saved into the memory, the filtered marker table can be selected in the ", em("Available marker tables"), " panel"),
-												              downloadMtButton("filteredreplicates","Download as csv file"),
-                                                              saveMtButton("Filtered markertable", "Save markertable in memory"),
-                                                              htmlOutput("Filtered markertable-savemt", inline = T)
-												          ),
-												          box(width = 12,
-												              title = "Blank substraction",
-												              status = "primary",
-                                                              collapsible = T,
-												              p("Blank substraction by removing all markers present in blank samples."),
-												              uiOutput("blankSamplesSelection"),
+                                      downloadMtButton("filteredreplicates","Download as csv file"),
+                                      saveMtButton("Filtered markertable", "Save markertable in memory"),
+                                      htmlOutput("Filtered markertable-savemt", inline = T)
+                                  ),
+                                  box(width = 12,
+                                      title = "Blank substraction",
+                                      status = "primary",
+                                      collapsible = T,
+                                      p("Blank substraction by removing all markers present in blank samples."),
+                                      uiOutput("blankSamplesSelection"),
                                       p("Number of markers before substraction:", textOutput("markernumberbeforesub")),
-							          p("Number of markers after substraction:", textOutput("markernumberaftersub")),br(),
+                                      p("Number of markers after substraction:", textOutput("markernumberaftersub")),br(),
                                       downloadMtButton("substracted","Download as csv file"),
                                       saveMtButton("Blank-substracted markertable", "Save markertable in memory"),
                                       htmlOutput("Blank-substracted markertable-savemt", inline = T)
@@ -1084,7 +1085,250 @@ ui <- dashboardPage(skin = "blue",
                                                       ) # end box 2
                                                   ) # end column
                                               ) # end fluidRow
-                                               ) # end tabItem
+                                               ), # end tabItem
+
+
+                                                # DEGRADATION PRODUCTS TABITEM (MODIFIÉ AVEC 3 MODES)
+                        tabItem(tabName = "degradation",
+                                fluidRow(
+                                  column(
+                                    width = 3,
+                                    box(
+                                      width = 12,
+                                      title = "Degradation Product Search",
+                                      status = "primary",
+                                      collapsible = TRUE,
+                                      
+                                      h4("📊 Comparison Mode"),
+                                      radioButtons("deg_comparison_mode",
+                                                   label = NULL,
+                                                   choices = list(
+                                                     "Intra-table (Sample vs Sample)" = 1,
+                                                     "Inter-table (Specific Samples)" = 2,
+                                                     "Table vs Table (All samples average)" = 3
+                                                   ),
+                                                   selected = 1),
+                                      
+                                      hr(),
+                                      
+                                      # MODE 1: Intra-table
+                                      conditionalPanel(
+                                        "input.deg_comparison_mode == 1",
+                                        h4("1. Select Table & Samples"),
+                                        
+                                        radioButtons("deg_mode1_table_type", 
+                                                     label = "Table source:",
+                                                     choices = list("From memory" = 1, "Import CSV" = 2),
+                                                     selected = 1,
+                                                     inline = TRUE),
+                                        
+                                        conditionalPanel("input.deg_mode1_table_type == 1",
+                                                         uiOutput("deg_mode1_table_choice")
+                                        ),
+                                        conditionalPanel("input.deg_mode1_table_type == 2",
+                                                         fileInput("deg_mode1_file", NULL,
+                                                                   accept = c("text/csv", "text/comma-separated-values,text/plain", ".csv"))
+                                        ),
+                                        
+                                        uiOutput("deg_mode1_sample1_choice"),
+                                        htmlOutput("deg_mode1_count1"),
+                                        uiOutput("deg_mode1_sample2_choice"),
+                                        htmlOutput("deg_mode1_count2"),
+                                        
+                                        textOutput("deg_mode1_info")
+                                      ),
+                                      
+                                      # MODE 2: Inter-table avec échantillons
+                                      conditionalPanel(
+                                        "input.deg_comparison_mode == 2",
+                                        h4("1. Select Tables & Samples"),
+                                        
+                                        strong("Reference Table:"),
+                                        radioButtons("deg_mode2_table1_type", 
+                                                     label = NULL,
+                                                     choices = list("From memory" = 1, "Import CSV" = 2),
+                                                     selected = 1,
+                                                     inline = TRUE),
+                                        
+                                        conditionalPanel("input.deg_mode2_table1_type == 1",
+                                                         uiOutput("deg_mode2_table1_choice")
+                                        ),
+                                        conditionalPanel("input.deg_mode2_table1_type == 2",
+                                                         fileInput("deg_mode2_file1", NULL,
+                                                                   accept = c("text/csv", "text/comma-separated-values,text/plain", ".csv"))
+                                        ),
+                                        
+                                        uiOutput("deg_mode2_sample1_choice"),
+                                        htmlOutput("deg_mode2_count1"),
+                                        
+                                        hr(),
+                                        
+                                        strong("Comparison Table:"),
+                                        radioButtons("deg_mode2_table2_type", 
+                                                     label = NULL,
+                                                     choices = list("From memory" = 1, "Import CSV" = 2),
+                                                     selected = 1,
+                                                     inline = TRUE),
+                                        
+                                        conditionalPanel("input.deg_mode2_table2_type == 1",
+                                                         uiOutput("deg_mode2_table2_choice")
+                                        ),
+                                        conditionalPanel("input.deg_mode2_table2_type == 2",
+                                                         fileInput("deg_mode2_file2", NULL,
+                                                                   accept = c("text/csv", "text/comma-separated-values,text/plain", ".csv"))
+                                        ),
+                                        
+                                        uiOutput("deg_mode2_sample2_choice"),
+                                        htmlOutput("deg_mode2_count2"),
+                                        
+                                        textOutput("deg_mode2_info")
+                                      ),
+                                      
+                                      # MODE 3: Table vs Table (existant)
+                                      conditionalPanel(
+                                        "input.deg_comparison_mode == 3",
+                                        h4("1. Select Tables"),
+                                        
+                                        strong("Reference Table (Parent Compounds):"),
+                                        p("All samples will be averaged.", 
+                                          style = "font-size: 0.85em; color: gray; font-style: italic;"),
+                                        radioButtons("deg_source_type", 
+                                                     label = NULL,
+                                                     choices = list("From memory" = 1, "Import CSV" = 2),
+                                                     selected = 1,
+                                                     inline = TRUE),
+                                        
+                                        conditionalPanel("input.deg_source_type == 1",
+                                                         uiOutput("deg_source_table_choice")
+                                        ),
+                                        conditionalPanel("input.deg_source_type == 2",
+                                                         fileInput("deg_fi_source_table", NULL,
+                                                                   accept = c("text/csv", "text/comma-separated-values,text/plain", ".csv"))
+                                        ),
+                                        textOutput("deg_source_info"),
+                                        
+                                        hr(),
+                                        
+                                        strong("Comparison Table (Search Space):"),
+                                        p("All samples will be averaged.", 
+                                          style = "font-size: 0.85em; color: gray; font-style: italic;"),
+                                        radioButtons("deg_destination_type", 
+                                                     label = NULL,
+                                                     choices = list("From memory" = 1, "Import CSV" = 2),
+                                                     selected = 1,
+                                                     inline = TRUE),
+                                        
+                                        conditionalPanel("input.deg_destination_type == 1",
+                                                         uiOutput("deg_destination_table_choice")
+                                        ),
+                                        conditionalPanel("input.deg_destination_type == 2",
+                                                         fileInput("deg_fi_destination_table", NULL,
+                                                                   accept = c("text/csv", "text/comma-separated-values,text/plain", ".csv"))
+                                        ),
+                                        textOutput("deg_destination_info")
+                                      ),
+                                      
+                                      hr(),
+                                      
+                                      h4("2. Search Parameters"),
+                                      numericInput("deg_mass_tolerance", 
+                                                   "Mass tolerance (ppm):", 
+                                                   value = 10, 
+                                                   min = 1, 
+                                                   max = 100, 
+                                                   step = 1),
+                                      
+                                      checkboxInput("deg_use_rt_filter", 
+                                                    "Enable RT filter (optional)", 
+                                                    value = FALSE),
+                                      conditionalPanel("input.deg_use_rt_filter == true",
+                                                       sliderInput("deg_rt_tolerance",
+                                                                   "RT tolerance (± minutes):",
+                                                                   min = 0.1,
+                                                                   max = 10,
+                                                                   value = 2,
+                                                                   step = 0.1),
+                                                       p("⚡ RT filter is optimized but may slow down search", 
+                                                         style = "font-size: 0.85em; color: orange; font-style: italic;")
+                                      ),
+                                      
+                                      hr(),
+                                      
+                                      h4("3. Filter by Reaction"),
+                                      selectInput("deg_family_filter", 
+                                                  "Reaction family:",
+                                                  choices = c("All families", 
+                                                              "Dealkyl group",
+                                                              "Oxygen addition",
+                                                              "Reaction of carboxylic acid",
+                                                              "Reaction of amine",
+                                                              "Reaction of nitro/nitroso group",
+                                                              "Reaction of halides",
+                                                              "Reaction of sulfur",
+                                                              "Other reactions"),
+                                                  selected = "All families"),
+                                      conditionalPanel(
+                                        "input.deg_family_filter != 'All families'",
+                                        uiOutput("deg_transformation_filter")
+                                      ),
+                                      
+                                      hr(),
+                                      
+                                      actionButton("deg_search", "Search Degradation Products", 
+                                                   icon = icon("search"),
+                                                   class = "btn-primary btn-lg",
+                                                   style = "width: 100%;")
+                                    )
+                                  ),
+                                  column(
+                                    width = 9,
+                                    # Statistics boxes
+                                    fluidRow(
+                                      valueBoxOutput("deg_total_matches", width = 4),
+                                      valueBoxOutput("deg_top_family", width = 4),
+                                      valueBoxOutput("deg_avg_error", width = 4)
+                                    ),
+                                    
+                                    # Results table
+                                    box(
+                                      width = 12,
+                                      title = "Degradation Products Found",
+                                      status = "primary",
+                                      collapsible = TRUE,
+                                      withSpinner(dataTableOutput("deg_results_table")),
+                                      downloadCsvButton("deg_results", "Download results as CSV")
+                                    ),
+                                    
+                                    # ✅ MODIFICATION: Radar chart seulement si "All families"
+                                    conditionalPanel(
+                                      "input.deg_family_filter == 'All families'",
+                                      box(
+                                        width = 12,
+                                        title = "Distribution by Reaction Family",
+                                        status = "info",
+                                        collapsible = TRUE,
+                                        plotlyOutput("deg_radar_plot", height = "450px")
+                                      )
+                                    ),
+                                    
+                                    # ✅ MODIFICATION: Bar chart TOUJOURS VISIBLE (plus de conditionalPanel)
+                                    box(
+                                      width = 12,
+                                      title = "Top Transformations by Count",
+                                      status = "info",
+                                      collapsible = TRUE,
+                                      plotlyOutput("deg_bar_transformations", height = "400px")
+                                    ),
+                                    
+                                    # Scatter plot
+                                    box(
+                                      width = 12,
+                                      title = "m/z vs RT: Before → After Transformation",
+                                      status = "info",
+                                      collapsible = TRUE,
+                                      plotlyOutput("deg_scatter_plot", height = "500px")
+                                    )
+								        )
 								) #end tabItems
                                                                                                                               ) #end dashboardBody
                     ) #end dashboardPage

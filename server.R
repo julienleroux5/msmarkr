@@ -2513,4 +2513,11 @@ output$cmt_found_markers <- renderDT(
 # download handler for table of common markers
 downloadCsvTable("cmt_common_markers", reactive(cmtMarkerData$found_markers))
 
+
+
+# Degradation Products Module
+# ============================
+degradationProductsServer(input, output, session, 
+                          reactive(mt_list))
+
 } #end of server function
