@@ -1,7 +1,7 @@
 # degradationProducts.R
 # ======================
 # Module for searching degradation products in HRMS data
-# VERSION CORRIGÉE - Gestion d'erreurs améliorée
+# VERSION AMÉLIORÉE avec affichage stylé des informations
 
 library(data.table)
 library(dplyr)
@@ -128,7 +128,8 @@ search_degradation_products <- function(dataset1,
                                         use_rt_filter = FALSE,
                                         family_filter = "All families",
                                         transformation_filter = "All",
-                                        progress = NULL) {
+                                        progress = NULL,
+                                        suspect_masses = NULL) {
   
   trans_to_search <- copy(transformations_table)
   
@@ -145,6 +146,24 @@ search_degradation_products <- function(dataset1,
   if (nrow(trans_to_search) == 0) {
     warning("No transformations to search with current filters")
     return(data.table())
+  }
+  
+  if (!is.null(suspect_masses) && length(suspect_masses) > 0) {
+    dataset1_filtered <- data.table()
+    tolerance_da <- (suspect_masses * mass_tolerance) / 1e6
+    
+    for (i in seq_along(suspect_masses)) {
+      matches <- dataset1[mz >= (suspect_masses[i] - tolerance_da[i]) & 
+                            mz <= (suspect_masses[i] + tolerance_da[i])]
+      dataset1_filtered <- rbind(dataset1_filtered, matches)
+    }
+    
+    if (nrow(dataset1_filtered) == 0) {
+      warning("No markers found matching suspect masses")
+      return(data.table())
+    }
+    
+    dataset1 <- unique(dataset1_filtered)
   }
   
   dataset2 <- copy(dataset2)
@@ -241,7 +260,8 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     reference_table = NULL,
     comparison_table = NULL,
     ref_name = NULL,
-    comp_name = NULL
+    comp_name = NULL,
+    bar_chart_data = NULL
   )
   
   # ============================================================================
@@ -280,9 +300,39 @@ degradationProductsServer <- function(input, output, session, mt_list) {
                 selected = samples[min(2, length(samples))])
   })
   
-  output$deg_mode1_info <- renderText({
+  # ✅ FONCTIONNALITÉ 2 : Affichage stylé MODE 1
+  output$deg_mode1_info <- renderUI({
     req(deg_mode1_table())
-    paste("✓ Table contains", nrow(deg_mode1_table()[[1]]), "markers")
+    req(input$deg_mode1_sample1, input$deg_mode1_sample2)
+    
+    datamatrix <- deg_mode1_table()[[1]]
+    
+    n_ref <- sum(datamatrix[[input$deg_mode1_sample1]] > 0)
+    n_comp <- sum(datamatrix[[input$deg_mode1_sample2]] > 0)
+    
+    tagList(
+      div(
+        style = "background-color: #e8f4f8; padding: 12px; border-left: 4px solid #17a2b8; border-radius: 4px; margin-top: 10px;",
+        
+        div(style = "margin-bottom: 8px;",
+            icon("table", style = "color: #17a2b8; margin-right: 8px;"),
+            strong("Total markers:"), 
+            span(style = "color: #0056b3;", nrow(datamatrix))
+        ),
+        
+        div(style = "margin-bottom: 8px;",
+            icon("circle", style = "color: #28a745; margin-right: 8px; font-size: 0.7em;"),
+            strong("Reference:"), 
+            span(style = "color: #155724;", n_ref)
+        ),
+        
+        div(
+          icon("circle", style = "color: #007bff; margin-right: 8px; font-size: 0.7em;"),
+          strong("Comparison:"), 
+          span(style = "color: #004085;", n_comp)
+        )
+      )
+    )
   })
   
   # ============================================================================
@@ -340,10 +390,35 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     selectInput("deg_mode2_sample2", "Comparison sample:", choices = samples, selected = samples[1])
   })
   
-  output$deg_mode2_info <- renderText({
+  
+  output$deg_mode2_info <- renderUI({
     req(deg_mode2_table1(), deg_mode2_table2())
-    paste("✓ Table 1:", nrow(deg_mode2_table1()[[1]]), "markers | Table 2:", 
-          nrow(deg_mode2_table2()[[1]]), "markers")
+    req(input$deg_mode2_sample1, input$deg_mode2_sample2)
+    
+    n_ref <- sum(deg_mode2_table1()[[1]][[input$deg_mode2_sample1]] > 0)
+    n_comp <- sum(deg_mode2_table2()[[1]][[input$deg_mode2_sample2]] > 0)
+    
+    tagList(
+      div(
+        style = "background-color: #e8f4f8; padding: 12px; border-left: 4px solid #17a2b8; border-radius: 4px; margin-top: 10px;",
+        
+        div(style = "margin-bottom: 8px;",
+            icon("table", style = "color: #28a745; margin-right: 8px;"),
+            strong("Table 1:"), 
+            span(style = "color: #155724;", 
+                 nrow(deg_mode2_table1()[[1]]), " markers (",
+                 n_ref, " in ", input$deg_mode2_sample1, ")")
+        ),
+        
+        div(
+          icon("table", style = "color: #007bff; margin-right: 8px;"),
+          strong("Table 2:"), 
+          span(style = "color: #004085;", 
+               nrow(deg_mode2_table2()[[1]]), " markers (",
+               n_comp, " in ", input$deg_mode2_sample2, ")")
+        )
+      )
+    )
   })
   
   # ============================================================================
@@ -454,6 +529,45 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     return(dataset)
   }
   
+  suspect_masses_input <- reactive({
+    if (!input$deg_use_suspect_screening) return(NULL)
+    
+    if (input$deg_suspect_mode == 1) {
+      req(input$deg_suspect_mass_manual)
+      mass_text <- input$deg_suspect_mass_manual
+      
+      if (nchar(trimws(mass_text)) == 0) return(NULL)
+      
+      masses <- as.numeric(unlist(strsplit(mass_text, "[,;\\s]+")))
+      masses <- masses[!is.na(masses)]
+      
+      if (length(masses) == 0) return(NULL)
+      
+      return(masses)
+      
+    } else if (input$deg_suspect_mode == 2) {
+      req(input$deg_suspect_mass_file)
+      
+      suspect_file <- tryCatch({
+        fread(input$deg_suspect_mass_file$datapath)
+      }, error = function(e) {
+        showNotification("Error reading CSV file", type = "error")
+        return(NULL)
+      })
+      
+      if (is.null(suspect_file) || ncol(suspect_file) == 0) return(NULL)
+      
+      masses <- as.numeric(suspect_file[[1]])
+      masses <- masses[!is.na(masses)]
+      
+      if (length(masses) == 0) return(NULL)
+      
+      return(masses)
+    }
+    
+    return(NULL)
+  })
+  
   # ============================================================================
   # SEARCH EXECUTION
   # ============================================================================
@@ -493,6 +607,8 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     
     req(reference_data, comparison_data)
     
+    suspect_masses <- suspect_masses_input()
+    
     if (ref_name == comp_name && input$deg_comparison_mode != 1) {
       showNotification(
         "⚠️ Warning: Comparing same table with itself",
@@ -511,12 +627,18 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       ""
     }
     
+    suspect_text <- if (!is.null(suspect_masses)) {
+      paste0(" | Suspect screening: ", length(suspect_masses), " masses")
+    } else {
+      ""
+    }
+    
     showNotification(
       HTML(paste0(
         "🔎 <strong>Search started</strong><br>",
         "Reference: ", ref_name, " (", nrow(reference_data), " markers)<br>",
         "Comparison: ", comp_name, " (", nrow(comparison_data), " markers)<br>",
-        "Mass tolerance: ", input$deg_mass_tolerance, " ppm", rt_filter_text
+        "Mass tolerance: ", input$deg_mass_tolerance, " ppm", rt_filter_text, suspect_text
       )),
       type = "default",
       duration = 5
@@ -540,7 +662,8 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       use_rt_filter = input$deg_use_rt_filter,
       family_filter = family_filter,
       transformation_filter = transformation_filter,
-      progress = progress
+      progress = progress,
+      suspect_masses = suspect_masses
     )
     
     elapsed_time <- difftime(Sys.time(), start_time, units = "secs")
@@ -601,6 +724,9 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     }
     
     display_data <- copy(deg_results$data)
+    
+    display_data[, mass_error_ppm_exact := mass_error_ppm]
+    
     display_data[, `:=`(
       reference_mz = round(reference_mz, 5),
       reference_rt = round(reference_rt, 2),
@@ -613,19 +739,25 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       rt_difference = round(rt_difference, 2)
     )]
     
+    setcolorder(display_data, c(
+      "reference_id", "reference_mz", "reference_rt", "reference_intensity",
+      "product_id", "product_mz", "product_rt", "product_intensity",
+      "transformation", "family", "theoretical_mz", 
+      "mass_error_ppm", "mass_error_ppm_exact", "rt_difference"
+    ))
+    
     datatable(
       display_data,
       options = list(
         scrollX = TRUE,
         pageLength = 10,
         lengthMenu = list(c(10, 25, 50, 100, 500), c('10', '25', '50', '100', '500')),
-        order = list(list(11, 'asc')),
+        order = list(list(12, 'asc')),
         processing = TRUE,
         dom = 'Blfrtip',
         buttons = c('copy', 'csv', 'excel'),
         deferRender = TRUE,
-        stateSave = FALSE
-      ),
+        stateSave = FALSE),
       filter = 'top',
       rownames = FALSE,
       extensions = 'Buttons',
@@ -639,6 +771,12 @@ degradationProductsServer <- function(input, output, session, mt_list) {
           "✓ ", format(nrow(display_data), big.mark = ","), 
           " results found</em>"
         ))
+      ),
+      colnames = c(
+        "Reference ID", "Reference m/z", "Reference RT", "Reference Intensity",
+        "Product ID", "Product m/z", "Product RT", "Product Intensity",
+        "Transformation", "Family", "Theoretical m/z",
+        "Mass Error (ppm)", "Mass Error Exact (ppm)", "RT Difference"
       )
     ) %>%
       formatStyle(
@@ -649,11 +787,15 @@ degradationProductsServer <- function(input, output, session, mt_list) {
         )
       ) %>%
       formatStyle(
+        'mass_error_ppm_exact',
+        backgroundColor = styleColorBar(abs(display_data$mass_error_ppm_exact), 'lightcoral')
+      ) %>%
+      formatStyle(
         'rt_difference',
         backgroundColor = styleColorBar(display_data$rt_difference, 'lightblue')
       ) %>%
       formatStyle(
-        columns = c(1:13),
+        columns = c(1:14),
         fontSize = '12px'
       )
   })
@@ -775,6 +917,8 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     
     trans_counts <- deg_results$data[, .N, by = .(transformation, family)][order(-N)][1:min(15, .N)]
     
+    deg_results$bar_chart_data <- trans_counts
+    
     trans_counts[, hover_text := paste0(
       "Transformation: ", transformation, "\n",
       "Family: ", family, "\n",
@@ -803,6 +947,23 @@ degradationProductsServer <- function(input, output, session, mt_list) {
         legend = list(title = list(text = "<b>Reaction Family</b>"))
       )
   })
+  
+  output$`deg_bar_chart-csvexport` <- downloadHandler(
+    filename = function() {
+      paste("top_transformations_", gsub(" |/", "_", deg_results$ref_name), 
+            "_vs_", gsub(" |/", "_", deg_results$comp_name), "_", 
+            Sys.Date(), ".csv", sep = "")
+    },
+    content = function(file) {
+      if (!is.null(deg_results$bar_chart_data) && nrow(deg_results$bar_chart_data) > 0) {
+        showNotification("Preparing bar chart CSV file...", type = "default", duration = 2)
+        write.csv(deg_results$bar_chart_data, file, row.names = FALSE)
+        showNotification("✓ Bar chart CSV file ready!", type = "message", duration = 3)
+      } else {
+        showNotification("⚠️ No data available for export", type = "warning", duration = 3)
+      }
+    }
+  )
   
   output$deg_scatter_plot <- renderPlotly({
     if (is.null(deg_results$data) || nrow(deg_results$data) == 0) {

@@ -540,7 +540,7 @@ ui <- dashboardPage(skin = "blue",
                                                   )
 								        )
 								        ),
-																								# summary statistics
+								# summary statistics
 								tabItem(tabName = "basicstats",
 								        fluidRow(
                                             column(
@@ -751,9 +751,10 @@ ui <- dashboardPage(skin = "blue",
            								            jqui_resizable(plotlyOutput("corPlot", height = "100%"))
                                                  )
                                             )
-
-                            )
+                                  )
+                                )
                         ),
+                        
 
 # PCA
 
@@ -1078,7 +1079,8 @@ ui <- dashboardPage(skin = "blue",
                                                ), # end tabItem
 
 
-                                                # DEGRADATION PRODUCTS TABITEM (MODIFIÉ AVEC 3 MODES)
+                                                 # SECTION DEGRADATION PRODUCTS
+                        # ============================================
                         tabItem(tabName = "degradation",
                                 fluidRow(
                                   column(
@@ -1101,7 +1103,6 @@ ui <- dashboardPage(skin = "blue",
                                       
                                       hr(),
                                       
-                                      # MODE 1: Intra-table
                                       conditionalPanel(
                                         "input.deg_comparison_mode == 1",
                                         h4("1. Select Table & Samples"),
@@ -1123,10 +1124,12 @@ ui <- dashboardPage(skin = "blue",
                                         uiOutput("deg_mode1_sample1_choice"),
                                         uiOutput("deg_mode1_sample2_choice"),
                                         
-                                        textOutput("deg_mode1_info")
+                                        div(
+                                          style = "margin-top: 10px;",
+                                          uiOutput("deg_mode1_info")
+                                        )
                                       ),
                                       
-                                      # MODE 2: Inter-table avec échantillons
                                       conditionalPanel(
                                         "input.deg_comparison_mode == 2",
                                         h4("1. Select Tables & Samples"),
@@ -1167,10 +1170,14 @@ ui <- dashboardPage(skin = "blue",
                                         
                                         uiOutput("deg_mode2_sample2_choice"),
                                         
-                                        textOutput("deg_mode2_info")
+                                        # ✅ AFFICHAGE STYLÉ MODE 2
+                                        div(
+                                          style = "margin-top: 10px;",
+                                          uiOutput("deg_mode2_info")
+                                        )
                                       ),
                                       
-                                      # MODE 3: Table vs Table (existant)
+                                      # MODE 3: Table vs Table - INCHANGÉ
                                       conditionalPanel(
                                         "input.deg_comparison_mode == 3",
                                         h4("1. Select Tables"),
@@ -1260,6 +1267,42 @@ ui <- dashboardPage(skin = "blue",
                                       
                                       hr(),
                                       
+                                      h4("4. Suspect Screening (Optional)"),
+                                      checkboxInput("deg_use_suspect_screening", 
+                                                    "Enable suspect screening", 
+                                                    value = FALSE),
+                                      
+                                      conditionalPanel(
+                                        "input.deg_use_suspect_screening == true",
+                                        radioButtons("deg_suspect_mode",
+                                                     "Input method:",
+                                                     choices = list(
+                                                       "Manual entry (comma/space separated)" = 1,
+                                                       "Upload CSV file (one mass per line)" = 2
+                                                     ),
+                                                     selected = 1),
+                                        
+                                        conditionalPanel(
+                                          "input.deg_suspect_mode == 1",
+                                          textAreaInput("deg_suspect_mass_manual",
+                                                        "Enter suspect masses:",
+                                                        placeholder = "e.g., 450.2345, 523.1234, 678.9876",
+                                                        rows = 3)
+                                        ),
+                                        
+                                        conditionalPanel(
+                                          "input.deg_suspect_mode == 2",
+                                          fileInput("deg_suspect_mass_file",
+                                                    "Upload CSV with suspect masses:",
+                                                    accept = c("text/csv", ".csv"))
+                                        ),
+                                        
+                                        p("💡 Only markers matching these masses will be searched", 
+                                          style = "font-size: 0.85em; color: #0073e6; font-style: italic;")
+                                      ),
+                                      
+                                      hr(),
+                                      
                                       actionButton("deg_search", "Search Degradation Products", 
                                                    icon = icon("search"),
                                                    class = "btn-primary btn-lg",
@@ -1297,13 +1340,15 @@ ui <- dashboardPage(skin = "blue",
                                       )
                                     ),
                                     
-                                    # Bar chart TOUJOURS VISIBLE
+                                    # Bar chart avec bouton download CSV
                                     box(
                                       width = 12,
                                       title = "Top Transformations by Count",
                                       status = "info",
                                       collapsible = TRUE,
-                                      plotlyOutput("deg_bar_transformations", height = "400px")
+                                      plotlyOutput("deg_bar_transformations", height = "400px"),
+                                      br(),
+                                      downloadCsvButton("deg_bar_chart", "Download Top Transformations as CSV")
                                     ),
                                     
                                     # Scatter plot
@@ -1317,6 +1362,7 @@ ui <- dashboardPage(skin = "blue",
                                   )
                                 )
                         ) # end tabItem degradation
+                        
                         
                       ) #end tabItems
                     ) #end dashboardBody
