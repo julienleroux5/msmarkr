@@ -119,7 +119,6 @@ calculate_mass_error_ppm <- function(theoretical_mass, observed_mass) {
   ((observed_mass - theoretical_mass) / theoretical_mass) * 1e6
 }
 
-
 search_degradation_products <- function(dataset1, 
                                         dataset2, 
                                         transformations_table,
@@ -168,7 +167,6 @@ search_degradation_products <- function(dataset1,
   
   dataset2 <- copy(dataset2)
   setorder(dataset2, mz)
-  setkey(dataset2, mz)
   
   all_results <- list()
   n_transformations <- nrow(trans_to_search)
@@ -192,18 +190,43 @@ search_degradation_products <- function(dataset1,
     dataset1_trans <- copy(dataset1)
     dataset1_trans[, theoretical_mz := mz + trans$mass_shift]
     dataset1_trans[, tolerance_da := (theoretical_mz * mass_tolerance) / 1e6]
-    dataset1_trans[, mz_min := theoretical_mz - tolerance_da]
-    dataset1_trans[, mz_max := theoretical_mz + tolerance_da]
     
-    matches <- dataset2[dataset1_trans, 
-                        on = .(mz >= mz_min, mz <= mz_max),
-                        allow.cartesian = TRUE,
-                        nomatch = NULL]
+    # ✅ CORRECTION : S'assurer que mz_start <= mz_end TOUJOURS
+    dataset1_trans[, `:=`(
+      mz_start = pmin(theoretical_mz - tolerance_da, theoretical_mz + tolerance_da),
+      mz_end = pmax(theoretical_mz - tolerance_da, theoretical_mz + tolerance_da)
+    )]
     
-    if (nrow(matches) > 0) {
+    # Préparer dataset2 avec des intervalles ponctuels
+    dataset2_intervals <- copy(dataset2)
+    dataset2_intervals[, `:=`(
+      mz_start = mz,
+      mz_end = mz
+    )]
+    
+    # ✅ IMPORTANT : Filtrer les lignes invalides avant foverlaps
+    dataset1_trans <- dataset1_trans[mz_start <= mz_end]
+    dataset2_intervals <- dataset2_intervals[mz_start <= mz_end]
+    
+    if (nrow(dataset1_trans) == 0 || nrow(dataset2_intervals) == 0) {
+      next
+    }
+    
+    # Définir les clés pour foverlaps
+    setkey(dataset1_trans, mz_start, mz_end)
+    setkey(dataset2_intervals, mz_start, mz_end)
+    
+    # ✅ foverlaps trouve TOUS les matches où les intervalles se chevauchent
+    matches <- foverlaps(dataset2_intervals, dataset1_trans, 
+                         type = "any", nomatch = NULL)
+    
+    if (!is.null(matches) && nrow(matches) > 0) {
       
-      matches[, mass_error_ppm := ((mz - theoretical_mz) / theoretical_mz) * 1e6]
-      matches[, rt_diff := abs(RetentionTime - i.RetentionTime)]
+      # ✅ Calculer l'erreur de masse EXACTE
+      matches[, mass_error_ppm := ((i.mz - theoretical_mz) / theoretical_mz) * 1e6]
+      
+      # Calculer RT difference
+      matches[, rt_diff := abs(i.RetentionTime - RetentionTime)]
       
       if (use_rt_filter && !is.null(rt_tolerance)) {
         matches <- matches[rt_diff <= rt_tolerance]
@@ -211,15 +234,15 @@ search_degradation_products <- function(dataset1,
       
       if (nrow(matches) > 0) {
         result <- data.table(
-          reference_id = matches$i.PrimaryId,
-          reference_mz = matches$i.mz,
-          reference_rt = matches$i.RetentionTime,
-          reference_intensity = matches$i.intensity,
+          reference_id = matches$PrimaryId,
+          reference_mz = matches$mz,
+          reference_rt = matches$RetentionTime,
+          reference_intensity = matches$intensity,
           
-          product_id = matches$PrimaryId,
-          product_mz = matches$mz,
-          product_rt = matches$RetentionTime,
-          product_intensity = matches$intensity,
+          product_id = matches$i.PrimaryId,
+          product_mz = matches$i.mz,
+          product_rt = matches$i.RetentionTime,
+          product_intensity = matches$i.intensity,
           
           transformation = trans$transformation,
           family = trans$family,
@@ -725,7 +748,9 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     
     display_data <- copy(deg_results$data)
     
-    display_data[, mass_error_ppm_exact := mass_error_ppm]
+    display_data[, mass_error_ppm_exact := abs(mass_error_ppm)]
+    
+    display_data[, mass_error_ppm := NULL]
     
     display_data[, `:=`(
       reference_mz = round(reference_mz, 5),
@@ -735,7 +760,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       product_rt = round(product_rt, 2),
       product_intensity = round(product_intensity, 0),
       theoretical_mz = round(theoretical_mz, 5),
-      mass_error_ppm = round(mass_error_ppm, 2),
+      mass_error_ppm_exact = round(mass_error_ppm_exact, 4),
       rt_difference = round(rt_difference, 2)
     )]
     
@@ -743,7 +768,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       "reference_id", "reference_mz", "reference_rt", "reference_intensity",
       "product_id", "product_mz", "product_rt", "product_intensity",
       "transformation", "family", "theoretical_mz", 
-      "mass_error_ppm", "mass_error_ppm_exact", "rt_difference"
+      "mass_error_ppm_exact", "rt_difference"
     ))
     
     datatable(
@@ -752,7 +777,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
         scrollX = TRUE,
         pageLength = 10,
         lengthMenu = list(c(10, 25, 50, 100, 500), c('10', '25', '50', '100', '500')),
-        order = list(list(12, 'asc')),
+        order = list(list(11, 'asc')),  # ✅ Tri par mass_error_ppm_exact (maintenant colonne 12, index 11)
         processing = TRUE,
         dom = 'Blfrtip',
         buttons = c('copy', 'csv', 'excel'),
@@ -776,26 +801,20 @@ degradationProductsServer <- function(input, output, session, mt_list) {
         "Reference ID", "Reference m/z", "Reference RT", "Reference Intensity",
         "Product ID", "Product m/z", "Product RT", "Product Intensity",
         "Transformation", "Family", "Theoretical m/z",
-        "Mass Error (ppm)", "Mass Error Exact (ppm)", "RT Difference"
+        "Mass Error |ppm|", "RT Difference"  
       )
     ) %>%
-      formatStyle(
-        'mass_error_ppm',
-        backgroundColor = styleInterval(
-          c(-input$deg_mass_tolerance - 1, input$deg_mass_tolerance + 1),
-          c('#ffcccc', '#ffffff', '#ccffcc')
-        )
-      ) %>%
+
       formatStyle(
         'mass_error_ppm_exact',
-        backgroundColor = styleColorBar(abs(display_data$mass_error_ppm_exact), 'lightcoral')
+        backgroundColor = styleColorBar(display_data$mass_error_ppm_exact, 'lightcoral')
       ) %>%
       formatStyle(
         'rt_difference',
         backgroundColor = styleColorBar(display_data$rt_difference, 'lightblue')
       ) %>%
       formatStyle(
-        columns = c(1:14),
+        columns = c(1:13),  
         fontSize = '12px'
       )
   })
@@ -809,12 +828,16 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     content = function(file) {
       if (!is.null(deg_results$data) && nrow(deg_results$data) > 0) {
         showNotification("Preparing CSV file...", type = "default", duration = 2)
-        write.csv(deg_results$data, file, row.names = FALSE)
+        
+        export_data <- copy(deg_results$data)
+        export_data[, mass_error_ppm_exact := abs(mass_error_ppm)]
+        export_data[, mass_error_ppm := NULL]  
+        
+        write.csv(export_data, file, row.names = FALSE)
         showNotification("✓ CSV file ready!", type = "message", duration = 3)
       }
     }
   )
-  
   # ============================================================================
   # STATISTICS BOXES
   # ============================================================================
