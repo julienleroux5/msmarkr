@@ -1,7 +1,7 @@
 # degradationProducts.R
 # ======================
 # Module for searching degradation products in HRMS data
-# VERSION WITH 3 COMPARISON MODES + RT FILTER OPTIMIZATION + BAR CHART ALWAYS VISIBLE
+# VERSION CORRIGÉE - Gestion d'erreurs améliorée
 
 library(data.table)
 library(dplyr)
@@ -38,7 +38,15 @@ prepare_transformations_table <- function() {
   
   dt_list <- lapply(names(transformations_list), function(family_name) {
     trans_vector <- transformations_list[[family_name]]
-    masses_vector <- sapply(trans_vector, calculate_transformation_mass, USE.NAMES = FALSE)
+    
+    masses_vector <- sapply(trans_vector, function(trans) {
+      tryCatch({
+        calculate_transformation_mass(trans)
+      }, error = function(e) {
+        warning(paste("Erreur calcul masse pour", trans, ":", e$message))
+        return(0)
+      })
+    }, USE.NAMES = FALSE)
     
     data.frame(
       family = family_name,
@@ -168,7 +176,6 @@ search_degradation_products <- function(dataset1,
     dataset1_trans[, mz_min := theoretical_mz - tolerance_da]
     dataset1_trans[, mz_max := theoretical_mz + tolerance_da]
     
-    # ⚡ OPTIMIZED: Filter by m/z FIRST (fast with index), then by RT in post-processing
     matches <- dataset2[dataset1_trans, 
                         on = .(mz >= mz_min, mz <= mz_max),
                         allow.cartesian = TRUE,
@@ -176,11 +183,9 @@ search_degradation_products <- function(dataset1,
     
     if (nrow(matches) > 0) {
       
-      # Calculate differences
       matches[, mass_error_ppm := ((mz - theoretical_mz) / theoretical_mz) * 1e6]
       matches[, rt_diff := abs(RetentionTime - i.RetentionTime)]
       
-      # ⚡ OPTIMIZED: Apply RT filter AFTER m/z matching (much faster)
       if (use_rt_filter && !is.null(rt_tolerance)) {
         matches <- matches[rt_diff <= rt_tolerance]
       }
@@ -341,52 +346,6 @@ degradationProductsServer <- function(input, output, session, mt_list) {
           nrow(deg_mode2_table2()[[1]]), "markers")
   })
   
-  # --- AJOUTER CE BLOC DANS degradationProductsServer ---
-  
-  # Fonction utilitaire pour compter les marqueurs > 0
-  get_sample_count_html <- function(mt_data, sample_name) {
-    if (is.null(mt_data) || is.null(sample_name) || sample_name == "") return(NULL)
-    
-    # mt_data[[1]] est la matrice d'intensités
-    datamatrix <- mt_data[[1]]
-    
-    if (sample_name %in% colnames(datamatrix)) {
-      # Compter les valeurs strictement positives (non 0 et non NA)
-      count <- sum(datamatrix[[sample_name]] > 0, na.rm = TRUE)
-      
-      # Retourner un HTML formaté joli
-      return(HTML(paste0(
-        "<div style='font-size: 0.85em; color: #666; margin-top: -10px; margin-bottom: 10px; font-style: italic;'>",
-        "ℹ️ ", format(count, big.mark = " "), " markers detected",
-        "</div>"
-      )))
-    }
-    return(NULL)
-  }
-  
-  # --- Outputs pour le MODE 1 ---
-  
-  output$deg_mode1_count1 <- renderUI({
-    req(deg_mode1_table(), input$deg_mode1_sample1)
-    get_sample_count_html(deg_mode1_table(), input$deg_mode1_sample1)
-  })
-  
-  output$deg_mode1_count2 <- renderUI({
-    req(deg_mode1_table(), input$deg_mode1_sample2)
-    get_sample_count_html(deg_mode1_table(), input$deg_mode1_sample2)
-  })
-  
-  # --- Outputs pour le MODE 2 ---
-  
-  output$deg_mode2_count1 <- renderUI({
-    req(deg_mode2_table1(), input$deg_mode2_sample1)
-    get_sample_count_html(deg_mode2_table1(), input$deg_mode2_sample1)
-  })
-  
-  output$deg_mode2_count2 <- renderUI({
-    req(deg_mode2_table2(), input$deg_mode2_sample2)
-    get_sample_count_html(deg_mode2_table2(), input$deg_mode2_sample2)
-  })
   # ============================================================================
   # DYNAMIC UI ELEMENTS - MODE 3 (TABLE VS TABLE)
   # ============================================================================
@@ -454,7 +413,6 @@ degradationProductsServer <- function(input, output, session, mt_list) {
   # DATA PREPARATION FUNCTIONS
   # ============================================================================
   
-  # For MODE 1 & 2: Extract single sample
   prepare_dataset_single_sample <- function(dt_obj, sample_name) {
     if (is.null(dt_obj)) return(NULL)
     
@@ -473,11 +431,10 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     )
     
     dataset <- na.omit(dataset)
-    dataset <- dataset[intensity > 0]  # Remove zero intensities
+    dataset <- dataset[intensity > 0]
     return(dataset)
   }
   
-  # For MODE 3: Average all samples
   prepare_dataset_average <- function(dt_obj) {
     if (is.null(dt_obj)) return(NULL)
     
@@ -505,9 +462,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
     
     req(input$deg_mass_tolerance)
     
-    # Prepare datasets according to mode
     if (input$deg_comparison_mode == 1) {
-      # MODE 1: Intra-table
       req(input$deg_mode1_sample1, input$deg_mode1_sample2)
       
       reference_data <- prepare_dataset_single_sample(deg_mode1_table(), input$deg_mode1_sample1)
@@ -517,7 +472,6 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       comp_name <- input$deg_mode1_sample2
       
     } else if (input$deg_comparison_mode == 2) {
-      # MODE 2: Inter-table with specific samples
       req(input$deg_mode2_sample1, input$deg_mode2_sample2)
       
       reference_data <- prepare_dataset_single_sample(deg_mode2_table1(), input$deg_mode2_sample1)
@@ -530,7 +484,6 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       comp_name <- paste0(table2_name, " / ", input$deg_mode2_sample2)
       
     } else {
-      # MODE 3: Table vs Table (average)
       reference_data <- prepare_dataset_average(deg_source_table())
       comparison_data <- prepare_dataset_average(deg_destination_table())
       
@@ -777,7 +730,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
   })
   
   # ============================================================================
-  # VISUALIZATIONS (RADAR + BAR + SCATTER)
+  # VISUALIZATIONS
   # ============================================================================
   
   output$deg_radar_plot <- renderPlotly({
@@ -815,16 +768,13 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       )
   })
   
-  # ✅ CORRECTION DU BAR CHART - HOVER CORRIGÉ
   output$deg_bar_transformations <- renderPlotly({
     if (is.null(deg_results$data) || nrow(deg_results$data) == 0) {
       return(plotly_empty())
     }
     
-    # Top 15 transformations
     trans_counts <- deg_results$data[, .N, by = .(transformation, family)][order(-N)][1:min(15, .N)]
     
-    # ✅ FIX: Créer le texte du hover en amont (sans caractères spéciaux problématiques)
     trans_counts[, hover_text := paste0(
       "Transformation: ", transformation, "\n",
       "Family: ", family, "\n",
@@ -838,8 +788,8 @@ degradationProductsServer <- function(input, output, session, mt_list) {
       color = ~family,
       type = 'bar',
       orientation = 'h',
-      hovertext = ~hover_text,  # ✅ Utiliser hovertext au lieu de text
-      hoverinfo = "text"        # ✅ Afficher seulement le texte
+      hovertext = ~hover_text,
+      hoverinfo = "text"
     ) %>%
       layout(
         title = list(

@@ -14,7 +14,6 @@ library(shinythemes)
 library(shinyjqui)
 library(shinycssloaders)
 library(shinyWidgets)
-library(stringr)
 library(jsTreeR)
 library(jsonlite)
 library(plotly)
@@ -71,8 +70,6 @@ ui <- dashboardPage(skin = "blue",
                         menuItem("Export files for W4M", tabName = "exportW4M", icon = icon("file-export")),
                         menuItem("Connect to UNIFI API", tabName = "unificonnect", icon = icon("plug")),
                         menuItem("Preprocess", tabName = "preprocess", icon = icon("cogs")),
-                        #menuSubItem("fill missing values", tabName = "missingvalues", icon = icon("cogs"))
-                        #      ),
                         menuItem("Plots", tabName = "plots", icon = icon("chart-bar"),
 												  menuSubItem("Raw Plot", tabName = "rawplot", icon = icon("chart-bar")),
 												  menuSubItem("Kendrick Plot", tabName = "kendrickplot", icon = icon("chart-bar"))
@@ -88,7 +85,8 @@ ui <- dashboardPage(skin = "blue",
                             menuSubItem("OPLS-DA", tabName = "opls", icon = icon("stats", lib = "glyphicon")),
   						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
                       ),
-                      menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone"))
+                      menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone")),
+                      menuItem("Degradation Products", tabName = "degradation", icon = icon("vial"))
                       ),
 						tags$div(
 						  tags$p("v0.9.1", style="position:relative;padding-left:10%;color:#b8c7ce"),
@@ -99,8 +97,6 @@ ui <- dashboardPage(skin = "blue",
                     
                     ## Body content
                     dashboardBody(
-                      # includeScript(jsfile2),
-                      # tags$head(tags$script(src = jsfile1)),
                       tags$head(tags$script(src="jstree.js")),
                       tags$link(rel = "stylesheet", type = "text/css", href = "style.min.css"),
                       
@@ -119,9 +115,6 @@ ui <- dashboardPage(skin = "blue",
                                               });
                                             }
                                           ")),
-                      # tags$head(tags$script(src = jsfile2)),
-                      # tags$head(tags$script(src = jsfile3)),
-                      # tags$head(includeScript(jsfile1)),
                       tabItems(
                         # First tab content: welcome page
                         tabItem(tabName = "welcome",
@@ -129,7 +122,6 @@ ui <- dashboardPage(skin = "blue",
                                   box(
                                     title = "Welcome to the marker app",
                                     width = 12,
-                                    #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
                                     status = "primary",
                                     p("This application takes a list of markers exported from Unifi or patRoon and allows their visualization and statistical analyses. It uses the", em("data.table"), "package for fast computing."),
                                     p(strong("Tables of markers"), "can be modified (e.g., filtered, normalized or substracted) and", strong("saved in the memory"), "for further processing in the app, or ", strong("exported as .csv files.")),
@@ -149,9 +141,7 @@ ui <- dashboardPage(skin = "blue",
                                   box(
                                     title = "Upload marker table",
                                     width = 12,
-                                    #Color of the head of the box (primary=Blue,success=Green,info=Blue,warning=Orange,danger=Red)
                                     status = "primary",
-                                    # solidHeader = TRUE,
                                     collapsible = TRUE,
                                     "Input marker table must be either:", br(),
                                     tags$ul(
@@ -1131,9 +1121,7 @@ ui <- dashboardPage(skin = "blue",
                                         ),
                                         
                                         uiOutput("deg_mode1_sample1_choice"),
-                                        htmlOutput("deg_mode1_count1"),
                                         uiOutput("deg_mode1_sample2_choice"),
-                                        htmlOutput("deg_mode1_count2"),
                                         
                                         textOutput("deg_mode1_info")
                                       ),
@@ -1159,7 +1147,6 @@ ui <- dashboardPage(skin = "blue",
                                         ),
                                         
                                         uiOutput("deg_mode2_sample1_choice"),
-                                        htmlOutput("deg_mode2_count1"),
                                         
                                         hr(),
                                         
@@ -1179,7 +1166,6 @@ ui <- dashboardPage(skin = "blue",
                                         ),
                                         
                                         uiOutput("deg_mode2_sample2_choice"),
-                                        htmlOutput("deg_mode2_count2"),
                                         
                                         textOutput("deg_mode2_info")
                                       ),
@@ -1299,7 +1285,7 @@ ui <- dashboardPage(skin = "blue",
                                       downloadCsvButton("deg_results", "Download results as CSV")
                                     ),
                                     
-                                    # ✅ MODIFICATION: Radar chart seulement si "All families"
+                                    # Radar chart seulement si "All families"
                                     conditionalPanel(
                                       "input.deg_family_filter == 'All families'",
                                       box(
@@ -1311,7 +1297,7 @@ ui <- dashboardPage(skin = "blue",
                                       )
                                     ),
                                     
-                                    # ✅ MODIFICATION: Bar chart TOUJOURS VISIBLE (plus de conditionalPanel)
+                                    # Bar chart TOUJOURS VISIBLE
                                     box(
                                       width = 12,
                                       title = "Top Transformations by Count",
@@ -1328,7 +1314,10 @@ ui <- dashboardPage(skin = "blue",
                                       collapsible = TRUE,
                                       plotlyOutput("deg_scatter_plot", height = "500px")
                                     )
-								        )
-								) #end tabItems
-                                                                                                                              ) #end dashboardBody
-                    ) #end dashboardPage
+                                  )
+                                )
+                        ) # end tabItem degradation
+                        
+                      ) #end tabItems
+                    ) #end dashboardBody
+) #end dashboardPage
