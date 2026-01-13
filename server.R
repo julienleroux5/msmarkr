@@ -1479,8 +1479,6 @@ server <- function(input, output, session) {
     })
   
 
-})
-
 # Group comparison
 # ---
 

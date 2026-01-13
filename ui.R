@@ -696,7 +696,6 @@ ui <- dashboardPage(skin = "blue",
                                         )
                                     )
                                 )
-
                               ),
 
                                 # correlations
@@ -752,8 +751,7 @@ ui <- dashboardPage(skin = "blue",
                                                  )
                                             )
                                   )
-                                )
-                        ),
+                                ),
                         
 
 # PCA

@@ -33,6 +33,8 @@ prepare_transformations_table <- function() {
     
     "Reaction of sulfur" = c("-S", "-SO2", "-S+O"),
     
+    "Metabolites" = c("+C2H2O", "+C6H8O6", "+SO3"),
+    
     "Other reactions" = c("-H2", "+H2", "-H2O", "-C2H2O", "-N2", "+SO4", "-CH4+O")
   )
   
