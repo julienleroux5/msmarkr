@@ -30,6 +30,9 @@ library(UpSetR)
 library(RColorBrewer)
 library(Rdisop)
 library(Morpho)
+library(ggplot2)
+library(forcats)
+library(ggpubr)
 source("loadData.R")
 options(shiny.port = 5424)
 source("kendrick.R")
@@ -41,6 +44,7 @@ source("oplsda.R")
 source("summaryStats.R")
 source("preprocessing.R")
 source("groupComparison.R")
+source("foldChange.R")
 source("mtComparison.R")
 source("modules.R")
 
@@ -75,7 +79,8 @@ ui <- dashboardPage(skin = "blue",
                                                                                                                                       ),
 						menuItem("Statistics", tabName = "stat", icon = icon("stats", lib = "glyphicon"),
                         	menuSubItem("Summary statistics", tabName = "basicstats", icon = icon("stats", lib = "glyphicon")),
-                            menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
+                                    menuSubItem("Group comparison", tabName = "comparison", icon = icon("stats", lib = "glyphicon")),
+                                   menuSubItem("Fold change", tabName = "foldchange", icon = icon("stats", lib = "glyphicon")),
 						    menuSubItem("Correlations", tabName = "correlations", icon = icon("chart-line")),
                 menuSubItem("PCA", tabName = "pca", icon = icon("stats", lib = "glyphicon")),
                         	menuSubItem("3D PCA", tabName = "3dpca", icon = icon("stats", lib = "glyphicon")),
@@ -85,7 +90,7 @@ ui <- dashboardPage(skin = "blue",
                       menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone"))
                       ),
 						tags$div(
-						  tags$p("v0.7.1", style="position:relative;padding-left:10%;color:#b8c7ce"),
+						  tags$p("v0.9.1", style="position:relative;padding-left:10%;color:#b8c7ce"),
 						  style = "position:fixed;bottom:0;width:230px"
 						        )
 
@@ -599,7 +604,7 @@ ui <- dashboardPage(skin = "blue",
                                                   )
 								          )
 								        ),
-
+                                        # group comparisons
 								tabItem(tabName = "comparison",
 								        fluidRow(
                                             column(
@@ -643,25 +648,65 @@ ui <- dashboardPage(skin = "blue",
                                           )
                                       )
                                   ),
+                                  # fold change
+                                  tabItem(tabName = "foldchange",
+                                  fluidRow(
+                                      column(
+                                          width = 3,
+                                          box(width=12,
+                                            title = "Fold change analysis",
+                                            p("Select two samples or groups of samples to compare the changes in markers intensities (e.g., before/after treatment)."),
+                                            uiOutput("fcGroupList1"),
+                                            uiOutput("fcGroupList2"),
+                                            actionButton("fcCalculateBtn", "Calculate Fold Change", class = "btn-primary"),
+                                            br(), br(),
+                                            selectInput("fcpropplottype", label = "Type of plot for properties (density or histogram)",
+                                                       choices = list("density" = 1, "histogram" = 2),
+                                                       selected = 1)
+                                        )
+                                    ),
+                                    column(
+                                        width = 9,
+                                        box(width = 12,
+                                            title = "Fold change results",
+                                            p("Number of markers present in at least one group:", textOutput("fcValuesNb", inline = T)),
+                                            p("Fold change value is the ratio of intensities between Group2 and Group1."),
+                                            p("Markers are categorized as follows:"),
+                                            tags$ul(
+                                                tags$li("Consistent: fold change value < 2 and > 0.5"),
+                                                tags$li("Eliminated: fold change value < 0.2"),
+                                                tags$li("Decreased: fold change value < 0.5 and > 0.2"),
+                                                tags$li("Increased: fold change value < 5 and > 2"),
+                                                tags$li("Formed: fold change value >= 5")
+                                            ),
+                                            fluidRow(
+                                              column(width = 6,
+                                                     jqui_resizable(plotlyOutput("fcplot", height = 500)),
+                                                     downloadSvgButton("fcPlot", "Download plot as svg (vector format)")
+                                              ),
+                                              column(width = 6,
+                                                     dataTableOutput("fcresults"),
+                                                     downloadCsvButton("fc_results_table", "Download table as csv file")
+                                              )
+                                            ),
+                                            hr(),
+                                            p("Properties of each category:"),
+                                            dataTableOutput("fcresults2"),
+                                            fluidRow(
+                                              column(width = 6,
+                                                     jqui_resizable(plotlyOutput("fcmzPlotly", height = 500)),
+                                                     downloadSvgButton("fcmzPlot", "Download plot as svg (vector format)")
+                                              ),
+                                              column(width = 6,
+                                                     jqui_resizable(plotlyOutput("fcrtPlotly", height = 500)),
+                                                     downloadSvgButton("fcrtPlot", "Download plot as svg (vector format)")
+                                              )
+                                            )
+                                        )
+                                    )
+                                )
 
-								       # ),
-								        #      collapsible = TRUE,
-								              #textInput("threshold", label = "Value of threshold used to filter lowest peaks", value = "Enter threshold value"),
-								         #     sliderInput("threshold", "Value of threshold used to filter lowest peaks", min = 0, max = 100000,
-								          #                value = 0, step = 0.1, round = 0),
-
-								           #   selectInput("xaxis", label = h4("X axis"),
-								            #              choices = list("m/z", "RetentionTime", "DriftTime"),
-								            #              selected = "RetentionTime"),
-								            #  selectInput("yaxis", label = h4("Y axis"),
-								            #              choices = list("m/z", "RetentionTime", "DriftTime"),
-								            #              selected = "m/z"),
-								            #  uiOutput("statsampleList"),
-								            #  hr(),
-								            #  actionButton("statplot", "New plot")
-								        #  ),
-								        #)
-								#), #end tabItem
+                              ),
 
                                 # correlations
                                 tabItem(tabName = "correlations",

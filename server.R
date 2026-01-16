@@ -1506,6 +1506,64 @@ markersNbplotObj <- reactive({
       dev.off()
 })
 
+# Group comparison
+# ---
+
+    output$fcGroupList1 <- renderUI({
+      selectizeInput(
+        'fcGroupList1', 'Select sample(s) in group 1', choices = mt_samplelist(), multiple = TRUE
+      )
+    })
+    output$fcGroupList2 <- renderUI({
+      selectizeInput(
+        'fcGroupList2', 'Select sample(s) in group 2', choices = mt_samplelist(), multiple = TRUE
+      )
+    })
+    fcValues <- reactive({
+      req(input$fcGroupList1)
+      req(input$fcGroupList2)
+      fcValuesCalc(mt_dataTable(), input$fcGroupList1, input$fcGroupList2)
+    }) |> bindEvent(input$fcCalculateBtn)
+
+    fcValuesNb <- reactive({
+      nrow(fcValues())
+    })
+    output$fcValuesNb <- renderText({
+      fcValuesNb()
+    })
+    fcPlotlyObj <- reactive({
+      fcPlotGen(fcValues())
+    })
+    output$fcplot <- renderPlotly({
+      fcPlotlyObj()
+    })
+    downloadSvgPlot("fcPlot", fcPlotlyObj)
+
+    output$fcresults <- renderDT(
+      fcValues(),
+      filter = "top",
+      options = list(scrollX = TRUE),
+      selection = "single"
+    )
+    downloadCsvTable("fc_results_table", fcValues)
+
+    # Properties of fc markers
+    fcmzPlotlyObj <- reactive({
+       fcpropPlot(fcValues(), mt_dataTable(), "mz", input$fcpropplottype)
+    })
+    output$fcmzPlotly <- renderPlotly({
+        fcmzPlotlyObj()
+    })
+    downloadSvgPlot("fcmzPlot", fcmzPlotlyObj)
+
+    fcrtPlotlyObj <- reactive({
+      fcpropPlot(fcValues(), mt_dataTable(), "RetentionTime", input$fcpropplottype)
+    })
+    output$fcrtPlotly <- renderPlotly({
+        fcrtPlotlyObj()
+    })
+    downloadSvgPlot("fcrtPlot", fcrtPlotlyObj)
+
 # Correlations
 # ---
 

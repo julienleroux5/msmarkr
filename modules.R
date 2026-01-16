@@ -15,7 +15,7 @@ downloadCsvTable <- function(id, table) {
               paste(ns("csvexport"), ".csv", sep="")
             },
             content = function(file) {
-              showModal(modalDialog("Preparing the download as CSV table, please wait...", footer=NULL))
+              showModal(modalDialog("Preparing the download as CSV table, please wait...", footer=NULL, easyClose = T))
               write.csv(table(), file, row.names = FALSE)
               removeModal()
             }
