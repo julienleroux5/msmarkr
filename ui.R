@@ -658,6 +658,8 @@ ui <- dashboardPage(skin = "blue",
                                             p("Select two samples or groups of samples to compare the changes in markers intensities (e.g., before/after treatment)."),
                                             uiOutput("fcGroupList1"),
                                             uiOutput("fcGroupList2"),
+                                            actionButton("fcCalculateBtn", "Calculate Fold Change", class = "btn-primary"),
+                                            br(), br(),
                                             selectInput("fcpropplottype", label = "Type of plot for properties (density or histogram)",
                                                        choices = list("density" = 1, "histogram" = 2),
                                                        selected = 1)

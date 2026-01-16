@@ -1522,8 +1522,8 @@ markersNbplotObj <- reactive({
     fcValues <- reactive({
       req(input$fcGroupList1)
       req(input$fcGroupList2)
-       fcValuesCalc(mt_dataTable(), input$fcGroupList1, input$fcGroupList2)
-    })
+      fcValuesCalc(mt_dataTable(), input$fcGroupList1, input$fcGroupList2)
+    }) |> bindEvent(input$fcCalculateBtn)
 
     fcValuesNb <- reactive({
       nrow(fcValues())
@@ -1549,7 +1549,7 @@ markersNbplotObj <- reactive({
 
     # Properties of fc markers
     fcmzPlotlyObj <- reactive({
-       fcpropPlot(fcValues(), "mz", input$fcpropplottype)
+       fcpropPlot(fcValues(), mt_dataTable(), "mz", input$fcpropplottype)
     })
     output$fcmzPlotly <- renderPlotly({
         fcmzPlotlyObj()
@@ -1557,7 +1557,7 @@ markersNbplotObj <- reactive({
     downloadSvgPlot("fcmzPlot", fcmzPlotlyObj)
 
     fcrtPlotlyObj <- reactive({
-      fcpropPlot(fcValues(), "RetentionTime", input$fcpropplottype)
+      fcpropPlot(fcValues(), mt_dataTable(), "RetentionTime", input$fcpropplottype)
     })
     output$fcrtPlotly <- renderPlotly({
         fcrtPlotlyObj()
