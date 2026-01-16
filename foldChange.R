@@ -66,16 +66,33 @@ fcpropPlot <- function(fcvalues, mt, var, type) {
   df <- mt[[2]][fc_filtered, on = "PrimaryId", nomatch = NULL]
   df[, cat := fc_filtered[.SD, cat, on = "PrimaryId"]]
 
+  colors <- c("consistent" = "#00AFBB", "eliminated" = "#E7B800", "formed" = "#FC4E07")
+
   if (type == 1) {
-    g <- ggdensity(df, x = var,
-                   add = "mean", rug = TRUE,
-                   color = "cat", fill = "cat",
-                   palette = c("#00AFBB", "#E7B800", "#FC4E07"))
+    # Density plot natif plotly
+    p <- plot_ly()
+    for (cat_name in unique(df$cat)) {
+      subset_data <- df[cat == cat_name, get(var)]
+      if (length(subset_data) > 1) {
+        dens <- density(subset_data, na.rm = TRUE)
+        mean_val <- mean(subset_data, na.rm = TRUE)
+        max_y <- max(dens$y)
+        p <- p |> add_lines(x = dens$x, y = dens$y, name = cat_name,
+                            line = list(color = colors[cat_name]),
+                            fill = "tozeroy", fillcolor = paste0(colors[cat_name], "40"))
+        # Ligne verticale pour la moyenne
+        p <- p |> add_segments(x = mean_val, xend = mean_val, y = 0, yend = max_y,
+                               line = list(color = colors[cat_name], dash = "dash", width = 2),
+                               showlegend = FALSE)
+      }
+    }
+    p <- p |> layout(xaxis = list(title = var), yaxis = list(title = "Density"))
   } else {
     bw <- if (var == "RetentionTime") 2 else 50
-    g <- ggplot(df, aes(x = .data[[var]], fill = cat)) +
-      geom_histogram(binwidth = bw, position = "dodge")
+    p <- plot_ly(df, x = as.formula(paste0("~", var)), color = ~cat,
+                 colors = colors, type = "histogram") |>
+      layout(barmode = "group", xaxis = list(title = var))
   }
 
-  ggplotly(g)
+  p
 }
