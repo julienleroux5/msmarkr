@@ -3,13 +3,6 @@
 # Module for searching degradation products in HRMS data
 # VERSION AMÉLIORÉE avec affichage stylé des informations
 
-library(data.table)
-library(dplyr)
-library(plotly)
-library(DT)
-library(Rdisop)
-library(shiny)
-
 # =============================================================================
 # 1. TRANSFORMATION DATABASE
 # =============================================================================
