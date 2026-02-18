@@ -27,7 +27,7 @@ server <- function(input, output, session) {
   })
 
    options(warn = 1)
-  
+
   # First panel content : file selection. Calling markertablePrep function from load-data.R
   # =======================
   
@@ -377,12 +377,35 @@ server <- function(input, output, session) {
   
   downloadRdsObject("availableMT", mt_dataTable)
   
-  # the marker table selected by the user and used in all following steps
-  mt_dataTable <- reactive({
+  # Stores user-defined sample order (NULL = original order)
+  sample_order <- reactiveVal(NULL)
+
+  # Reset sample order when markertable changes
+  observeEvent(input$availablemarkertables, {
+    sample_order(NULL)
+  })
+
+  # the raw marker table selected by the user
+  mt_dataTable_raw <- reactive({
     req(input$availablemarkertables)
     selected_datatable <- input$availablemarkertables
     mt_datatable <- mt_list[[selected_datatable]]
     return(mt_datatable)
+  })
+
+  # the marker table with sample order applied - used everywhere in the app
+  mt_dataTable <- reactive({
+    mt <- mt_dataTable_raw()
+    req(mt)
+    new_order <- sample_order()
+    if (is.null(new_order)) return(mt)
+    # Apply reorder to datamatrix columns and samplemetadata rows
+    new_order <- new_order[new_order %in% names(mt[[1]])]
+    if (length(new_order) == 0) return(mt)
+    mt[[1]] <- mt[[1]][, new_order, with = FALSE]
+    sample_names <- as.character(mt[[3]]$SampleName)
+    mt[[3]] <- mt[[3]][match(new_order, sample_names), ]
+    mt
   })
   
   mt_samplemetadata <- reactiveValues(samplemetadata = NULL)
@@ -487,6 +510,28 @@ server <- function(input, output, session) {
     , editable = T)
   
   proxy = dataTableProxy('mt_samplemetadata')
+
+  # Render drag-and-drop sample reorder UI
+  output$sample_ranklist_ui <- renderUI({
+    req(mt_dataTable_raw())
+    samples <- mt_dataTable_raw()[[3]]$SampleName
+    rank_list(
+      text = NULL,
+      labels = samples,
+      input_id = "sample_rank_order",
+      css_id = "sample_rank_order",
+      options = sortable_options(multiDrag = FALSE)
+    )
+  })
+
+  observeEvent(input$apply_sample_order, {
+    req(input$sample_rank_order)
+    sample_order(input$sample_rank_order)
+  })
+
+  observeEvent(input$reset_sample_order, {
+    sample_order(NULL)
+  })
   
   observeEvent(input$mt_samplemetadata_cell_edit, {
     info = input$mt_samplemetadata_cell_edit

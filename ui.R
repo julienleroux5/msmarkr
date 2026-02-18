@@ -359,8 +359,6 @@ ui <- dashboardPage(skin = "blue",
                                                                         choices = NULL
                                                                     ),
                                                                     downloadRdsButton("availableMT", "Download selected table as RDS")
-
-
                                                       ),
                                                       box(width = 9,
                                                                         title = "Information about the selected marker table",
@@ -372,6 +370,16 @@ ui <- dashboardPage(skin = "blue",
                                                                         "Number of samples:", textOutput("mt_samplenumber"),
                                                                         "Sample metadata (values can be edited in the table):",
                                                                         htmlOutput("groupIDCheckMessage", inline = T), htmlOutput("groupIDCheckButton", inline = T), DTOutput("mt_samplemetadata")
+                                                      ),
+                                                      box(width = 12,
+                                                        title = "Reorder samples",
+                                                        status = "primary",
+                                                        collapsible = T,
+                                                        collapsed = T,
+                                                        p("Drag and drop sample names to change their order, then click Apply."),
+                                                        uiOutput("sample_ranklist_ui"),
+                                                        actionButton("apply_sample_order", "Apply sample order", class = "btn-primary btn-sm"),
+                                                        actionButton("reset_sample_order", "Reset order", class = "btn-default btn-sm")
                                                       ),
                                                       box(width = 12,
                                                                         title = "Marker table",
