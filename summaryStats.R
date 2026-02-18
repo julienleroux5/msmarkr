@@ -71,21 +71,34 @@ distribution<-function(datamatrix, samplelist, distributionaxis){
     datastack2 <- melt(selectedsampledata, id=c("RetentionTime","mz"))
   }
 
-  datastack2<-datastack2%>%dplyr::filter(value>0)
+  datastack2 <- datastack2 %>% dplyr::filter(value > 0)
   datastack2 <- as.data.table(datastack2)
-  if(distributionaxis==1){xaxis <- datastack2$mz; bin=10; xaxistitle<-"m/z"}
-  if(distributionaxis==2){xaxis <- datastack2$RetentionTime; bin=15; xaxistitle<-"Retention Time (min)"}
-  if(distributionaxis==4){xaxis <- log10(datastack2$value); bin=15; xaxistitle<-"log(Area)"}
-  if(distributionaxis==3){xaxis <- datastack2$DriftTime; bin=15; xaxistitle<-"Drift Time (ms)"}
 
-  p<-plot_ly(alpha=0.5,
-             type='histogram',
-             x=xaxis,
-             split = datastack2$variable,
-             nbinsx=bin)
+  if(distributionaxis == 1) { xvals <- datastack2$mz;                bin <- 10; xaxistitle <- "m/z" }
+  if(distributionaxis == 2) { xvals <- datastack2$RetentionTime;      bin <- 15; xaxistitle <- "Retention Time (min)" }
+  if(distributionaxis == 4) { xvals <- log10(datastack2$value);       bin <- 15; xaxistitle <- "log(Area)" }
+  if(distributionaxis == 3) { xvals <- datastack2$DriftTime;          bin <- 15; xaxistitle <- "Drift Time (ms)" }
 
-  p <- p%>% plotly::layout(barmode="overlay",
-                   bargap=0.1, xaxis=list(title=xaxistitle), yaxis=list(title="Counts"))
+  # Compute shared bin breaks across all samples to ensure alignment
+  breaks <- pretty(range(xvals, na.rm = TRUE), n = bin)
+
+  p <- plot_ly(alpha = 0.5)
+  for (smp in unique(datastack2$variable)) {
+    x_smp <- xvals[datastack2$variable == smp]
+    counts <- hist(x_smp, breaks = breaks, plot = FALSE)$counts
+    p <- p %>% add_bars(
+      x = breaks[-length(breaks)],
+      y = counts,
+      name = as.character(smp)
+    )
+  }
+
+  p <- p %>% plotly::layout(
+    barmode = "overlay",
+    bargap = 0.1,
+    xaxis = list(title = xaxistitle),
+    yaxis = list(title = "Counts")
+  )
   return(p)
 }
 
