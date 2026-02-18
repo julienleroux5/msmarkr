@@ -40,22 +40,28 @@ substractblank <- function(mt, blanksample){
   datamatrix <- mt[[1]]
   samplemetadata <- mt[[3]]
   variablemetadata <- mt[[2]]
-  datamatrix <- cbind(variablemetadata[,1],datamatrix)
- # dt<-dt%>%filter((dt[, names(dt)[names(dt) %in% blank]])==0)
-  dtsub <- datamatrix
+  # Ajouter PrimaryId au datamatrix pour pouvoir filtrer les lignes
+  dtsub <- cbind(variablemetadata[, 1], datamatrix)
+
+  # Ne garder que les blancs encore présents dans le datamatrix
+  blanksample <- blanksample[blanksample %in% names(dtsub)]
+
   for(sample in blanksample) {
-    # test needed if replicates have been filtered previously (then removing markers from only one sample among the groupID is enough, and there remains only zero values in all replicates of the groupID)
-    if(colSums(dtsub[,..sample])!=0) {
-      dtsub <- dtsub[-which(dtsub[,..sample]!=0),]
-      dtsub <- merge(variablemetadata, dtsub, by = "PrimaryId")
-      newvariablemetadata = dtsub[, 1:ncol(variablemetadata)]
-      variablemetadata = newvariablemetadata
-      dtsub = dtsub[, -(1:ncol(variablemetadata))]
+    # test needed if replicates have been filtered previously
+    if(colSums(dtsub[, ..sample]) != 0) {
+      # Garder uniquement les lignes où le blanc est à 0
+      dtsub <- dtsub[dtsub[[sample]] == 0, ]
+      # Mettre à jour variablemetadata en se basant sur les PrimaryId restants
+      variablemetadata <- variablemetadata[PrimaryId %in% dtsub$PrimaryId]
     }
+    # Retirer la colonne blank après traitement
+    dtsub[, (sample) := NULL]
   }
-  #remove blank samples columns
-  dtsub = dtsub[, (blanksample):=NULL]
-  submt = list(dtsub, variablemetadata, samplemetadata)
+
+  # Retirer la colonne PrimaryId du datamatrix final
+  dtsub[, PrimaryId := NULL]
+
+  submt <- list(dtsub, variablemetadata, samplemetadata)
   return(submt)
 }
 

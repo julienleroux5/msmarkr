@@ -11,15 +11,22 @@ server <- function(input, output, session) {
   # ============================================================================
   
   options(shiny.maxRequestSize=2000*1024^2)
-  
-  # Gestion des erreurs améliorée
+
+  # Afficher les erreurs dans l'UI sans couper l'appli
+ options(shiny.sanitize.errors = FALSE)
+
+  # Logger les erreurs sans crasher la session
   options(shiny.error = function() {
     cat("\n=== ERREUR SHINY DÉTECTÉE ===\n")
     traceback()
   })
-  
-  # Désactiver warnings comme erreurs (mode développement)
-  options(warn = 1)
+
+  # Intercepter les erreurs non gérées pour éviter le crash de session
+  session$onSessionEnded(function() {
+    cat("Session terminée\n")
+  })
+
+   options(warn = 1)
   
   # First panel content : file selection. Calling markertablePrep function from load-data.R
   # =======================
@@ -798,7 +805,11 @@ server <- function(input, output, session) {
   
   preprocess_modifiedmt <- reactive({
     req(mt_dataTable())
-    selectedsampledata <- mt_dataTable()[[1]][, noquote(input$sampleselection), with=F]
+    req(input$sampleselection)
+    # Ne garder que les échantillons présents dans le datamatrix actuel
+    available_samples <- intersect(noquote(input$sampleselection), names(mt_dataTable()[[1]]))
+    if (length(available_samples) == 0) return(NULL)
+    selectedsampledata <- mt_dataTable()[[1]][, available_samples, with=F]
     selectedsampledata <- cbind(mt_dataTable()[[2]][,1], selectedsampledata)
     dtstack <- melt(selectedsampledata, id=c("PrimaryId"))
     # if applied after blank filtration, removes the blank sample (because all 0 values)
@@ -848,8 +859,19 @@ server <- function(input, output, session) {
   
   preprocess_substractedmt <- reactive({
     req(mt_dataTable())
-    mt = mt_dataTable()
-    submt = substractblank(mt, preprocess_selectedblanksample())
+    req(preprocess_selectedblanksample())
+    mt <- mt_dataTable()
+    blanks <- preprocess_selectedblanksample()
+    # Vérifier que les colonnes blank existent dans le datamatrix
+    available_blanks <- blanks[blanks %in% names(mt[[1]])]
+    if (length(available_blanks) == 0) return(NULL)
+    tryCatch(
+      substractblank(mt, available_blanks),
+      error = function(e) {
+        cat("Erreur dans substractblank:", conditionMessage(e), "\n")
+        NULL
+      }
+    )
   }) %>%
     debounce(500)
   
@@ -863,7 +885,9 @@ server <- function(input, output, session) {
     shiny::validate(
       need(!is.null(input$blankSamplesSelection), 'Please first filter replicates, and select a blank sample.')
     )
-    preprocess_substractedmt()[[1]][,.N]
+    result <- preprocess_substractedmt()
+    req(!is.null(result))
+    result[[1]][, .N]
   })
   
   downloadMt("substracted", preprocess_substractedmt, mt_dataTable)
