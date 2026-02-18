@@ -507,7 +507,7 @@ server <- function(input, output, session) {
   # Render the sample metadata table
   output$mt_samplemetadata <- renderDT(
     mt_samplemetadata$samplemetadata
-    , editable = T)
+    , editable = T, options = list(scrollX = TRUE))
   
   proxy = dataTableProxy('mt_samplemetadata')
 

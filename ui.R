@@ -89,7 +89,7 @@ ui <- dashboardPage(skin = "blue",
                       menuItem("Degradation Products", tabName = "degradation", icon = icon("vial"))
                       ),
 						tags$div(
-						  tags$p("v0.9.1", style="position:relative;padding-left:10%;color:#b8c7ce"),
+						  tags$p("v0.9.2", style="position:relative;padding-left:10%;color:#b8c7ce"),
 						  style = "position:fixed;bottom:0;width:230px"
 						        )
 
