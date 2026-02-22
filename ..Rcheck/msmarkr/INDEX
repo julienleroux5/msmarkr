@@ -1,0 +1,28 @@
+analysis_search         Retrieve Analyses from UNIFI API
+arcMS-package           UNIFI MS converter to Parquet and HDF5 formats
+collect_one_sample_data
+                        Collect data from one sample
+connection_params-class
+                        Class containing UNIFI API connection
+                        parameters
+convert_all_samples_data
+                        Convert data from all samples in an Analysis
+convert_one_sample_data
+                        Convert one sample
+create_connection_params
+                        Create connection parameters
+folders_search          Retrieve Folders from UNIFI API
+get_connection_params   Retrieve the connection parameters object
+get_sample_infos        Retrieve Sample Information from UNIFI API with
+                        a sample id
+get_samples_list        Retrieve the list of Samples Results from an
+                        Analysis in UNIFI API
+get_unifi_api_token     Retrieve the API token in the environment
+                        variable
+run_app                 Run Shiny application to use the conversion
+                        package
+sample_dataset-class    Class containing a sample data and metadata
+sample_infos-class      Class containing a sample's information
+save_one_sample_data    Save collected data from one sample
+store_unifi_api_token   Save the API token in the '.Renviron' file for
+                        repeated use

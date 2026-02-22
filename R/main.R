@@ -2,16 +2,12 @@
 #' @import methods
 #' @import data.table
 #' @import dtplyr
-#' @import bitops
 #' @import withr
 #' @importFrom utils head tail modifyList setTxtProgressBar txtProgressBar write.csv write.table read.csv data getFromNamespace
 #' @importFrom stats ave
 #' @importFrom magrittr %>%
 #' @importFrom dplyr mutate select
 #' @importFrom tidytable uncount unnest
-#' @importFrom RProtoBuf readProtoFiles
-#' @importFrom httr GET add_headers content POST
-#' @importFrom jsonlite fromJSON toJSON prettify
 #' @importFrom glue glue
 #' @importFrom future plan multisession
 #' @importFrom future.apply future_lapply
@@ -43,7 +39,7 @@ NULL
 
 #' UNIFI MS converter to Parquet and HDF5 formats
 #'
-#' \Sexpr[results=text,echo=FALSE]{packageDescription("arcMS", fields = "Description")}
+#' \Sexpr[results=text,echo=FALSE]{packageDescription("msmarkr", fields = "Description")}
 #'
 "_PACKAGE"
 NULL

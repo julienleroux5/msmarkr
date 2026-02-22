@@ -1,13 +1,11 @@
-Package: arcMS
+Package: msmarkr
 Type: Package
-Title: MS converter from UNIFI to Parquet and HDF5 formats
-Version: 1.1.0
-Authors@R: c(
-    person("Julien", "Le Roux", email = "julien.le-roux@u-pec.fr", role = c("aut", "cre"), comment = c(ORCID = "0000-0003-0245-8536")),
-    person("Julien", "Sade", email = "julien.sade@u-pec.fr", role = "aut")
-    )
+Title: Processing tables of markers exported from Waters UNIFI 
+Version: 0.1.0
+Author: Julien Le Roux <julien.le-roux@u-pec.fr>
+Authors@R: person("Julien", "Le Roux", email = "julien.le-roux@u-pec.fr", role = c("aut", "cre"), comment = c(ORCID = "0000-0003-0245-8536"))
 Maintainer: Julien Le Roux <julien.le-roux@u-pec.fr>
-Description: Functions to connect to Waters UNIFI API and convert data to parquet or HDF5 format.
+Description: Functions to process tables of markers exported from UNIFI.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
@@ -22,14 +20,15 @@ Suggests:
     shiny,
     bs4Dash,
     knitr,
-    rmarkdown
+    rmarkdown,
+    Morpho,
+    muma,
+    Rdisop
 Config/testthat/edition: 3
 Imports:
     methods,
-    bitops (>= 1.0.7),
     httr (>= 1.4.4),
     jsonlite (>= 1.8.0),
-    RProtoBuf (>= 0.4.19),
     glue (>= 1.6.2),
     future (>= 1.26.1),
     arrow (>= 9.0.0),
@@ -43,22 +42,27 @@ Imports:
     withr,
     tidytable,
     rhdf5,
-    magrittr
+    magrittr,
+    shiny,
+    bs4Dash,
+    DT,
+    shinyjs,
+    plotly,
+    ggplot2,
+    stringr,
+    forcats,
+    Morpho,
+    muma,
+    Rdisop
 Collate:
-    'add_drift_time.R'
-    'analysis_search.R'
-    'generics.R'
     'main.R'
-    'api_connection.R'
-    'convert_all_samples_data.R'
-    'sample_infos.R'
-    'convert_one_sample_data.R'
-    'decodeVarint.R'
-    'deserialize_data.R'
-    'explode_spectra.R'
-    'folders_search.R'
-    'get_samples_list.R'
-    'outputlist_to_df.R'
+    'generics.R'
+    'load_data.R'
+    'preprocessing.R'
+    'summary_stats.R'
+    'statistical_analysis.R'
+    'visualization.R'
+    'kendrick_analysis.R'
     'run_app.R'
-URL: https://github.com/leesulab/arcMS/, https://leesulab.github.io/arcMS/
+URL: https://bitbucket.org/julienleroux5/markertable-pkg
 VignetteBuilder: knitr

@@ -1,0 +1,164 @@
+
+R version 4.5.0 (2025-04-11) -- "How About a Twenty-Six"
+Copyright (C) 2025 The R Foundation for Statistical Computing
+Platform: x86_64-pc-linux-gnu
+
+R is free software and comes with ABSOLUTELY NO WARRANTY.
+You are welcome to redistribute it under certain conditions.
+Type 'license()' or 'licence()' for distribution details.
+
+  Natural language support but running in an English locale
+
+R is a collaborative project with many contributors.
+Type 'contributors()' for more information and
+'citation()' on how to cite R or R packages in publications.
+
+Type 'demo()' for some demos, 'help()' for on-line help, or
+'help.start()' for an HTML browser interface to help.
+Type 'q()' to quit R.
+
+> pkgname <- "msmarkr"
+> source(file.path(R.home("share"), "R", "examples-header.R"))
+> options(warn = 1)
+> library('msmarkr')
+Warning: replacing previous import ‘data.table::first’ by ‘dplyr::first’ when loading ‘msmarkr’
+Warning: replacing previous import ‘data.table::last’ by ‘dplyr::last’ when loading ‘msmarkr’
+Warning: replacing previous import ‘data.table::between’ by ‘dplyr::between’ when loading ‘msmarkr’
+Warning: replacing previous import ‘ggplot2::last_plot’ by ‘plotly::last_plot’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::navbarMenu’ by ‘bs4Dash::navbarMenu’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::tabsetPanel’ by ‘bs4Dash::tabsetPanel’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::insertTab’ by ‘bs4Dash::insertTab’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::column’ by ‘bs4Dash::column’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::actionButton’ by ‘bs4Dash::actionButton’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::renderDataTable’ by ‘DT::renderDataTable’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::dataTableOutput’ by ‘DT::dataTableOutput’ when loading ‘msmarkr’
+Warning: replacing previous import ‘methods::removeClass’ by ‘shinyjs::removeClass’ when loading ‘msmarkr’
+Warning: replacing previous import ‘shiny::runExample’ by ‘shinyjs::runExample’ when loading ‘msmarkr’
+Warning: replacing previous import ‘methods::show’ by ‘shinyjs::show’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::export’ by ‘Morpho::export’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::slice_max’ by ‘tidytable::slice_max’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::group_by’ by ‘tidytable::group_by’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::lag’ by ‘tidytable::lag’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::last’ by ‘tidytable::last’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::na_if’ by ‘tidytable::na_if’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::group_vars’ by ‘tidytable::group_vars’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::nth’ by ‘tidytable::nth’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::min_rank’ by ‘tidytable::min_rank’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::summarize’ by ‘tidytable::summarize’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::if_all’ by ‘tidytable::if_all’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::count’ by ‘tidytable::count’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::transmute’ by ‘tidytable::transmute’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::percent_rank’ by ‘tidytable::percent_rank’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::across’ by ‘tidytable::across’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::full_join’ by ‘tidytable::full_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::if_else’ by ‘tidytable::if_else’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::select’ by ‘tidytable::select’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::cross_join’ by ‘tidytable::cross_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::coalesce’ by ‘tidytable::coalesce’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::cur_group_rows’ by ‘tidytable::cur_group_rows’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::cume_dist’ by ‘tidytable::cume_dist’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::group_split’ by ‘tidytable::group_split’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::add_count’ by ‘tidytable::add_count’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::recode’ by ‘tidytable::recode’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::slice_min’ by ‘tidytable::slice_min’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::case_when’ by ‘tidytable::case_when’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::nest_by’ by ‘tidytable::nest_by’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::bind_rows’ by ‘tidytable::bind_rows’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::add_tally’ by ‘tidytable::add_tally’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::first’ by ‘tidytable::first’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::if_any’ by ‘tidytable::if_any’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::between’ by ‘tidytable::between’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::left_join’ by ‘tidytable::left_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::tally’ by ‘tidytable::tally’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::slice’ by ‘tidytable::slice’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::lead’ by ‘tidytable::lead’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::bind_cols’ by ‘tidytable::bind_cols’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::rowwise’ by ‘tidytable::rowwise’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::slice_sample’ by ‘tidytable::slice_sample’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::mutate’ by ‘tidytable::mutate’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::cur_column’ by ‘tidytable::cur_column’ when loading ‘msmarkr’
+Warning: replacing previous import ‘data.table::%notin%’ by ‘tidytable::%notin%’ when loading ‘msmarkr’
+Warning: replacing previous import ‘magrittr::extract’ by ‘tidytable::extract’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::slice_head’ by ‘tidytable::slice_head’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::top_n’ by ‘tidytable::top_n’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::c_across’ by ‘tidytable::c_across’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::is_grouped_df’ by ‘tidytable::is_grouped_df’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::inner_join’ by ‘tidytable::inner_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::n_distinct’ by ‘tidytable::n_distinct’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::semi_join’ by ‘tidytable::semi_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::n’ by ‘tidytable::n’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::cur_group_id’ by ‘tidytable::cur_group_id’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::ungroup’ by ‘tidytable::ungroup’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::anti_join’ by ‘tidytable::anti_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::slice_tail’ by ‘tidytable::slice_tail’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::reframe’ by ‘tidytable::reframe’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::rename_with’ by ‘tidytable::rename_with’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::case_match’ by ‘tidytable::case_match’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::relocate’ by ‘tidytable::relocate’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::desc’ by ‘tidytable::desc’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::dense_rank’ by ‘tidytable::dense_rank’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::tribble’ by ‘tidytable::tribble’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::rename’ by ‘tidytable::rename’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::pull’ by ‘tidytable::pull’ when loading ‘msmarkr’
+Warning: replacing previous import ‘data.table::fread’ by ‘tidytable::fread’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::cur_data’ by ‘tidytable::cur_data’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::row_number’ by ‘tidytable::row_number’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::pick’ by ‘tidytable::pick’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::summarise’ by ‘tidytable::summarise’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::distinct’ by ‘tidytable::distinct’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::nest_join’ by ‘tidytable::nest_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::consecutive_id’ by ‘tidytable::consecutive_id’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::filter’ by ‘tidytable::filter’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::right_join’ by ‘tidytable::right_join’ when loading ‘msmarkr’
+Warning: replacing previous import ‘dplyr::group_cols’ by ‘tidytable::group_cols’ when loading ‘msmarkr’
+Warning: replacing previous import ‘plotly::arrange’ by ‘tidytable::arrange’ when loading ‘msmarkr’
+> 
+> base::assign(".oldSearch", base::search(), pos = 'CheckExEnv')
+> base::assign(".old_wd", base::getwd(), pos = 'CheckExEnv')
+> cleanEx()
+> nameEx("store_unifi_api_token")
+> ### * store_unifi_api_token
+> 
+> flush(stderr()); flush(stdout())
+> 
+> ### Name: store_unifi_api_token
+> ### Title: Save the API token in the '.Renviron' file for repeated use
+> ### Aliases: store_unifi_api_token
+> 
+> ### ** Examples
+> 
+> 
+> ## Not run: 
+> ##D unifi_api_token("111111abc", install = TRUE)
+> ##D # First time, reload your environment so you can use the key without restarting R.
+> ##D readRenviron("~/.Renviron")
+> ##D # You can check it with:
+> ##D Sys.getenv("UNIFI_API_TOKEN")
+> ## End(Not run)
+> 
+> ## Not run: 
+> ##D # If you need to overwrite an existing key:
+> ##D unifi_api_token("111111abc", overwrite = TRUE, install = TRUE)
+> ##D # First time, relead your environment so you can use the key without restarting R.
+> ##D readRenviron("~/.Renviron")
+> ##D # You can check it with:
+> ##D Sys.getenv("UNIFI_API_TOKEN")
+> ## End(Not run)
+> 
+> 
+> 
+> ### * <FOOTER>
+> ###
+> cleanEx()
+> options(digits = 7L)
+> base::cat("Time elapsed: ", proc.time() - base::get("ptime", pos = 'CheckExEnv'),"\n")
+Time elapsed:  1.565 0.178 1.968 0 0.001 
+> grDevices::dev.off()
+null device 
+          1 
+> ###
+> ### Local variables: ***
+> ### mode: outline-minor ***
+> ### outline-regexp: "\\(> \\)?### [*]+" ***
+> ### End: ***
+> quit('no')

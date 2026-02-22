@@ -1,0 +1,27 @@
+Package: msmarkr
+Type: Package
+Title: Processing tables of markers exported from Waters UNIFI
+Version: 0.1.0
+Author: Julien Le Roux <julien.le-roux@u-pec.fr>
+Authors@R: person("Julien", "Le Roux", email = "julien.le-roux@u-pec.fr", role = c("aut", "cre"), comment = c(ORCID = "0000-0003-0245-8536"))
+Maintainer: Julien Le Roux <julien.le-roux@u-pec.fr>
+Description: Functions to process tables of markers exported from UNIFI.
+License: MIT + file LICENSE
+Encoding: UTF-8
+LazyData: true
+RoxygenNote: 7.3.0
+Suggests: testthat (>= 3.0.0), spsComps, jsTreeR, shinyFiles, shinyjs,
+        DT, shiny, bs4Dash, knitr, rmarkdown, Morpho, muma, Rdisop
+Config/testthat/edition: 3
+Imports: methods, httr (>= 1.4.4), jsonlite (>= 1.8.0), glue (>=
+        1.6.2), future (>= 1.26.1), arrow (>= 9.0.0), dplyr (>=
+        1.0.10), dtplyr, future.apply, progressr, Rcpp, checkmate,
+        data.table, withr, tidytable, rhdf5, magrittr, shiny, bs4Dash,
+        DT, shinyjs, plotly, ggplot2, stringr, forcats, Morpho, muma,
+        Rdisop
+Collate: 'main.R' 'generics.R' 'load_data.R' 'preprocessing.R'
+        'summary_stats.R' 'statistical_analysis.R' 'visualization.R'
+        'kendrick_analysis.R' 'run_app.R'
+URL: https://bitbucket.org/julienleroux5/markertable-pkg
+VignetteBuilder: knitr
+Built: R 4.5.0; ; 2026-02-20 17:02:31 UTC; unix

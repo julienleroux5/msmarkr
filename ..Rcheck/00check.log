@@ -1,0 +1,275 @@
+* using log directory ‘/media/julien/Data/code/markertable-pkg/..Rcheck’
+* using R version 4.5.0 (2025-04-11)
+* using platform: x86_64-pc-linux-gnu
+* R was compiled by
+    gcc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+    GNU Fortran (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0
+* running under: Ubuntu 24.04.3 LTS
+* using session charset: UTF-8
+* using options ‘--no-manual --no-vignettes’
+* checking for file ‘./DESCRIPTION’ ... OK
+* checking extension type ... Package
+* this is package ‘msmarkr’ version ‘0.1.0’
+* package encoding: UTF-8
+* checking package namespace information ... OK
+* checking package dependencies ... OK
+* checking if this is a source package ... OK
+* checking if there is a namespace ... OK
+* checking for executable files ... OK
+* checking for hidden files and directories ... NOTE
+Found the following hidden files and directories:
+  .Rhistory
+  .gitignore
+  vignettes/.gitignore
+  ..Rcheck
+  .Rproj.user
+  .git
+These were most likely included in error. See section ‘Package
+structure’ in the ‘Writing R Extensions’ manual.
+* checking for portable file names ... OK
+* checking for sufficient/correct file permissions ... OK
+* checking whether package ‘msmarkr’ can be installed ... OK
+* checking installed package size ... INFO
+  installed size is 38.4Mb
+  sub-directories of 1Mb or more:
+    extdata  38.2Mb
+* checking package directory ... OK
+* checking DESCRIPTION meta-information ... NOTE
+Checking should be performed on sources prepared by ‘R CMD build’.
+Packages listed in more than one of Depends, Imports, Suggests, Enhances:
+  ‘shinyjs’ ‘DT’ ‘shiny’ ‘bs4Dash’ ‘Morpho’ ‘muma’ ‘Rdisop’
+A package should be listed in only one of these fields.
+  Missing dependency on R >= 4.1.0 because package code uses the pipe
+  |> or function shorthand \(...) syntax added in R 4.1.0.
+  File(s) using such syntax:
+    ‘visualization.R’
+* checking top-level files ... OK
+* checking for left-over files ... OK
+* checking index information ... OK
+* checking package subdirectories ... WARNING
+Found the following directory with the name of a check directory:
+  ./..Rcheck
+Most likely, these were included erroneously.
+* checking code files for non-ASCII characters ... OK
+* checking R files for syntax errors ... OK
+* checking whether the package can be loaded ... OK
+* checking whether the package can be loaded with stated dependencies ... OK
+* checking whether the package can be unloaded cleanly ... OK
+* checking whether the namespace can be loaded with stated dependencies ... OK
+* checking whether the namespace can be unloaded cleanly ... OK
+* checking loading without being on the library search path ... OK
+* checking dependencies in R code ... NOTE
+Dépendance d'espace de nom dans le champ Imports non importé depuis : ‘Rcpp’
+  All declared Imports should be used.
+* checking S3 generic/method consistency ... OK
+* checking replacement functions ... OK
+* checking foreign function calls ... OK
+* checking R code for possible problems ... NOTE
+ISNormalization: no visible binding for global variable ‘PrimaryId’
+NbMarker: no visible binding for global variable ‘SampleName’
+NbMarker: no visible binding for global variable ‘V1’
+NbMarker: no visible binding for global variable ‘GroupID’
+Propaverage: no visible binding for global variable ‘variable’
+Propaverage: no visible global function definition for ‘aggregate’
+Propmedian: no visible binding for global variable ‘variable’
+Propmedian: no visible global function definition for ‘aggregate’
+distribution: no visible global function definition for ‘hist’
+fcPlotGen: no visible binding for global variable ‘fcclass’
+fcValuesCalc: no visible binding for global variable ‘PrimaryId’
+fcValuesCalc: no visible binding for global variable ‘Compgroup’
+fcValuesCalc: no visible binding for global variable ‘SampleName’
+fcValuesCalc: no visible binding for global variable ‘Group1’
+fcValuesCalc: no visible binding for global variable ‘Group2’
+fcValuesCalc: no visible binding for global variable ‘fc’
+fcValuesCalc: no visible binding for global variable ‘fcclass’
+fcpropPlot: no visible binding for global variable ‘fcclass’
+fcpropPlot: no visible binding for global variable ‘PrimaryId’
+fcpropPlot: no visible global function definition for ‘density’
+fcpropPlot: no visible global function definition for ‘as.formula’
+ka_kendrickPlot: no visible binding for global variable ‘RetentionTime’
+ka_kendrickPlot: no visible binding for global variable ‘mz’
+ka_kendrickPlot: no visible binding for global variable ‘DriftTime’
+ka_kendrickPlot: no visible binding for global variable
+  ‘i.RetentionTime’
+ka_kendrickPlot: no visible binding for global variable ‘i.mz’
+ka_kendrickPlot: no visible binding for global variable ‘i.DriftTime’
+ka_kendrickPlot: no visible binding for global variable ‘NKMprec’
+ka_kendrickPlot: no visible binding for global variable ‘KMD’
+ka_kendrickPlot: no visible binding for global variable ‘NKMprod2’
+ka_kendrickPlot: no visible binding for global variable ‘i.KMD’
+kendrickComp: no visible binding for global variable ‘..s1’
+kendrickComp: no visible binding for global variable ‘..s2’
+kendrickComp: no visible binding for global variable ‘KM’
+kendrickComp: no visible binding for global variable ‘mz’
+kendrickComp: no visible binding for global variable ‘NKM’
+kendrickComp: no visible binding for global variable ‘KMD’
+kendrickComp: no visible binding for global variable ‘inc’
+kendrickComp: no visible binding for global variable ‘dec’
+kendrickComp: no visible binding for global variable ‘KMR’
+kendrickComp: no visible binding for global variable ‘KMDR’
+kendrickComp: no visible binding for global variable ‘NKMprod’
+kendrickComp: no visible binding for global variable ‘NKMprod2’
+kendrickComp: no visible binding for global variable ‘join_KMR’
+kendrickComp: no visible binding for global variable ‘NKMprec’
+kendrickComp: no visible binding for global variable ‘i.NKM’
+kendrickPlot: no visible binding for global variable ‘RetentionTime’
+kendrickPlot: no visible binding for global variable ‘mz’
+kendrickPlot: no visible binding for global variable ‘DriftTime’
+markertable_melt: no visible binding for global variable ‘tdt’
+markertable_melt: no visible binding for global variable ‘Comment’
+markertable_prep: no visible binding for global variable ‘PrimaryId’
+markertable_prep: no visible binding for global variable ‘Group ID’
+markertable_prep: no visible binding for global variable ‘Sample type’
+markertable_prep_mzmine: no visible binding for global variable
+  ‘PrimaryId’
+markertable_prep_mzmine: no visible binding for global variable ‘mz’
+markertable_prep_mzmine: no visible binding for global variable ‘rt’
+markertable_prep_mzmine: no visible binding for global variable
+  ‘ion_mobility’
+markertable_prep_mzmine: no visible global function definition for
+  ‘setNames’
+oplsCalc: no visible global function definition for ‘runif’
+oplsSPlot: no visible binding for global variable ‘p1’
+oplsSPlot: no visible binding for global variable ‘pcorr1’
+oplsSPlot: no visible binding for global variable ‘PrimaryId’
+oplsSPlotCalc : <anonymous>: no visible global function definition for
+  ‘cov’
+oplsScorePlot: no visible binding for global variable ‘lv1’
+oplsScorePlot: no visible binding for global variable ‘lv2’
+pca3dIndPlot: no visible global function definition for
+  ‘get_eigenvalue’
+pca3dIndPlot: no visible binding for global variable ‘SampleName’
+pca3dIndPlot: no visible binding for global variable ‘GroupID’
+pcaCalc: no visible global function definition for ‘runif’
+pcaIndPlot: no visible global function definition for ‘get_eigenvalue’
+pcaIndPlot: no visible binding for global variable ‘SampleName’
+pcaIndPlot: no visible binding for global variable ‘GroupID’
+pcaVarPlot: no visible binding for global variable ‘PrimaryId’
+repfilter: no visible binding for global variable ‘GroupID’
+repfilter: no visible binding for global variable ‘SampleName’
+screePlot: no visible global function definition for ‘get_eigenvalue’
+substractblank: no visible binding for global variable ‘..sample’
+substractblank: no visible binding for global variable ‘PrimaryId’
+totalIntensity: no visible binding for global variable ‘SampleName’
+totalIntensity: no visible binding for global variable ‘V1’
+totalIntensity: no visible binding for global variable ‘GroupID’
+Undefined global functions or variables:
+  ..s1 ..s2 ..sample Comment Compgroup DriftTime Group ID Group1 Group2
+  GroupID KM KMD KMDR KMR NKM NKMprec NKMprod NKMprod2 PrimaryId
+  RetentionTime Sample type SampleName V1 aggregate as.formula cov dec
+  density fc fcclass get_eigenvalue hist i.DriftTime i.KMD i.NKM
+  i.RetentionTime i.mz inc ion_mobility join_KMR lv1 lv2 mz p1 pcorr1
+  rt runif setNames tdt variable
+Consider adding
+  importFrom("graphics", "hist")
+  importFrom("stats", "aggregate", "as.formula", "cov", "density", "rt",
+             "runif", "setNames")
+to your NAMESPACE file.
+* checking Rd files ... OK
+* checking Rd metadata ... NOTE
+Invalid package aliases in Rd file 'arcMS-package.Rd':
+  ‘arcMS-package’
+* checking Rd cross-references ... OK
+* checking for missing documentation entries ... WARNING
+Objets code non documentés :
+  ‘ISNormalization’ ‘NbMarker’ ‘Propaverage’ ‘Propmedian’
+  ‘TINormalization’ ‘calcKendrick’ ‘distribution’ ‘fcPlotGen’
+  ‘fcValuesCalc’ ‘fcpropPlot’ ‘ka_kendrickPlot’ ‘kendrickComp’
+  ‘kendrickMassCalc’ ‘kendrickPlot’ ‘markertable_melt’
+  ‘markertable_prep’ ‘markertable_prep_mzmine’ ‘markertable_prep_rds’
+  ‘oplsCalc’ ‘oplsSPlot’ ‘oplsSPlotCalc’ ‘oplsScorePlot’ ‘pca3dIndPlot’
+  ‘pcaCalc’ ‘pcaIndPlot’ ‘pcaVarPlot’ ‘rawPlot’ ‘repfilter’
+  ‘replace_zeros_with_min’ ‘run_markertable_app’ ‘screePlot’
+  ‘substractblank’ ‘summaryBoxplots’ ‘totalIntensity’
+All user-level objects in a package should have documentation entries.
+See chapter ‘Writing R documentation files’ in the ‘Writing R
+Extensions’ manual.
+* checking for code/documentation mismatches ... WARNING
+Functions or methods with usage in Rd file 'DecodeVarint32.Rd' but not in code:
+  ‘DecodeVarint32’
+
+Functions or methods with usage in Rd file 'add_drift_time.Rd' but not in code:
+  ‘add_drift_time’
+
+Functions or methods with usage in Rd file 'analysis_search.Rd' but not in code:
+  ‘analysis_search’
+
+Functions or methods with usage in Rd file 'collect_one_sample_data.Rd' but not in code:
+  ‘collect_one_sample_data’
+
+Functions or methods with usage in Rd file 'convert_all_samples_data.Rd' but not in code:
+  ‘convert_all_samples_data’
+
+Functions or methods with usage in Rd file 'convert_one_sample_data.Rd' but not in code:
+  ‘convert_one_sample_data’
+
+Functions or methods with usage in Rd file 'create_connection_params.Rd' but not in code:
+  ‘create_connection_params’
+
+Functions or methods with usage in Rd file 'deserialize_data.Rd' but not in code:
+  ‘deserialize_data’
+
+Functions or methods with usage in Rd file 'explode_spectra.Rd' but not in code:
+  ‘explode_spectra’
+
+Functions or methods with usage in Rd file 'folders_search.Rd' but not in code:
+  ‘folders_search’
+
+Functions or methods with usage in Rd file 'get_connection_params.Rd' but not in code:
+  ‘get_connection_params’
+
+Functions or methods with usage in Rd file 'get_sample_infos.Rd' but not in code:
+  ‘get_sample_infos’
+
+Functions or methods with usage in Rd file 'get_samples_list.Rd' but not in code:
+  ‘get_samples_list’
+
+Functions or methods with usage in Rd file 'get_unifi_api_token.Rd' but not in code:
+  ‘get_unifi_api_token’
+
+Functions or methods with usage in Rd file 'outputlist_to_df.Rd' but not in code:
+  ‘outputlist_to_df’
+
+Functions or methods with usage in Rd file 'run_app.Rd' but not in code:
+  ‘run_app’
+
+Functions or methods with usage in Rd file 'save_one_sample_data.Rd' but not in code:
+  ‘save_one_sample_data’
+
+Functions or methods with usage in Rd file 'store_unifi_api_token.Rd' but not in code:
+  ‘store_unifi_api_token’
+
+* checking Rd \usage sections ... WARNING
+Undocumented arguments in Rd file 'convert_all_samples_data.Rd'
+  ‘overwrite’
+
+Undocumented arguments in Rd file 'convert_one_sample_data.Rd'
+  ‘overwrite’
+
+Functions with \usage entries need to have the appropriate \alias
+entries, and all their arguments documented.
+The \usage entries must correspond to syntactically valid R code.
+See chapter ‘Writing R documentation files’ in the ‘Writing R
+Extensions’ manual.
+* checking Rd contents ... OK
+* checking for unstated dependencies in examples ... OK
+* checking LazyData ... INFO
+  'LazyData' is specified without a 'data' directory
+* checking files in ‘vignettes’ ... WARNING
+Files in the 'vignettes' directory but no files in 'inst/doc':
+  ‘api-configuration.R’ ‘api-configuration.Rmd’
+  ‘api-configuration.html’ ‘markertable-app.Rmd’
+* checking examples ... OK
+* checking for unstated dependencies in ‘tests’ ... OK
+* checking tests ... OK
+  Running ‘testthat.R’
+* checking for unstated dependencies in vignettes ... OK
+* checking package vignettes ... WARNING
+Directory 'inst/doc' does not exist.
+Package vignettes without corresponding single PDF/HTML:
+  ‘api-configuration.Rmd’
+  ‘markertable-app.Rmd’
+* checking running R code from vignettes ... SKIPPED
+* checking re-building of vignette outputs ... SKIPPED
+* DONE
+Status: 6 WARNINGs, 5 NOTEs

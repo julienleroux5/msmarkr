@@ -1,16 +1,52 @@
-#' Run Shiny application to use the conversion package
+#' Run the MarkerTable Shiny Application
 #'
-#' The function launches the Shiny app. The app can be used to connect to the UNIFI API,
-#' navigate in folders and analyses available in UNIFI, select samples or analysis to convert,
-#' and run the conversion. The destination folder of converted files
-#' and their format (Parquet or HDF5) can be chosen.
+#' @description Launches the interactive Shiny application for marker table analysis.
+#' The app provides a comprehensive interface for loading, preprocessing, analyzing,
+#' and visualizing marker table data from various sources.
 #'
 #' @export
-run_app <- function() {
-  appDir <- system.file("shiny-app", package = "arcMS")
+#' @examples
+#' # Launch the MarkerTable application
+#' run_markertable_app()
+run_markertable_app <- function(complete = FALSE) {
+  appDir <- system.file("shiny-app", package = "msmarkr")
   if (appDir == "") {
-    stop("Could not find example directory. Try re-installing arcMS.", call. = FALSE)
+    stop("Could not find shiny-app directory. Try re-installing msmarkr.", call. = FALSE)
   }
 
-  shiny::runApp(appDir)
+  # Choix de l'application à lancer
+  if (complete) {
+    cat("test")
+    appFile <- file.path(appDir, "app_complete.R")
+    if (!file.exists(appFile)) {
+      stop("Could not find app_complete.R. Please reinstall the package.", call. = FALSE)
+    }
+  } else {
+    appFile <- file.path(appDir, "app_simple.R")
+    if (!file.exists(appFile)) {
+      stop("Could not find app_simple.R. Please reinstall the package.", call. = FALSE)
+    }
+  }
+
+  shiny::runApp(appFile)
 }
+
+#' @rdname run_markertable_app
+#' @export
+markertableApp <- run_markertable_app
+
+#' Run the complete MarkerTable Shiny Application
+#'
+#' @description Launches the complete interactive Shiny application with all features.
+#'
+#' @export
+#' @examples
+#' # Launch the complete MarkerTable application
+#' run_markertable_app_complete()
+run_markertable_app_complete <- function() {
+  run_markertable_app(complete = TRUE)
+}
+
+#' @rdname run_markertable_app
+#' @export
+markertableApp <- run_markertable_app

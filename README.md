@@ -1,151 +1,142 @@
+# msmarkr: Marker Table Processing Package
 
-# 🏹 arcMS
+## Overview
 
-<!-- badges: start -->
-<!-- badges: end -->
+`msmarkr` is an R package for processing and analyzing marker tables exported from Waters UNIFI and other mass spectrometry data processing software. The package provides a comprehensive set of functions for data loading, preprocessing, statistical analysis, and visualization, along with an interactive Shiny application.
 
-`arcMS` can convert HDMS<sup>E</sup> data acquired with Waters UNIFI to
-tabular format for use in R or Python, with a small filesize when saved
-on disk. test
+## Installation
 
-Two output data file formats can be obtained:
+You can install the development version from GitHub:
 
-- the [Apache Parquet](https://parquet.apache.org/) format for minimal
-  filesize and fast access. Two files are produced: one for MS data, one
-  for metadata.
-
-- the [HDF5](https://www.hdfgroup.org/solutions/hdf5/) format with all
-  data and metadata in one file, fast access but larger filesize.
-
-`arcMS` stands for *accessible*, *rapid* and *compact*, and is also
-based on the french word *arc*, which means *bow,* to emphasize that it
-is compatible with the [Apache Arrow
-library](https://arrow.apache.org/).
-
-## :arrow_down: Installation
-
-You can install `arcMS` in R with the following command:
-
-``` r
-install.packages("pak")
-pak::pkg_install("leesulab/arcMS") 
+```r
+# install.packages("devtools")
+devtools::install_github("julienleroux5/markertable-pkg")
 ```
 
-To use the HDF5 format, the `rhdf5` package needs to be installed:
+## Features
 
-``` r
-pak::pkg_install("rhdf5")
+### Data Loading
+- Import marker tables from UNIFI CSV files
+- Import feature tables from MZmine CSV files
+- Import patRoon featureGroups objects from RDS files
+- Automatic data structure preparation and metadata extraction
+
+### Data Preprocessing
+- Replicate filtering to remove unreliable markers
+- Blank sample subtraction
+- Internal standard normalization
+- Total intensity normalization
+- Zero value replacement with minimum values
+
+### Statistical Analysis
+- Principal Component Analysis (PCA) with scaling options
+- Orthogonal Partial Least Squares Discriminant Analysis (OPLS-DA)
+- Fold change analysis between sample groups
+- Summary statistics and data distribution analysis
+
+### Visualization
+- Interactive PCA score plots and scree plots
+- OPLS-DA score plots and S-plots
+- Kendrick mass defect analysis and visualization
+- Distribution plots for m/z, retention time, drift time, and intensity
+- Box plots, bar charts, and scatter plots
+- 3D PCA visualization
+
+### Interactive Application
+- Comprehensive Shiny application with multiple analysis modules
+- User-friendly interface for all analysis workflows
+- Real-time visualization and data exploration
+- Export capabilities for analysis results
+
+## Usage
+
+### Basic Usage
+
+```r
+library(msmarkr)
+
+# Load data from UNIFI CSV
+data <- fread("markertable.csv")
+mt_data <- markertable_prep(data, "markertable.csv")
+
+# Apply preprocessing
+filtered_data <- repfilter(mt_data[[1]], mt_data[[2]], mt_data[[3]])
+normalized_data <- TINormalization(filtered_data[[2]])
+
+# Perform PCA
+pca_result <- pcaCalc(list(normalized_data), scale = TRUE)
+
+# Create PCA plot
+pca_plot <- pcaIndPlot(pca_result, 1, 2, mt_data[[3]])
+print(pca_plot)
 ```
 
-## 🚀 Usage
+### Running the Shiny Application
 
-First load the package:
+```r
+library(msmarkr)
 
-``` r
-library("arcMS")
+# Launch the interactive application
+run_markertable_app()
 ```
 
-Then create connection parameters to the UNIFI API (retrieve token). See
-`vignette("api-configuration")` to know how to configure the API and
-register a client app.
+## Package Structure
 
-``` r
-con = create_connection_params(apihosturl = "http://localhost:50034/unifi/v1", identityurl = "http://localhost:50333/identity/connect/token")
+- `load_data.R`: Functions for loading and preparing marker table data
+- `preprocessing.R`: Data preprocessing and normalization functions
+- `summary_stats.R`: Summary statistics and basic visualization functions
+- `statistical_analysis.R`: PCA and OPLS-DA analysis functions
+- `visualization.R`: Additional visualization functions
+- `kendrick_analysis.R`: Kendrick mass defect analysis functions
+- `run_app.R`: Function to launch the Shiny application
+- `inst/shiny-app/`: Shiny application files
+
+## Data Format
+
+The package works with marker table data in a specific format:
+
+- **Data matrix**: Contains intensity values for each marker across samples
+- **Variable metadata**: Contains information about each marker (PrimaryId, m/z, retention time, drift time, etc.)
+- **Sample metadata**: Contains information about each sample (sample name, group ID, sample type)
+- **Marker table metadata**: Contains information about the marker table itself
+
+## Examples
+
+See the package vignettes for detailed examples and workflows:
+
+```r
+browseVignettes("msmarkr")
 ```
 
-If `arcMS` and the `R` session are run from another computer than where
-the UNIFI API is installed, replace `localhost` by the IP address of the
-UNIFI API.
+## Dependencies
 
-``` r
-con = create_connection_params(apihosturl = "http://192.0.2.0:50034/unifi/v1", identityurl = "http://192.0.2.0:50333/identity/connect/token")
+The package depends on several R packages:
+
+- **Core dependencies**: data.table, dplyr, magrittr, plotly, ggplot2
+- **Statistical analysis**: Morpho, muma
+- **Mass spectrometry**: Rdisop
+- **Shiny application**: shiny, bs4Dash, DT, shinyjs
+
+## License
+
+This package is licensed under the MIT License.
+
+## Citation
+
+If you use `msmarkr` in your research, please cite:
+
+```
+Le Roux J. (2024). msmarkr: An R package for marker table processing and analysis.
 ```
 
-Now these connection parameters will be used to access the UNIFI
-folders. The following function will show the list of folders and their
-IDs (e.g. `abe9c297-821e-4152-854a-17c73c9ff68c` in the example below).
+## Support
 
-``` r
-folders = folders_search()
-folders
-```
+For issues, questions, or feature requests, please open an issue on the GitHub repository.
 
-    #>                                     id                name
-    #> 3 abe9c297-821e-4152-854a-17c73c9ff68c          Christelle
-    #> 4 dde4ecfc-fe08-4cb2-ad8a-c10f3e45f4dd Imports temporaires
-    #>                          path folderType                             parentId
-    #> 3          Company/Christelle    Project 7c3a0fc7-3805-4c14-ab68-8da3e115702e
-    #> 4 Company/Imports temporaires    Project 7c3a0fc7-3805-4c14-ab68-8da3e115702e
+## Acknowledgments
 
-With a folder ID, we can access the list of Analysis items in the
-folder:
+This package was developed with support from [your institution/organization].
 
-``` r
-ana = analysis_search("abe9c297-821e-4152-854a-17c73c9ff68c")
-ana
-```
+---
 
-Finally, with an Analysis ID, we can get the list of samples
-(injections) acquired in this Analysis:
-
-``` r
-samples = get_samples_list("e236bf99-31cd-44ae-a4e7-74915697df65")
-samples
-```
-
-Once we get a sample ID, we can use it to download the sample data:
-
-``` r
-convert_one_sample_data(sample_id = "0134efbf-c75a-411b-842a-4f35e2b76347")
-```
-
-This command will get the sample name (`sample_name`) and its parent
-analysis (`analysis_name`), create a folder named `analysis_name` in the
-working directory and save the sample data with the name
-`sample_name.parquet` and its metadata with the name
-`sample_name-metadata.parquet`.
-
-With an Analysis ID, we can convert and save all samples from the chosen
-Analysis:
-
-``` r
-convert_all_samples_data(analysis_id = "e236bf99-31cd-44ae-a4e7-74915697df65")
-```
-
-To use the HDF5 format instead of Parquet, the format argument can be
-used as below:
-
-``` r
-convert_one_sample_data(sample_id = "0134efbf-c75a-411b-842a-4f35e2b76347", format = "hdf5")
-
-convert_all_samples_data(analysis_id = "e236bf99-31cd-44ae-a4e7-74915697df65", format = "hdf5")
-```
-
-This will save the samples data and metadata in the same `file.h5` file.
-
-Parquet or HDF5 files can be opened easily in `R` with the `arrow` or
-`rhdf5` packages. Parquet files contain both low and high energy spectra
-(HDMSe), and HDF5 files contain low energy in the “ms1” dataset, high
-energy in the “ms2” dataset, and metadata in the “metadata” dataset. The
-`fromJSON` function from `jsonlite` package will import the metadata
-json file (associated with the Parquet file) as a list of dataframes.
-
-``` r
-sampleparquet = arrow::read_parquet("sample.parquet")
-metadataparquet = jsonlite::fromJSON("sample-metadata.json")
-
-samplems1hdf5 = rhdf5::h5read("sample.h5", name = "ms1")
-samplems2hdf5 = rhdf5::h5read("sample.h5", name = "ms2")
-samplemetadatahdf5 = rhdf5::h5read("sample.h5", name = "samplemetadata")
-spectrummetadatahdf5 = rhdf5::h5read("sample.h5", name = "spectrummetadata")
-```
-
-## ✨ Shiny App
-
-A Shiny application is available to use the package easily. To run the
-app, just use the following command (it might need to install a few
-additional packages):
-
-``` r
-run_app()
-```
+*Last updated: 2024-02-20*

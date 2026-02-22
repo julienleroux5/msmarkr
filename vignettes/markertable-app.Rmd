@@ -1,0 +1,207 @@
+---
+title: "MarkerTable Analysis Application"
+author: "Julien Le Roux"
+date: "2024-02-20"
+output:
+  rmarkdown::html_vignette:
+    toc: true
+    toc_depth: 3
+vignette: >
+  %\VignetteIndexEntry{MarkerTable Analysis Application}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE, message = FALSE, warning = FALSE)
+```
+
+# MarkerTable Analysis Application
+
+The `msmarkr` package includes a comprehensive Shiny application for interactive analysis of marker table data. This vignette provides an overview of the application's features and usage.
+
+## Launching the Application
+
+```{r}
+library(msmarkr)
+
+# Launch the application
+# run_markertable_app()
+```
+
+## Application Overview
+
+The MarkerTable Analysis Application provides a user-friendly interface for:
+
+1. **Data Loading**: Import marker tables from various sources
+2. **Data Preprocessing**: Apply filters, normalization, and data cleaning
+3. **Summary Statistics**: Calculate and visualize basic statistics
+4. **PCA Analysis**: Perform principal component analysis
+5. **OPLS-DA**: Orthogonal partial least squares discriminant analysis
+6. **Fold Change Analysis**: Compare marker intensities between groups
+7. **Kendrick Analysis**: Kendrick mass defect analysis
+8. **Raw Data Plot**: Visualize raw marker data
+
+## Data Loading Module
+
+### Features
+- Import data from UNIFI CSV files
+- Import data from MZmine CSV files
+- Import data from RDS files (patRoon format)
+- Load example data for testing
+- Display basic data information (number of markers, samples, metadata)
+
+### Usage
+1. Select the data source type
+2. Upload your file or select example data
+3. Click "Load Data" button
+4. View data information and sample metadata
+
+## Data Preprocessing Module
+
+### Features
+- **Replicate Filtering**: Remove markers not present in all replicates
+- **Blank Subtraction**: Subtract blank samples from the data
+- **Normalization Options**:
+  - Internal Standard normalization
+  - Total Intensity normalization
+  - No normalization
+
+### Usage
+1. Select preprocessing options
+2. For blank subtraction, select blank sample names
+3. For internal standard normalization, enter the marker ID
+4. Click "Apply Preprocessing" button
+5. View preprocessed data information
+
+## Summary Statistics Module
+
+### Features
+- **Number of Markers per Sample**: Bar plot showing marker counts by sample group
+- **Total Intensity per Sample**: Bar plot showing total intensity by sample group
+- **Distribution Plots**: Histograms for m/z, retention time, drift time, or intensity
+- **Average/Median Tables**: Calculate average and median values per sample
+- **Box Plots**: Visualize intensity distribution across samples
+
+### Usage
+1. View automatic summary plots
+2. Select samples for distribution analysis
+3. Choose distribution axis
+4. Select samples for average/median calculation
+5. View box plots for intensity distribution
+
+## PCA Analysis Module
+
+### Features
+- Perform PCA with optional scaling
+- 2D score plots with customizable dimensions
+- Scree plots showing variance explained
+- 3D score plots with adjustable dimensions and marker size
+- Interactive plot exploration
+
+### Usage
+1. Select scaling option
+2. Click "Run PCA" button
+3. Adjust X and Y dimensions for 2D plot
+4. For 3D plot, set X, Y, Z dimensions and marker size
+5. Click "Run 3D PCA" button
+
+## OPLS-DA Module
+
+### Features
+- Perform OPLS-DA between two sample groups
+- Score plots showing group separation
+- S-plots for variable importance
+- Interactive plot exploration
+
+### Usage
+1. Select samples for Group 1 and Group 2
+2. Click "Run OPLS-DA" button
+3. View score plot and S-plot results
+
+## Fold Change Analysis Module
+
+### Features
+- Calculate fold change between two sample groups
+- Bar plot showing fold change distribution
+- Property plots (density/histogram) by fold change category
+- Variable selection for property plots
+
+### Usage
+1. Select samples for Group 1 and Group 2
+2. Click "Calculate Fold Change" button
+3. View fold change distribution plot
+4. Select variable and plot type for property analysis
+
+## Kendrick Analysis Module
+
+### Features
+- Calculate Kendrick mass values
+- Interactive Kendrick plot with bubble sizing
+- Adjustable intensity threshold
+- Customizable bubble size range
+- Kendrick ratio group selection
+
+### Usage
+1. Select samples for analysis
+2. Enter Kendrick ratio group (e.g., "CH2")
+3. Adjust intensity threshold and bubble size
+4. Click "Run Kendrick Analysis" button
+5. View interactive Kendrick plot
+
+## Raw Data Plot Module
+
+### Features
+- Scatter or line plots of raw data
+- Customizable X and Y axes
+- Multiple sample selection
+- Interactive plot exploration
+
+### Usage
+1. Select samples for plotting
+2. Choose plot type (scatter or line)
+3. Select X and Y axes
+4. Click "Create Raw Plot" button
+5. View the resulting plot
+
+## Example Workflow
+
+1. **Load Data**: Start by loading your marker table data
+2. **Preprocess**: Apply appropriate preprocessing steps
+3. **Explore**: Use summary statistics to understand your data
+4. **Analyze**: Perform PCA and OPLS-DA for multivariate analysis
+5. **Compare**: Use fold change analysis to compare sample groups
+6. **Specialized**: Perform Kendrick analysis for mass defect patterns
+7. **Visualize**: Create raw data plots for specific markers or samples
+
+## Tips and Best Practices
+
+1. **Data Quality**: Always check data quality using summary statistics before advanced analysis
+2. **Normalization**: Choose appropriate normalization based on your experimental design
+3. **Replicates**: Use replicate filtering to improve data reliability
+4. **Blank Subtraction**: Apply blank subtraction when appropriate to remove background noise
+5. **Visualization**: Use interactive plots to explore data patterns and outliers
+
+## Troubleshooting
+
+### Common Issues
+
+- **Data Loading Errors**: Ensure your file format matches the selected data source type
+- **Missing Values**: Check for and handle missing values in your data
+- **Performance Issues**: For large datasets, consider using a subset for initial exploration
+- **Plot Rendering**: If plots don't render, check browser console for errors
+
+### Getting Help
+
+For additional help:
+- Check the package documentation: `?msmarkr`
+- View function documentation: `?markertable_prep`
+- Browse vignettes: `browseVignettes("msmarkr")`
+- Report issues on GitHub
+
+## Conclusion
+
+The MarkerTable Analysis Application provides a comprehensive, user-friendly interface for analyzing marker table data from mass spectrometry experiments. The modular design allows for flexible workflows, from initial data loading to advanced statistical analysis and visualization.
+
+For programmatic access to the same functionality, refer to the individual function documentation in the package.
