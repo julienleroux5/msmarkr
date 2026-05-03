@@ -1725,7 +1725,7 @@ server <- function(input, output, session) {
   # Summary statistics for all marker groups
   GrpComp_summary_stats <- reactive({
     req(GrpComp_marker_groups_data())
-    create_marker_groups_summary(GrpComp_marker_groups_data())
+    create_marker_groups_summary_unified(GrpComp_marker_groups_data())
   })
   
   # Selected marker group for detailed view (default to first group)

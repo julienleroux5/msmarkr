@@ -65,7 +65,7 @@ Grpcomp <- function(datamatrix, samplemetadata, Graphtype, intensitythreshold) {
   make_display_name <- function(key) {
     parts <- strsplit(key, ",")[[1]]
     if (length(parts) == 1) paste("Only", parts)
-    else paste("Common to", paste(parts, collapse = ", "))
+    else paste("Common to", paste(parts, collapse = "; "))
   }
 
   # Split dt_with_props into a named list by comb_key — one call, no loop
