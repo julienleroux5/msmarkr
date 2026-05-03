@@ -1774,93 +1774,107 @@ server <- function(input, output, session) {
       dev.off()
     })
   
-  # Output marker group selection dropdown
-  output$marker_group_selector <- renderUI({
-    req(input$compCalculateBtn) # Require button click
+    # ── Helper: stats including intensity columns ────────────────────────────
+  calculate_marker_group_stats_with_intensity <- function(data, intensity_cols) {
+    calculate_marker_stats(data, group_column = NULL, intensity_columns = intensity_cols)
+  }
+
+  # ── Dynamic tab panels: one tab per marker group combination ──────────────
+  output$marker_group_tabpanels <- renderUI({
+    req(input$compCalculateBtn)
     req(GrpComp_marker_groups_data())
     group_names <- names(GrpComp_marker_groups_data())
-    if (length(group_names) > 0) {
-      selectInput("selected_marker_group", "Select marker group to view details:",
-                  choices = group_names, selected = group_names[1])
-    } else {
-      p("No marker groups available")
-    }
+    if (length(group_names) == 0) return(p("No marker groups available."))
+
+    tab_list <- lapply(seq_along(group_names), function(i) {
+      gname  <- group_names[i]
+      safe   <- gsub("[^A-Za-z0-9]", "_", gname)
+      tbl_id  <- paste0("mgdt_",   safe)
+      stat_id <- paste0("mgstat_", safe)
+      dl_id   <- paste0("mgdl_",   safe)
+
+      tabPanel(
+        title = gname,
+        br(),
+        fluidRow(
+          column(width = 5,
+            h5("Summary Statistics"),
+            dataTableOutput(stat_id)
+          ),
+          column(width = 7,
+            h5("Markers in group"),
+            dataTableOutput(tbl_id),
+            br(),
+            downloadButton(dl_id, "Download markers as CSV")
+          )
+        )
+      )
+    })
+    do.call(tabsetPanel, c(tab_list, list(id = "mgr_inner_tabs")))
   })
-  
-  # Output table of markers for selected group
-  output$selected_marker_group_table <- renderDT({
-    req(input$compCalculateBtn) # Require button click
-    req(selected_marker_group_data())
-    data <- selected_marker_group_data()
-    
-    # Format the data for display - show only relevant columns
-    display_cols <- c("PrimaryId", "mz", "RetentionTime")
-    if ("DriftTime" %in% colnames(data)) {
-      display_cols <- c(display_cols, "DriftTime")
-    }
-    # Add intensity columns (group columns)
-    intensity_cols <- setdiff(colnames(data), c("PrimaryId", "mz", "RetentionTime", "DriftTime"))
-    display_cols <- c(display_cols, intensity_cols)
-    
-    data[, ..display_cols]
-  }, options = list(
-    dom = 'lrtip',
-    scrollX = TRUE,
-    pageLength = 25,
-    lengthMenu = c(10, 25, 50, 100, -1),
-    lengthChange = TRUE,
-    orderClasses = TRUE,
-    order = list(list(0, 'asc')),
-    columnDefs = list(
-      list(width = '150px', targets = 0),
-      list(width = '100px', targets = 1),
-      list(width = '120px', targets = 2)
-    )
-  ), selection = "none")
-  
-  # Output summary statistics table for selected group
-  output$selected_marker_group_stats_table <- renderDT({
-    req(input$compCalculateBtn) # Require button click
-    req(selected_marker_group_stats())
-    selected_marker_group_stats()
-  }, options = list(
-    dom = 't',
-    scrollX = TRUE
-  ), selection = "none")
-  
-  # Output summary statistics for all groups
-  output$all_marker_groups_summary_table <- renderDT({
-    req(input$compCalculateBtn) # Require button click
-    req(GrpComp_summary_stats())
-    GrpComp_summary_stats()
-  }, options = list(
-    dom = 'lrtip',
-    scrollX = TRUE,
-    pageLength = 10,
-    lengthMenu = c(10, 25, 50, -1),
-    lengthChange = TRUE,
-    orderClasses = TRUE,
-    order = list(list(1, 'desc')),
-    columnDefs = list(
-      list(width = '200px', targets = 0),
-      list(width = '100px', targets = 1)
-    )
-  ), selection = "none")
-  
-  # Download handlers
-  output$download_selected_markers <- downloadHandler(
-    filename = function() {
-      paste("markers_", gsub(" ", "_", selected_marker_group()), ".csv", sep = "")
-    },
-    content = function(file) {
-      req(selected_marker_group_data())
-      write.csv(selected_marker_group_data(), file, row.names = FALSE)
-    }
-  )
-  
+
+  # ── Render tables for every group dynamically ────────────────────────────
+  observe({
+    req(GrpComp_marker_groups_data())
+    group_names <- names(GrpComp_marker_groups_data())
+
+    lapply(group_names, function(gname) {
+      local({
+        gn     <- gname
+        safe   <- gsub("[^A-Za-z0-9]", "_", gn)
+        tbl_id  <- paste0("mgdt_",   safe)
+        stat_id <- paste0("mgstat_", safe)
+        dl_id   <- paste0("mgdl_",   safe)
+
+        output[[tbl_id]] <- renderDT({
+          data <- GrpComp_marker_groups_data()[[gn]]
+          meta_cols <- c("PrimaryId", "mz", "RetentionTime", "DriftTime")
+          display_cols <- c(
+            meta_cols[meta_cols %in% colnames(data)],
+            setdiff(colnames(data), meta_cols)
+          )
+          data[, ..display_cols]
+        }, options = list(
+          dom = 'lrtip', scrollX = TRUE,
+          pageLength = 25, lengthMenu = c(10, 25, 50, 100, -1)
+        ), selection = "none")
+
+        output[[stat_id]] <- renderDT({
+          data <- GrpComp_marker_groups_data()[[gn]]
+          intensity_cols <- setdiff(colnames(data),
+                                    c("PrimaryId", "mz", "RetentionTime", "DriftTime", "fcclass"))
+          res <- calculate_marker_group_stats_with_intensity(data, intensity_cols)
+          res[, Sample := NULL]
+          res
+        }, options = list(dom = 't', scrollX = TRUE), selection = "none")
+
+        output[[dl_id]] <- downloadHandler(
+          filename = function() paste0("markers_", gsub(" ", "_", gn), ".csv"),
+          content  = function(file) write.csv(GrpComp_marker_groups_data()[[gn]], file, row.names = FALSE)
+        )
+      })
+    })
+  })
+
+  # ── Download all groups summary ──────────────────────────────────────────
   output$download_all_summary <- downloadHandler(
     filename = "marker_groups_summary.csv",
-    content = function(file) {
+    content  = function(file) {
+      req(GrpComp_summary_stats())
+      write.csv(GrpComp_summary_stats(), file, row.names = FALSE)
+    }
+  )
+
+  # ── Summary stats table: all groups ─────────────────────────────────────
+  output$grpcomp_summary_stats_table <- renderDT({
+    req(GrpComp_summary_stats())
+    GrpComp_summary_stats()
+  }, options = list(dom = 't', scrollX = TRUE, pageLength = -1), selection = "none")
+
+  # ── Download all groups summary ──────────────────────────────────────────
+  output$download_all_summary <- downloadHandler(
+    filename = "marker_groups_summary.csv",
+    content  = function(file) {
       req(GrpComp_summary_stats())
       write.csv(GrpComp_summary_stats(), file, row.names = FALSE)
     }
