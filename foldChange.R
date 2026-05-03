@@ -1,6 +1,95 @@
 ## Fold Change
 #---------------
 
+# Function to calculate summary statistics for fold change categories
+calculate_fc_category_stats <- function(fc_data, mt_data) {
+  # Merge with marker properties
+  variablemetadata <- mt_data[[2]]
+  merged_data <- variablemetadata[fc_data, on = "PrimaryId"]
+  
+  # Calculate statistics for each category
+  categories <- unique(merged_data$fcclass)
+  stats_list <- list()
+  
+  for (category in categories) {
+    cat_data <- merged_data[fcclass == category]
+    
+    if (nrow(cat_data) == 0) {
+      stats_list[[as.character(category)]] <- data.table(
+        Category = as.character(category),
+        `Number of markers` = 0,
+        `Average m/z` = NA,
+        `Average Retention Time (min)` = NA,
+        `Average Drift Time (ms)` = NA,
+        `Average Intensity` = NA,
+        `Median m/z` = NA,
+        `Median Retention Time (min)` = NA,
+        `Median Drift Time (ms)` = NA,
+        `Median Intensity` = NA,
+        stringsAsFactors = FALSE
+      )
+    } else {
+      # Calculate mean values
+      mean_mz <- mean(cat_data$mz, na.rm = TRUE)
+      mean_rt <- mean(cat_data$RetentionTime, na.rm = TRUE)
+      mean_dt <- if ("DriftTime" %in% colnames(cat_data)) mean(cat_data$DriftTime, na.rm = TRUE) else NA
+      
+      # Calculate intensity mean (average across all samples)
+      intensity_cols <- colnames(cat_data)[grepl("Group", colnames(cat_data))]
+      if (length(intensity_cols) > 0) {
+        mean_intensity <- mean(rowMeans(cat_data[, ..intensity_cols], na.rm = TRUE), na.rm = TRUE)
+        median_intensity <- median(rowMeans(cat_data[, ..intensity_cols], na.rm = TRUE), na.rm = TRUE)
+      } else {
+        mean_intensity <- NA
+        median_intensity <- NA
+      }
+      
+      # Calculate median values
+      median_mz <- median(cat_data$mz, na.rm = TRUE)
+      median_rt <- median(cat_data$RetentionTime, na.rm = TRUE)
+      median_dt <- if ("DriftTime" %in% colnames(cat_data)) median(cat_data$DriftTime, na.rm = TRUE) else NA
+      
+      stats_list[[as.character(category)]] <- data.table(
+        Category = as.character(category),
+        `Number of markers` = nrow(cat_data),
+        `Average m/z` = mean_mz,
+        `Average Retention Time (min)` = mean_rt,
+        `Average Drift Time (ms)` = mean_dt,
+        `Average Intensity` = mean_intensity,
+        `Median m/z` = median_mz,
+        `Median Retention Time (min)` = median_rt,
+        `Median Drift Time (ms)` = median_dt,
+        `Median Intensity` = median_intensity,
+        stringsAsFactors = FALSE
+      )
+    }
+  }
+  
+  if (length(stats_list) == 0) {
+    return(data.table(
+      Category = character(),
+      `Number of markers` = integer(),
+      `Average m/z` = numeric(),
+      `Average Retention Time (min)` = numeric(),
+      `Average Drift Time (ms)` = numeric(),
+      `Average Intensity` = numeric(),
+      `Median m/z` = numeric(),
+      `Median Retention Time (min)` = numeric(),
+      `Median Drift Time (ms)` = numeric(),
+      `Median Intensity` = numeric(),
+      stringsAsFactors = FALSE
+    ))
+  }
+  
+  summary_df <- rbindlist(stats_list, fill = TRUE)
+  
+  # Order categories logically
+  category_order <- c("consistent", "eliminated", "decreased", "increased", "formed")
+  summary_df$Category <- factor(summary_df$Category, levels = category_order)
+  setcolorder(summary_df, c("Category", setdiff(colnames(summary_df), "Category")))
+  
+  return(summary_df)
+}
 
 #======Get fold change values between two samples or two groups of samples
 

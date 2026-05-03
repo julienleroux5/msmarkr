@@ -676,13 +676,31 @@ ui <- dashboardPage(skin = "blue",
                                             status = "primary",
                                             collapsible = TRUE,
                                             
-                                        h5("Summary Statistics — All Groups"),
-                                            dataTableOutput("grpcomp_summary_stats_table"),
-                                            br(),
+                                            # Summary statistics for all groups
+                                            h4("Summary Statistics for All Marker Groups"),
+                                            p("Average and median values of m/z, retention time, drift time, and intensity for each marker group."),
+                                            dataTableOutput("all_marker_groups_summary_table"),
                                             downloadButton("download_all_summary", "Download all groups summary as CSV"),
                                             hr(),
-                                            h5("Detailed View: Markers and Properties"),
-                                            uiOutput("marker_group_tabpanels")
+                                            
+                                            # Group selector for detailed view
+                                            h4("Detailed View: Markers and Properties"),
+                                            uiOutput("marker_group_selector"),
+                                            p(style = "font-size: 0.9em; color: #666;",
+                                              "Select a marker group from the dropdown below to view its detailed markers and properties."),
+                                            fluidRow(
+                                              column(width = 6,
+                                                     h5("Summary Statistics"),
+                                                     dataTableOutput("selected_marker_group_stats_table")
+                                              ),
+                                              column(width = 6,
+                                                     h5("Markers in Group"),
+                                                     p(style = "font-size: 0.9em; color: #666;",
+                                                       "Table shows all markers belonging to the selected group with their properties (full dataset with pagination)."),
+                                                     dataTableOutput("selected_marker_group_table"),
+                                                     downloadButton("download_selected_markers", "Download markers as CSV")
+                                              )
+                                            )
                                           )
                                         )
                                       )
