@@ -58,7 +58,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
 		} else {
 			req(input$deg_mode1_file)
 			datafile <- fread(input$deg_mode1_file$datapath)
-			markertablePrep(datafile, input$deg_mode1_file$name)
+			markertable_prep(datafile, input$deg_mode1_file$name)
 		}
 	})
 

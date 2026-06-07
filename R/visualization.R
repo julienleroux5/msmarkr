@@ -243,3 +243,119 @@ rawPlot <- function(datamatrix, samplelist, plottype, xaxis, yaxis) {
   )
   return(p)
 }
+
+#' Create 2D scatter plot with Plotly
+#'
+#' @param selecteddata Data frame with marker data
+#' @param selectedxaxis X-axis variable (mz, RetentionTime, or DriftTime)
+#' @param selectedyaxis Y-axis variable (mz, RetentionTime, or DriftTime)
+#' @param threshold Intensity threshold for filtering
+#' @param bubblesize Bubble size range
+#' @param type Plot type (scatter or scattergl)
+#' @param session Shiny session (optional)
+#'
+#' @return Plotly scatter plot
+#'
+#' @export
+plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, threshold, bubblesize, type, session = NULL) {
+
+  require(dplyr)
+
+  # Set x-axis with defensive programming
+  if(selectedxaxis == "m/z" || selectedxaxis == "mz"){xaxis <- ~mz; xaxistitle <- "m/z"}
+  else if(selectedxaxis == "RetentionTime" || selectedxaxis == "Retention Time"){xaxis <- ~RetentionTime; xaxistitle <- "Retention Time (min)"}
+  else if(selectedxaxis == "DriftTime" || selectedxaxis == "Drift Time"){xaxis <- ~DriftTime; xaxistitle <- "Drift Time (ms)"}
+  else {stop("Invalid x-axis selection: ", selectedxaxis)}
+
+  # Set y-axis with defensive programming
+  if(selectedyaxis == "m/z" || selectedyaxis == "mz"){yaxis <- ~mz; yaxistitle <- "m/z"}
+  else if(selectedyaxis == "RetentionTime" || selectedyaxis == "Retention Time"){yaxis <- ~RetentionTime; yaxistitle <- "Retention Time (min)"}
+  else if(selectedyaxis == "DriftTime" || selectedyaxis == "Drift Time"){yaxis <- ~DriftTime; yaxistitle <- "Drift Time (ms)"}
+  else {stop("Invalid y-axis selection: ", selectedyaxis)}
+
+  # Set hovertext based on available columns
+  if("DriftTime" %in% colnames(selecteddata)) {
+    hovertext = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value])
+  } else {
+    hovertext = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; intensity:", selecteddata[,value])
+  }
+
+  # intensities <- selecteddata[, get(noquote(selectedsample))]
+  tmax <- max(selecteddata[,value])
+  if(!is.null(session)) {
+    updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
+    updateNumericInput(session, "intensity_threshold_num", min = 0, max = tmax)
+  }
+
+# fill = ~'' to avoid error : `line.width` does not currently support multiple values. See https://stackoverflow.com/questions/52692760/spurious-warning-when-mapping-marker-size-in-plotly-r
+  p <- plot_ly(selecteddata, type=type, mode="markers", x = xaxis, y = yaxis, size=~value, fill = ~'', split = ~variable, key = ~PrimaryId, source = "rawplotselect",
+               #Choosing the range of the bubbles' sizes:
+               sizes = bubblesize,
+               marker = list(
+                 symbol = 'circle',
+                 sizemode = 'diameter',
+                 opacity = 0.5,
+                 line = list(width = 0.5, color = 'rgba(100, 100, 100,0.5)')
+                 ),
+
+                 text = hovertext
+        )
+  p <- layout(p,
+                  xaxis=list(title=xaxistitle
+                            #,range=c(0,26)
+                            ),
+                  yaxis = list(title=yaxistitle
+                            #,range=c(0,910)
+                            ), legend = list(x=0, y=-0.3, orientation = 'h', itemsizing='constant'))
+
+  return(p)
+}
+
+#' Create 3D scatter plot with Plotly
+#'
+#' @param selecteddata Data frame with marker data
+#' @param threshold Intensity threshold for filtering
+#' @param bubblesize Bubble size range
+#' @param session Shiny session (optional)
+#'
+#' @return Plotly 3D scatter plot
+#'
+#' @export
+plotly3Dscatter <- function(selecteddata, threshold, bubblesize, session = NULL) {
+
+  # selectedsampledata <- sample[, c("RetentionTime", "m/z", "DriftTime", noquote(selectedsample)), with=F]
+  # selectedsampledata <- selectedsampledata[apply(selectedsampledata[,noquote(selectedsample), with=F], MARGIN = 1, function(x) any(x > threshold)), ]
+  # datastack <- melt(selectedsampledata, id=c("RetentionTime","m/z","DriftTime"))
+
+  # intensities <- selectedsampledata[, get(noquote(selectedsample))]
+  tmax <- max(selecteddata[,value])
+  if(!is.null(session)) {
+    updateSliderInput(session, "intensitythreshold", step = 1, min = 0, max = tmax)
+  }
+
+p <- plot_ly(selecteddata, type='scatter3d', mode='markers', x = ~RetentionTime, y = ~mz, z = ~DriftTime, split = ~variable, size = ~value, colors = '#4AC6B7', key = ~PrimaryId, source = "rawplotselect",
+             marker = list(symbol = 'circle', sizemode = 'diameter'),
+             sizes = bubblesize,
+             text = paste("RT (min):", selecteddata[,RetentionTime], "; m/z:", selecteddata[,mz], "; Drift Time (ms):", selecteddata[,DriftTime], "; intensity:", selecteddata[,value])
+             ) %>%
+  layout(
+         scene = list(xaxis = list(title = 'RT (min)',
+                                   gridcolor = 'rgb(255, 255, 255)',
+                                   zerolinewidth = 1,
+                                   ticklen = 5,
+                                   gridwidth = 2),
+                      yaxis = list(title = 'm/z',
+                                   gridcolor = 'rgb(255, 255, 255)',
+                                   zerolinewidth = 1,
+                                   ticklen = 5,
+                                   gridwith = 2),
+                      zaxis = list(title = 'Drift Time (ms)',
+                                   gridcolor = 'rgb(255, 255, 255)',
+                                   zerolinewidth = 1,
+                                   ticklen = 5,
+                                   gridwith = 2)
+                   ),
+                   legend = list(x=0, y=-0.3)
+  )
+return(p)
+}

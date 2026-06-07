@@ -9,7 +9,7 @@ Description: Functions to process tables of markers exported from UNIFI.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 7.3.0
+RoxygenNote: 7.3.2
 Suggests:
     testthat (>= 3.0.0),
     spsComps,
@@ -55,14 +55,16 @@ Imports:
     muma,
     Rdisop
 Collate:
-    'main.R'
+    'degradationProducts.R'
+    'degradation_helpers.R'
     'generics.R'
-    'load_data.R'
-    'preprocessing.R'
-    'summary_stats.R'
-    'statistical_analysis.R'
-    'visualization.R'
     'kendrick_analysis.R'
+    'load_data.R'
+    'main.R'
+    'preprocessing.R'
     'run_app.R'
+    'statistical_analysis.R'
+    'summary_stats.R'
+    'visualization.R'
 URL: https://bitbucket.org/julienleroux5/markertable-pkg
 VignetteBuilder: knitr
