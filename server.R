@@ -189,44 +189,113 @@ server <- function(input, output, session) {
     js$useToken()
   })
   observeEvent(input$tokenCallback, {
-    output$tokencallback <- renderText(input$tokenCallback)
-    output$authed <- renderUI({
-      tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+              output$tokencallback <- renderText(input$tokenCallback)
+              # output$authedtext2 <- renderText(jsonlite::prettify(jsonlite::toJSON(input$tokenValidated1, auto_unbox = TRUE),4))
+              output$authed <- renderUI({
+                  tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
+              })
+          }, ignoreNULL = TRUE)
+
+  rv = reactiveValues()
+
+  observeEvent(input$connecttowatersconnect, {
+    spsComps::shinyCatch({
+        rv$con = arcMS::create_connection_params(apihosturl = input$serverurl, identityurl = input$authorizationurl, username = input$unifiuser, password = input$unifipwd)
+    }, prefix = "", blocking_level = "error")
     })
-  }, ignoreNULL = TRUE)
-  
-  observeEvent(input$loadfolders, {
-    js$loadFolders('foldersDiv')
+
+  observeEvent(rv$con, {
+    if(!is.null(rv$con)) {
+      output$connectionInfobox <- shinydashboard::renderInfoBox({
+      shinydashboard::infoBox("Connected to the UNIFI API",
+      tags$span(p("Navigate in the folders and data in the", style = "display: inline"), actionLink("switch_tab", "Navigate tab", style = "color: white; text-decoration: underline; display: inline")),
+        icon = icon("thumbs-up", lib = "glyphicon"), color = "green", fill = T
+      )
+    })
+    }
   })
+
+  observeEvent(input$loadfolders, {
+
+    if (is.null(rv$con)) {
+        js$loadFolders('foldersDiv')
+    }
+    else {
+            rv$folders = arcMS::folders_search(rv$con)
+            nodes = makeNodes(rv$folders$path)
+            output$jstreefolders <- jsTreeR::renderJstree(suppressMessages(jsTreeR::jstree(nodes, theme = "proton")))
+         }
+      })
+
+  observe({
+        rv$sel = input[["jstreefolders_selected"]]
+    })
+
   output$folders <- renderUI({
     tags$span(HTML('<div id="foldersDiv"></div>'))
   })
-  foldersList <- eventReactive(input$folders_sel_datatable, {
-    folders <- jsonlite::fromJSON(input$folders_sel_datatable)
-    foldersList <- as.data.table(folders)
-    setnames(foldersList, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
-    return(foldersList)
+  analysisList <- shiny::eventReactive({
+    input$folders_sel_datatable
+    input$jstreefolders_selected
+    1
+    }, {
+
+          if(length(input$jstreefolders_selected) != 0) {
+    df = rv$folders
+    selfolder = input$jstreefolders_selected[[1]]$text
+    folderid = df[df$name %in% selfolder,]
+    folderid = folderid[,c("id")]
+    rv$analysislist = arcMS::analysis_search(folderid, rv$con)
+    analysisList <- data.table::as.data.table(rv$analysislist)
+    return(analysisList)
+    } else {
+
+    analyses <- jsonlite::fromJSON(input$folders_sel_datatable)
+    # folders <- input$folders_sel_datatable
+    # cat(as.character(input$folders_sel_datatable))
+    # cat(folders)
+    # request <- lapply(input$folders_sel_datatable, jsonlite::fromJSON)
+    # cat(request)
+  # foldersList <- lapply(request, function(x) {
+  #   x[sapply(x, is.null)] <- NA
+  #   # as.data.frame(t(x))
+  #   unlist(x)
+  # })
+
+    # foldersList <- jsonlite::fromJSON(folders, simplifyDataFrames=TRUE, flatten=T)
+    # foldersList <- purrr::map(folders, jsonlite::fromJSON)
+    # cat(foldersList)
+    # foldersDt <- as.data.table(folders)
+    analysisList <- as.data.table(analyses)
+    setnames(analysisList, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
+    return(analysisList)
+  # folders_sel_dataTable <- reactive({
+    # req(input$availablemarkertables)
+    # folders_sel_datatable <-
+    # return(folders_sel_datatable)
+    }
   })
-  
-  foldersDt <- reactive({
-    foldersDt1 <- foldersList()
-    foldersDtCols <- c("Id", "Item Name", "Description")
-    foldersDt <- foldersDt1[,..foldersDtCols]
-    return(foldersDt)
+
+  analysisDt <- reactive({
+    req(analysisList())
+    analysisDt1 <- analysisList()
+    analysisDtCols <- c("id", "name", "description")
+    analysisDt <- analysisDt1[,..analysisDtCols]
+    return(analysisDt)
   })
-  
-  output$folders_datatable <- renderDT(
-    foldersDt(),
+
+  output$analysis_datatable <- DT::renderDT(
+    analysisDt(),
     selection = "single"
   )
   
   # the selected analysis from Unifi
   selAnalysis <- reactive({
-    req(input$folders_datatable_rows_selected)
-    s = input$folders_datatable_rows_selected
-    foldersList <- foldersList()
+    req(input$analysis_datatable_rows_selected)
+    s = input$analysis_datatable_rows_selected
+    analysisList <- analysisList()
     if(length(s)) {
-      sel <- foldersList[s,]
+      sel <- analysisList[s,]
     }
     return(sel)
   })
@@ -241,25 +310,50 @@ server <- function(input, output, session) {
       p("Selected Analysis:")
     })
     sel <- selAnalysis()
-    
-    output$selAnalysis <- renderText({
-      req(input$folders_datatable_rows_selected)
-      sel <- unlist(sel[,c("Item Name")])
-      sel
-    })
-    folderId <- jsonlite::toJSON(unlist(sel[,c("UnifiId")]))
-    js$loadSamples(folderId)
-    
-    observeEvent(input$samples_datatable, {
+
+      output$selAnalysis <- renderText({
+        req(input$analysis_datatable_rows_selected)
+        sel <- unlist(sel[,c("name")])
+        sel
+      })
+      analysisId <- unlist(sel[,c("id")])
+      # analysisId <- jsonlite::toJSON(unlist(sel[,c("UnifiId")]))
+
+    if (is.null(rv$con)) {
+      js$loadSamples(folderId)
+    } else {
+      rv$samples_list <- arcMS::get_samples_list(analysisId, rv$con)
+    }
+
+      observeEvent(
+        {input$samples_datatable
+        rv$samples_list
+        1
+        }, {
+        # require that some markertable is loaded or else the checkAnalysis() function will return an error
       if (!is.null(dataTable0())) {
-        samples <- jsonlite::fromJSON(input$samples_datatable)
-        samplesList$list <- as.data.table(samples)
-        setnames(samplesList$list, new = c('Item ID In Folder', 'ID', 'Type', 'Sample Type', 'Name', 'Description', 'Well Position', 'Acquisition Run Time', 'Injection Volume', 'Replicate Number', 'JSON'));
-        checkAnalysisResult$result <- checkAnalysis(samplesList$list, samplemetadata$samplemetadata)
-        list <- samplesList$list
-        res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
-        setDT(res)
-        samplesList$details <- res
+        # req(samplemetadata())
+        if (!is.null(input$samples_datatable)) {
+          samples <- jsonlite::fromJSON(input$samples_datatable)
+          samplesList$list <- as.data.table(samples)
+          setnames(samplesList$list, new = c('Item ID In Folder', 'ID', 'Type', 'Sample Type', 'Name', 'Description', 'Well Position', 'Acquisition Run Time', 'Injection Volume', 'Replicate Number', 'JSON'))
+          checkAnalysisResult$result <- checkAnalysis(samplesList$list, mt_samplemetadata$samplemetadata)
+          
+        } else {
+          samples <- rv$samples_list
+          samplesList$list <- as.data.table(samples)
+          samplenames = samplesList$list[,c("sampleName")]
+          smpmetadata = mt_samplemetadata$samplemetadata
+          checkAnalysisResult$result <- checkAnalysis(samplenames, smpmetadata)
+         }
+
+        # Only parse JSON details when available (old UNIFI / JS path)
+        if ("JSON" %in% names(samplesList$list)) {
+          list <- samplesList$list
+          res <- jsonlite::fromJSON(paste0("[", paste(unlist(list$JSON), collapse = ","), "]"), flatten = TRUE)
+          setDT(res)
+          samplesList$details <- res
+        }
       }
     })
   }, ignoreNULL = TRUE)
@@ -324,33 +418,95 @@ server <- function(input, output, session) {
         
         output$selSample <- renderText({
           req(input$samples_list_rows_selected)
-          sel <- unlist(sel[,c("ID")])
-          sel
+          # Handle both old UNIFI (JS path, column "ID") and new UNIFI (arcMS path, column "id")
+          id_col <- if ("ID" %in% names(sel)) "ID" else "id"
+          sel[[id_col]]
         })
         
-        samplesList$sampleId <- jsonlite::toJSON(unlist(sel[,c("ID")]))
+        # Store as plain string (used directly by R arcMS functions)
+        id_col <- if ("ID" %in% names(sel)) "ID" else "id"
+        samplesList$sampleId <- sel[[id_col]]
       })
       
       observeEvent(input$dtconvert, {
         req(variableMetadata())
-        rtlist <- jsonlite::toJSON(unlist(variableMetadata()[,RetentionTime]))
-        dtlist <- jsonlite::toJSON(unlist(variableMetadata()[,DriftTime]))
-        mzlist <- jsonlite::toJSON(unlist(variableMetadata()[,mz]))
-        js$convertDt(samplesList$sampleId, rtlist, dtlist, mzlist)
-      })
-      
-      observeEvent(input$ccsvalues_array, {
-        ccsvalues <- jsonlite::fromJSON(input$ccsvalues_array)
-        ccsvalues = as.data.table(ccsvalues)
-        ccsvalues = round(ccsvalues, 2)
-        variableMetadata()[, ccs := ccsvalues]
-        
+        req(samplesList$sampleId)
+        req(rv$con)
+
+        vm         <- variableMetadata()
+        sample_id  <- samplesList$sampleId
+        n_markers  <- nrow(vm)
+        all_bins   <- 1L:200L
+        n_bins     <- length(all_bins)
+
+        spsComps::shinyCatch({
+          withProgress(message = "Converting drift time to CCS...", value = 0, {
+
+            # Step 1: one API call – aligned DT for every (bin x marker mz) pair.
+            # Pairs are constructed so that bin i of marker j maps to row i, column j
+            # of the resulting matrix.
+            incProgress(0.4,
+                        detail = paste0("Fetching bin–aligned DT table for ",
+                                        n_markers, " markers (1 API call)..."))
+            aligned_dts <- arcMS::convert_bin_to_aligned_drifttime(
+              sample_id         = sample_id,
+              bins              = rep(all_bins, times = n_markers),
+              mzs               = rep(vm$mz,   each  = n_bins),
+              connection_params = rv$con
+            )
+
+            # Reshape into a n_bins × n_markers matrix, then pick the best bin per marker
+            aligned_dt_matrix <- matrix(aligned_dts, nrow = n_bins, ncol = n_markers)
+
+            incProgress(0.1, detail = "Selecting best bin per marker...")
+            bins <- integer(n_markers)
+            for (i in seq_len(n_markers)) {
+              col       <- aligned_dt_matrix[, i]
+              valid_idx <- which(col > 0)           # ignore non-positive (invalid) entries
+              if (length(valid_idx) == 0) {
+                bins[i] <- 1L                        # fallback if calibration returned nothing
+              } else {
+                best_local <- which.min(abs(col[valid_idx] - vm$DriftTime[i]))
+                bins[i]    <- all_bins[valid_idx[best_local]]
+              }
+            }
+
+            # Step 2: convert all bins to CCS in a single API call
+            incProgress(0.4, detail = "Requesting CCS values from UNIFI API...")
+            marker_data <- data.table::data.table(
+              bin = bins,
+              mz  = vm$mz,
+              rt  = vm$RetentionTime
+            )
+            sample_metadata <- data.table::data.table(id = sample_id)
+
+            sd_obj <- new("sample_dataset",
+              sample_data            = marker_data,
+              sample_metadata        = sample_metadata,
+              spectrum_metadata      = data.table::data.table(),
+              sample_metadata_json   = "",
+              spectrum_metadata_json = ""
+            )
+
+            sd_result  <- arcMS::convert_bin_to_ccs(sd_obj, connection_params = rv$con)
+            ccs_values <- round(arcMS::get_sample_data(sd_result)$ccs, 2)
+            variableMetadata()[, ccs := ccs_values]
+
+            incProgress(0.1, detail = "Done.")
+          })
+        }, prefix = "", blocking_level = "error")
+
         output$ccsAdded <- renderUI({
           if ("ccs" %in% names(variableMetadata())) {
-            tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> CCS values added to the imported marker table'), style = "color: green")
-          }
-          else {
-            tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> CCS values were not added to the imported marker table.'), style = "color: red")
+            tags$span(
+              HTML('<i class="fa fa-check" style="color:green;"></i> CCS values added to the imported marker table'),
+              style = "color: green"
+            )
+          } else {
+            tags$span(
+              HTML('<i class="fa fa-exclamation" style="color:red;"></i> CCS values were not added to the imported marker table.'),
+              style = "color: red"
+            )
           }
         })
       })
