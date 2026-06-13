@@ -34,6 +34,7 @@ library(forcats)
 library(ggpubr)
 source("loadData.R")
 options(shiny.port = 5424)
+# source("statsUtils.R") # Unified statistics utilities
 source("kendrick.R")
 source("unifiAnalysisData.R")
 source("rawPlot.R")
@@ -47,6 +48,7 @@ source("foldChange.R")
 source("mtComparison.R")
 source("modules.R")
 source("degradationProducts.R") 
+source("pfasAnalysis.R")
 
 jsfile1 <- "www/googleload.js"
 jsfile2 <- "https://www.gstatic.com/charts/loader.js"
@@ -86,7 +88,8 @@ ui <- dashboardPage(skin = "blue",
   						    menuSubItem("Kendrick analysis", tabName = "kendrickanalysis", icon = icon("project-diagram"))
                       ),
                       menuItem("Compare marker tables", tabName = "comparemt", icon = icon("clone")),
-                      menuItem("Degradation Products", tabName = "degradation", icon = icon("vial"))
+                      menuItem("Degradation Products", tabName = "degradation", icon = icon("vial")),
+                      menuItem("PFAS screening", tabName = "pfas", icon = icon("filter"))
                       ),
 						tags$div(
 						  tags$p("v0.9.2", style="position:relative;padding-left:10%;color:#b8c7ce"),
@@ -152,6 +155,7 @@ ui <- dashboardPage(skin = "blue",
                                       ),br(),
                                       tags$p("Ideally, the groupID column should contain names of samples to group ",tags$i("replicates")," of a given sample."),  br(),
                                       tags$li("an RDS file exported from a featureGroups object (S4) created in R with the patRoon package. It should contain:"),
+
                                       tags$ul(
                                         tags$li("a ",tags$i("groups")," slot containing intensity values of each marker for each sample"),
                                         tags$li("an ",tags$i("analysisInfo")," slot containing sample names (\"analysis\") and group IDs (\"group\")"),
@@ -636,10 +640,12 @@ ui <- dashboardPage(skin = "blue",
     								                               uiOutput("compGroupList2"),
     								                               uiOutput("compGroupList3"),
     								                               uiOutput("compGroupList4"),
-    								                               uiOutput("compGroupList5"))
-    								              #actionButton("compcalcbutton", "Calculate")
-    								              )
-                                          ),
+    								                               uiOutput("compGroupList5")),
+      actionButton("compCalculateBtn", "Calculate Group Comparison", class = "btn-primary"),
+      p(style = "font-size: 0.8em; color: #666; margin-top: 10px;",
+        "Click the button above to perform the group comparison analysis.")
+       )
+                                         ),
                                           column(
                                               width = 9,
     								          box(width = 12,
@@ -647,8 +653,28 @@ ui <- dashboardPage(skin = "blue",
     								              jqui_resizable(plotOutput("comparisonplot", height = 500)),
                                                   downloadButton("grpcomp_plot", "Download plot as svg (vector format)")
                                               )
+                                      ),
+                                      # Marker group analysis – full-width row below the plot
+                                      fluidRow(
+                                        column(
+                                          width = 12,
+                                          box(
+                                            width = 12,
+                                            title = "Marker Group Analysis",
+                                            status = "primary",
+                                            collapsible = TRUE,
+                                            
+                                        h5("Summary Statistics — All Groups"),
+                                            dataTableOutput("grpcomp_summary_stats_table"),
+                                            br(),
+                                            downloadButton("download_all_summary", "Download all groups summary as CSV"),
+                                            hr(),
+                                            h5("Detailed View: Markers and Properties"),
+                                            uiOutput("marker_group_tabpanels")
                                           )
+                                        )
                                       )
+                                  ),
                                   ),
                                   # fold change
                                   tabItem(tabName = "foldchange",
@@ -694,6 +720,7 @@ ui <- dashboardPage(skin = "blue",
                                             hr(),
                                             p("Properties of each category:"),
                                             dataTableOutput("fcresults2"),
+                                            downloadCsvButton("fc_category_stats", "Download category statistics as CSV"),
                                             fluidRow(
                                               column(width = 6,
                                                      jqui_resizable(plotlyOutput("fcmzPlotly", height = 500)),
@@ -993,6 +1020,69 @@ ui <- dashboardPage(skin = "blue",
                                                        )
                                                    ) # end fluidRow
                                                ), # end tabItem
+                                              tabItem(tabName = "pfas",
+                                                fluidRow(
+                                                  column(
+                                                    width = 3,
+                                                    box(
+                                                      width = 12,
+                                                      collapsible = TRUE,
+                                                      title = "PFAS screening",
+                                                      status = "primary",
+                                                      numericInput("pfas_mz_tolerance", "m/z tolerance (ppm)", value = 10, min = 1, max = 100, step = 1),
+                                                      numericInput("pfas_ccs_percent", "CCS window (%)", value = 2, min = 0, max = 20, step = 0.5),
+                                                      numericInput("pfas_pred_ccs_extra", "Predicted CCS extra window", value = 10, min = 0, max = 50, step = 1),
+                                                      numericInput("pfas_exp_ccs_extra", "Experimental CCS extra window", value = 0, min = 0, max = 50, step = 1),
+                                                      numericInput("pfas_kmd_tolerance", "KMD grouping tolerance", value = 0.001, min = 0.0001, max = 0.1, step = 0.0005),
+                                                      sliderInput("pfas_md_range", "Mass defect filter", min = -0.5, max = 0.5, value = c(-0.11, 0.12), step = 0.01),
+                                                      actionButton("pfas_run", "Run PFAS screening", icon = icon("play"), class = "btn-primary")
+                                                    ),
+                                                    box(
+                                                      width = 12,
+                                                      collapsible = TRUE,
+                                                      title = "Fluoromatch resources",
+                                                      status = "primary",
+                                                      textOutput("pfas_repeating_units_path"),
+                                                      textOutput("pfas_ccs_library_path")
+                                                    )
+                                                  ),
+                                                  column(
+                                                    width = 9,
+                                                    fluidRow(
+                                                      valueBoxOutput("pfas_total_candidates", width = 4),
+                                                      valueBoxOutput("pfas_confident_ids", width = 4),
+                                                      valueBoxOutput("pfas_series_count", width = 4)
+                                                    ),
+                                                    box(
+                                                      width = 12,
+                                                      collapsible = TRUE,
+                                                      status = "primary",
+                                                      title = "PFAS score overview",
+                                                      withSpinner(plotlyOutput("pfas_score_plot")),
+                                                      downloadSvgButton("pfas_score_plot", "Download plot as svg (vector format)")
+                                                    ),
+                                                    box(
+                                                      width = 12,
+                                                      collapsible = TRUE,
+                                                      status = "primary",
+                                                      title = "PFAS visualizations",
+                                                      tabsetPanel(
+                                                        tabPanel("Kendrick mass defect", withSpinner(plotlyOutput("pfas_kmd_plot", height = "650px"))),
+                                                        tabPanel("CCS filtering", withSpinner(plotlyOutput("pfas_ccs_plot", height = "650px"))),
+                                                        tabPanel("Homologous series", withSpinner(plotlyOutput("pfas_series_plot", height = "650px")))
+                                                      )
+                                                    ),
+                                                    box(
+                                                      width = 12,
+                                                      collapsible = TRUE,
+                                                      status = "primary",
+                                                      title = "PFAS screening table",
+                                                      dataTableOutput("pfas_results"),
+                                                      downloadCsvButton("pfas_results", "Download table as csv file")
+                                                    )
+                                                  )
+                                                )
+                                        ), # end tabItem
                                         tabItem(tabName = "comparemt",
                                                   fluidRow(
                                                       column(

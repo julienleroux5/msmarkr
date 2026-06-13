@@ -2557,6 +2557,88 @@ output$cor_warning <- renderText({
  downloadSvgPlot("ka_kendrickplot", ka_kendrickPlotlyObj)
 
   # ============================================================================
+  # PFAS screening
+  # ============================================================================
+
+  output$pfas_repeating_units_path <- renderText({
+    path <- pfas_default_repeating_units()
+    if (is.null(path)) "Repeating units: default [CF2]n only" else paste("Repeating units:", normalizePath(path, mustWork = FALSE))
+  })
+
+  output$pfas_ccs_library_path <- renderText({
+    path <- pfas_default_ccs_library()
+    if (is.null(path)) "CCS library: not found" else paste("CCS library:", normalizePath(path, mustWork = FALSE))
+  })
+
+  pfasResults <- eventReactive(input$pfas_run, {
+    req(mt_dataTable())
+    showModal(modalDialog("Running PFAS screening, please wait...", footer = NULL, easyClose = TRUE))
+    on.exit(removeModal())
+    pfas_analyze_markertable(
+      mt_dataTable(),
+      mz_tolerance_ppm = input$pfas_mz_tolerance,
+      ccs_percent = input$pfas_ccs_percent,
+      predicted_ccs_extra = input$pfas_pred_ccs_extra,
+      experimental_ccs_extra = input$pfas_exp_ccs_extra,
+      kmd_tolerance = input$pfas_kmd_tolerance,
+      md_lower = input$pfas_md_range[1],
+      md_upper = input$pfas_md_range[2]
+    )
+  })
+
+  output$pfas_total_candidates <- renderValueBox({
+    req(pfasResults())
+    n <- pfasResults()[as.character(Score) != "E", .N]
+    valueBox(n, "PFAS candidates", icon = icon("filter"), color = "lightblue")
+  })
+
+  output$pfas_confident_ids <- renderValueBox({
+    req(pfasResults())
+    n <- pfasResults()[as.character(Score) %in% c("A", "A-"), .N]
+    valueBox(n, "Confident IDs", icon = icon("check"), color = "success")
+  })
+
+  output$pfas_series_count <- renderValueBox({
+    req(pfasResults())
+    n <- pfasResults()[max_homologous_series_count >= 2, uniqueN(max_homologous_series_id)]
+    valueBox(n, "Homologous series", icon = icon("project-diagram"), color = "info")
+  })
+
+  pfasScorePlotlyObj <- reactive({
+    req(pfasResults())
+    pfas_score_plot(pfasResults())
+  })
+
+  output$pfas_score_plot <- renderPlotly({
+    pfasScorePlotlyObj()
+  })
+
+  downloadSvgPlot("pfas_score_plot", pfasScorePlotlyObj)
+
+  output$pfas_kmd_plot <- renderPlotly({
+    req(pfasResults())
+    pfas_kmd_plot(pfasResults())
+  })
+
+  output$pfas_ccs_plot <- renderPlotly({
+    req(pfasResults())
+    pfas_ccs_plot(pfasResults())
+  })
+
+  output$pfas_series_plot <- renderPlotly({
+    req(pfasResults())
+    pfas_series_plot(pfasResults())
+  })
+
+  output$pfas_results <- renderDT(
+    pfasResults(),
+    filter = "top",
+    options = list(scrollX = TRUE, pageLength = 25)
+  )
+
+  downloadCsvTable("pfas_results", pfasResults)
+
+  # ============================================================================
   # mt comparison
   # ============================================================================
 
