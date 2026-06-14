@@ -181,13 +181,15 @@ server <- function(input, output, session) {
     }
   })
   
-  observeEvent(input$connecttounifi, {
-    js$getToken(input$authorizationurl)
-  })
+#  observeEvent(input$connecttounifi, {
+#    js$getToken(input$authorizationurl)
+#  })
   
   observeEvent(input$usetoken, {
     js$useToken()
   })
+
+  # Token callback for UNIFI OAuth path
   observeEvent(input$tokenCallback, {
               output$tokencallback <- renderText(input$tokenCallback)
               # output$authedtext2 <- renderText(jsonlite::prettify(jsonlite::toJSON(input$tokenValidated1, auto_unbox = TRUE),4))
@@ -198,7 +200,32 @@ server <- function(input, output, session) {
 
   rv = reactiveValues()
 
-  observeEvent(input$connecttowatersconnect, {
+    # Dynamic URL fields depending on platform
+  output$dynamic_serverurl <- renderUI({
+    if (isTRUE(input$unifi_platform == 1)) {
+      textInput("serverurl", label = "Server URL",
+                value = "http://localhost:50034/unifi/v1",
+                placeholder = "http://localhost:50034/unifi/v1")
+    } else {
+      textInput("serverurl", label = "Server URL",
+                value = "https://localhost:48505/unifi/v1",
+                placeholder = "https://localhost:48505/unifi/v1")
+    }
+  })
+
+  output$dynamic_authorizationurl <- renderUI({
+    if (isTRUE(input$unifi_platform == 1)) {
+      textInput("authorizationurl", label = "Authorization URL",
+                value = "http://localhost:50333/identity/connect/token",
+                placeholder = "http://localhost:50333/identity/connect/token")
+    } else {
+      textInput("authorizationurl", label = "Identity URL",
+                value = "https://localhost:48333/connect/token",
+                placeholder = "https://localhost:48333/connect/token")
+    }
+  })
+
+  observeEvent(input$connecttounifi, {
     spsComps::shinyCatch({
         rv$con = arcMS::create_connection_params(apihosturl = input$serverurl, identityurl = input$authorizationurl, username = input$unifiuser, password = input$unifipwd)
     }, prefix = "", blocking_level = "error")
@@ -208,7 +235,7 @@ server <- function(input, output, session) {
     if(!is.null(rv$con)) {
       output$connectionInfobox <- shinydashboard::renderInfoBox({
       shinydashboard::infoBox("Connected to the UNIFI API",
-      tags$span(p("Navigate in the folders and data in the", style = "display: inline"), actionLink("switch_tab", "Navigate tab", style = "color: white; text-decoration: underline; display: inline")),
+      tags$span(p("Load and navigate into folders below", style = "display: inline")),
         icon = icon("thumbs-up", lib = "glyphicon"), color = "green", fill = T
       )
     })
@@ -250,7 +277,25 @@ server <- function(input, output, session) {
     return(analysisList)
     } else {
 
-    analyses <- jsonlite::fromJSON(input$folders_sel_datatable)
+    # Handle case when no folder is selected or JSON is invalid
+    if (is.null(input$folders_sel_datatable) || input$folders_sel_datatable == "") {
+      return(data.table::data.table(Id = character(), UnifiId = character(), 
+                                    `Item Type` = character(), `Item Name` = character(),
+                                    Description = character(), JSON = character()))
+    }
+    
+    # Try to parse JSON with error handling
+    tryCatch({
+      analyses <- jsonlite::fromJSON(input$folders_sel_datatable)
+      analysisList <- as.data.table(analyses)
+      setnames(analysisList, new = c("Id", "UnifiId", "Item Type", "Item Name", "Description", "JSON"));
+      return(analysisList)
+    }, error = function(e) {
+      # Return empty data.table if JSON parsing fails
+      return(data.table::data.table(Id = character(), UnifiId = character(), 
+                                    `Item Type` = character(), `Item Name` = character(),
+                                    Description = character(), JSON = character()))
+    })
     # folders <- input$folders_sel_datatable
     # cat(as.character(input$folders_sel_datatable))
     # cat(folders)
@@ -266,9 +311,6 @@ server <- function(input, output, session) {
     # foldersList <- purrr::map(folders, jsonlite::fromJSON)
     # cat(foldersList)
     # foldersDt <- as.data.table(folders)
-    analysisList <- as.data.table(analyses)
-    setnames(analysisList, new = c('Id', 'UnifiId', 'Item Type', 'Item Name', 'Description', 'JSON'));
-    return(analysisList)
   # folders_sel_dataTable <- reactive({
     # req(input$availablemarkertables)
     # folders_sel_datatable <-
@@ -279,8 +321,17 @@ server <- function(input, output, session) {
   analysisDt <- reactive({
     req(analysisList())
     analysisDt1 <- analysisList()
-    analysisDtCols <- c("id", "name", "description")
-    analysisDt <- analysisDt1[,..analysisDtCols]
+    # Handle empty data.table case
+    if (nrow(analysisDt1) == 0) {
+      return(data.table::data.table(id = character(), name = character(), description = character()))
+    }
+    
+    # Handle both arcMS (lowercase) and JSON (mixed case) column names
+    cols <- names(analysisDt1)
+    id_col <- if ("id" %in% cols) "id" else if ("Id" %in% cols) "Id" else "UnifiId"
+    name_col <- if ("name" %in% cols) "name" else if ("Name" %in% cols) "Name" else "Item Name"
+    desc_col <- if ("description" %in% cols) "description" else "Description"
+    analysisDt <- analysisDt1[, .(id = get(id_col), name = get(name_col), description = get(desc_col))]
     return(analysisDt)
   })
 
@@ -374,9 +425,9 @@ server <- function(input, output, session) {
     })
   })
   # needed to reset selection of rows
-  proxySelAn = dataTableProxy('folders_datatable')
-  
-  observeEvent(input$folders_resetSelection, {
+  proxySelAn = dataTableProxy('analysis_datatable')
+
+  observeEvent(input$analysis_resetSelection, {
     proxySelAn %>% selectRows("")
   })
   
