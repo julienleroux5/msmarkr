@@ -49,3 +49,37 @@ To update the Docker image with new package versions:
 1. Pull the latest package source
 2. Update the version in DESCRIPTION if needed
 3. Rebuild the Docker image
+
+## renv.lock - Reproducible Environment
+
+The `renv.lock` file ensures reproducible Docker builds by locking all R package versions. This is critical for:
+
+- **Consistent deployments**: Same package versions across all containers
+- **Python integration**: Ensures reticulate and plotly versions compatible with Python environment
+- **Production stability**: Prevents unexpected behavior from package updates
+
+### How renv Works in Docker
+
+1. **Dependency locking**: `renv.lock` specifies exact versions of all packages
+2. **Reproducible restoration**: `renv::restore()` installs the exact same environment
+3. **Fallback**: If renv restore fails, it falls back to `devtools::install()`
+
+### Managing renv.lock
+
+- **Update dependencies**: Run `renv::snapshot()` after adding new packages
+- **Add new packages**: Use `renv::install("package-name")`
+- **Check status**: Use `renv::status()` to see what's changed
+
+### Docker Build Process
+
+1. Installs renv package manager
+2. Sets up Python environment with plotly and kaleido
+3. Attempts to restore exact environment from renv.lock
+4. Falls back to devtools install if needed
+5. Copies the shiny app files
+6. Launches the app using the installed package
+
+### Development vs Production
+
+- **Development**: You might want to exclude renv.lock from .dockerignore temporarily
+- **Production**: Always include renv.lock for reproducible builds
