@@ -23,10 +23,10 @@ RUN python3 -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir plotly kaleido==0.2.1
 
-# Copy package source and install
+# Copy package source and install using renv for reproducibility
 COPY . /tmp/package-source
 WORKDIR /tmp/package-source
-RUN R -e 'devtools::install(".", dependencies = TRUE)'
+RUN R -e 'renv::restore()' || R -e 'devtools::install(".", dependencies = TRUE)'
 
 # Set up working directory and copy app files
 WORKDIR /srv/shiny-server/
