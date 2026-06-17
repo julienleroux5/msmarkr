@@ -52,6 +52,7 @@ ui <- dashboardPage(skin = "blue",
                     ## Body content
                     dashboardBody(
                       tags$head(tags$script(src="jstree.js")),
+                      tags$head(tags$script(src="keep_alive.js")),
                       tags$link(rel = "stylesheet", type = "text/css", href = "style.min.css"),
                       
                       
@@ -86,6 +87,7 @@ ui <- dashboardPage(skin = "blue",
                                     a(
                                       valueBox("Start", "Load some data!", icon = icon("download"), color = "lightblue")
                                       , onclick = "openTab('inputrawdata')", href="#")
+                                    , textOutput("keep_alive")
                                   )
                                 )
                         ),

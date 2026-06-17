@@ -29,6 +29,12 @@ server <- function(input, output, session) {
   })
 
    options(warn = 1)
+  # keep alive online app
+  output$keep_alive <- renderText({
+    req(input$alive_count)
+    input$alive_count
+  })
+
 
   # First panel: file selection. Calls markertable_prep*() functions from the msmarkr package.
   # =======================
