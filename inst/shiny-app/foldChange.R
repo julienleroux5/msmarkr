@@ -1,8 +1,12 @@
 ## Fold Change
 #---------------
 
-
-#======Get fold change values between two samples or two groups of samples
+# Function to calculate summary statistics for fold change categories
+# Now uses the unified statistics utility
+calculate_fc_category_stats <- function(fc_data, mt_data) {
+  # Use the unified function
+  return(calculate_fc_category_stats_unified(fc_data, mt_data))
+}
 
 fcValuesCalc <- function(mt, group1, group2) {
   datamatrix = cbind(mt[[2]], mt[[1]])

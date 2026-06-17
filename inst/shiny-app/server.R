@@ -1733,13 +1733,84 @@ server <- function(input, output, session) {
   })
   
   GrpComp <- reactive({
+    req(input$compCalculateBtn) # Require button click
+    
+    # Show progress
+    showNotification("Calculating group comparison...", type = "message")
+    
     data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
-    Grpcomp(data, compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+    result <- Grpcomp(data, compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+    
+    # Show completion
+    showNotification("Group comparison calculation completed!", type = "message")
+    
+    return(result)
+  }) |> bindEvent(input$compCalculateBtn)
+  
+  # Extract components from GrpComp result
+  GrpComp_plot <- reactive({
+    req(GrpComp())
+    GrpComp()$plot
+  })
+  
+  GrpComp_marker_groups <- reactive({
+    req(GrpComp())
+    GrpComp()$marker_groups
+  })
+  
+  GrpComp_marker_groups_data <- reactive({
+    req(GrpComp())
+    GrpComp()$marker_groups_data
+  })
+  
+  GrpComp_group_names <- reactive({
+    req(GrpComp())
+    GrpComp()$group_names
+  })
+  
+  GrpComp_all_markers_data <- reactive({
+    req(GrpComp())
+    GrpComp()$all_markers_data
+  })
+  
+  # Summary statistics for all marker groups
+  GrpComp_summary_stats <- reactive({
+    req(GrpComp_marker_groups_data())
+    create_marker_groups_summary_unified(GrpComp_marker_groups_data())
+  })
+  
+  # Selected marker group for detailed view (default to first group)
+  selected_marker_group <- reactive({
+    req(GrpComp_marker_groups_data())
+    group_names <- names(GrpComp_marker_groups_data())
+    if (length(group_names) > 0) {
+      if (is.null(input$selected_marker_group) || !(input$selected_marker_group %in% group_names)) {
+        group_names[1]
+      } else {
+        input$selected_marker_group
+      }
+    } else {
+      NULL
+    }
+  })
+  
+  # Data for the selected marker group
+  selected_marker_group_data <- reactive({
+    req(selected_marker_group())
+    req(GrpComp_marker_groups_data())
+    GrpComp_marker_groups_data()[[selected_marker_group()]]
+  })
+  
+  # Summary stats for selected marker group
+  selected_marker_group_stats <- reactive({
+    req(selected_marker_group_data())
+    calculate_marker_group_stats(selected_marker_group_data())
   })
   
   output$comparisonplot <- renderPlot({
-    data = cbind(mt_dataTable()[[2]], mt_dataTable()[[1]])
-    Grpcomp(data, compgroupsamples(), input$Graphtype, input$comp_intensitythreshold)
+    req(input$compCalculateBtn) # Require button click
+    req(GrpComp_plot())
+    GrpComp_plot()
   })
   
   output$grpcomp_plot <- downloadHandler(
@@ -1748,11 +1819,117 @@ server <- function(input, output, session) {
     content = function(file) {
       # Generate the svg
       svg(file)
-      p <- GrpComp()
+      p <- GrpComp_plot()
       # print is necessary to get output for Euler and Upset diagrams:
       print(p)
       dev.off()
     })
+  
+    # ── Helper: stats including intensity columns ────────────────────────────
+  calculate_marker_group_stats_with_intensity <- function(data, intensity_cols) {
+    calculate_marker_stats(data, group_column = NULL, intensity_columns = intensity_cols)
+  }
+
+  # ── Dynamic tab panels: one tab per marker group combination ──────────────
+  output$marker_group_tabpanels <- renderUI({
+    req(input$compCalculateBtn)
+    req(GrpComp_marker_groups_data())
+    group_names <- names(GrpComp_marker_groups_data())
+    if (length(group_names) == 0) return(p("No marker groups available."))
+
+    tab_list <- lapply(seq_along(group_names), function(i) {
+      gname  <- group_names[i]
+      safe   <- gsub("[^A-Za-z0-9]", "_", gname)
+      tbl_id  <- paste0("mgdt_",   safe)
+      stat_id <- paste0("mgstat_", safe)
+      dl_id   <- paste0("mgdl_",   safe)
+
+      tabPanel(
+        title = gname,
+        br(),
+        fluidRow(
+          column(width = 5,
+            h5("Summary Statistics"),
+            dataTableOutput(stat_id)
+          ),
+          column(width = 7,
+            h5("Markers in group"),
+            dataTableOutput(tbl_id),
+            br(),
+            downloadButton(dl_id, "Download markers as CSV")
+          )
+        )
+      )
+    })
+    do.call(tabsetPanel, c(tab_list, list(id = "mgr_inner_tabs")))
+  })
+
+  # ── Render tables for every group dynamically ────────────────────────────
+  observe({
+    req(GrpComp_marker_groups_data())
+    group_names <- names(GrpComp_marker_groups_data())
+
+    lapply(group_names, function(gname) {
+      local({
+        gn     <- gname
+        safe   <- gsub("[^A-Za-z0-9]", "_", gn)
+        tbl_id  <- paste0("mgdt_",   safe)
+        stat_id <- paste0("mgstat_", safe)
+        dl_id   <- paste0("mgdl_",   safe)
+
+        output[[tbl_id]] <- renderDT({
+          data <- GrpComp_marker_groups_data()[[gn]]
+          meta_cols <- c("PrimaryId", "mz", "RetentionTime", "DriftTime")
+          display_cols <- c(
+            meta_cols[meta_cols %in% colnames(data)],
+            setdiff(colnames(data), meta_cols)
+          )
+          data[, ..display_cols]
+        }, options = list(
+          dom = 'lrtip', scrollX = TRUE,
+          pageLength = 25, lengthMenu = c(10, 25, 50, 100, -1)
+        ), selection = "none")
+
+        output[[stat_id]] <- renderDT({
+          data <- GrpComp_marker_groups_data()[[gn]]
+          intensity_cols <- setdiff(colnames(data),
+                                    c("PrimaryId", "mz", "RetentionTime", "DriftTime", "fcclass"))
+          res <- calculate_marker_group_stats_with_intensity(data, intensity_cols)
+          res[, Sample := NULL]
+          res
+        }, options = list(dom = 't', scrollX = TRUE), selection = "none")
+
+        output[[dl_id]] <- downloadHandler(
+          filename = function() paste0("markers_", gsub(" ", "_", gn), ".csv"),
+          content  = function(file) write.csv(GrpComp_marker_groups_data()[[gn]], file, row.names = FALSE)
+        )
+      })
+    })
+  })
+
+  # ── Download all groups summary ──────────────────────────────────────────
+  output$download_all_summary <- downloadHandler(
+    filename = "marker_groups_summary.csv",
+    content  = function(file) {
+      req(GrpComp_summary_stats())
+      write.csv(GrpComp_summary_stats(), file, row.names = FALSE)
+    }
+  )
+
+  # ── Summary stats table: all groups ─────────────────────────────────────
+  output$grpcomp_summary_stats_table <- renderDT({
+    req(GrpComp_summary_stats())
+    GrpComp_summary_stats()
+  }, options = list(dom = 't', scrollX = TRUE, pageLength = -1), selection = "none")
+
+  # ── Download all groups summary ──────────────────────────────────────────
+  output$download_all_summary <- downloadHandler(
+    filename = "marker_groups_summary.csv",
+    content  = function(file) {
+      req(GrpComp_summary_stats())
+      write.csv(GrpComp_summary_stats(), file, row.names = FALSE)
+    }
+  )
   
 
 # Group comparison
@@ -1795,6 +1972,30 @@ server <- function(input, output, session) {
       selection = "single"
     )
     downloadCsvTable("fc_results_table", fcValues)
+
+    # Summary statistics for fold change categories
+    fcCategoryStats <- reactive({
+      req(fcValues())
+      calculate_fc_category_stats(fcValues(), mt_dataTable())
+    })
+
+    output$fcresults2 <- renderDT({
+      req(fcCategoryStats())
+      fcCategoryStats()
+    }, options = list(
+      dom = 'lrtip',
+      scrollX = TRUE,
+      pageLength = 10,
+      lengthMenu = c(10, 25, 50, -1),
+      lengthChange = TRUE,
+      orderClasses = TRUE,
+      columnDefs = list(
+        list(width = '120px', targets = 0),
+        list(width = '100px', targets = 1)
+      )
+    ), selection = "none")
+
+    downloadCsvTable("fc_category_stats", fcCategoryStats)
 
     # Properties of fc markers
     fcmzPlotlyObj <- reactive({

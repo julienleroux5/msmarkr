@@ -34,7 +34,7 @@ library(forcats)
 library(ggpubr)
 source("loadData.R")
 options(shiny.port = 5424)
-# source("statsUtils.R") # Unified statistics utilities
+source("statsUtils.R")  # Unified statistics utilities
 source("kendrick.R")
 source("unifiAnalysisData.R")
 source("rawPlot.R")

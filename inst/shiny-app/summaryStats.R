@@ -105,45 +105,45 @@ distribution<-function(datamatrix, samplelist, distributionaxis){
 
 
 #========Average and median tables panel
-#samplelist<-c("Prox aval_replicate_1_2", "darse bois a2_replicate_1_3", "blanc_replicate_1" )
-#datamatrix<-dataTable0[[1]]
 
-Propaverage<-function(datamatrix, samplelist){
-  if("DriftTime" %in% colnames(datamatrix)) {
-    selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
-    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
-    columnnames <- cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Drift Time (ms)", "Average Intensity")
-  } else {
-    selectedsampledata <- datamatrix[, c("mz", "RetentionTime", noquote(samplelist)), with=F]
-    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime"))
-    columnnames <- cbind("Sample","Average m/z", "Average Retention Time (min)", "Average Intensity")
-  }
-  dt <- datastack3 %>%
-    dplyr::filter(value>0) %>%
-    dplyr::select(variable, everything())
-  dt <- as.data.table(dt)
-  average <- aggregate(dt[, -1], list(dt$variable), mean)
-  colnames(average)<- columnnames
-  return(average)
+# Shared helper: melt datamatrix to long format, filter zero values
+.melt_markers <- function(datamatrix, samplelist) {
+  meta_cols <- intersect(c("mz", "RetentionTime", "DriftTime"), colnames(datamatrix))
+  intensity_cols <- intersect(samplelist, colnames(datamatrix))
+  cols <- c(meta_cols, intensity_cols)
+  long <- melt(datamatrix[, cols, with = FALSE],
+               id.vars = meta_cols,
+               measure.vars = intensity_cols,
+               variable.name = "Sample")
+  long[value > 0]
 }
 
-Propmedian<-function(datamatrix, samplelist){
-  if("DriftTime" %in% colnames(datamatrix)) {
-    selectedsampledata <- datamatrix[, c("mz", "RetentionTime","DriftTime", noquote(samplelist)), with=F]
-    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime", "DriftTime"))
-    columnnames <- cbind("Sample","m/z median", "Retention Time median (min)", "Drift Time median (ms)", "Intensity median")
-  } else {
-    selectedsampledata <- datamatrix[, c("mz", "RetentionTime", noquote(samplelist)), with=F]
-    datastack3 <- melt(selectedsampledata, id=c("mz","RetentionTime"))
-    columnnames <- cbind("Sample","m/z median", "Retention Time median (min)", "Intensity median")
-  }
-  dt <- datastack3 %>%
-    dplyr::filter(value>0) %>%
-    dplyr::select(variable, everything())
-  dt <- as.data.table(dt)
-  median <- aggregate(dt[, -1], list(dt$variable), median)
-  colnames(median)<-columnnames
-  return(median)
+Propaverage <- function(datamatrix, samplelist) {
+  long   <- .melt_markers(datamatrix, samplelist)
+  has_dt <- "DriftTime" %in% colnames(long)
+  result <- long[, c(
+    list(`Average m/z`                  = mean(mz,            na.rm = TRUE),
+         `Average Retention Time (min)` = mean(RetentionTime, na.rm = TRUE),
+         `Average Intensity`            = mean(value,         na.rm = TRUE)),
+    if (has_dt) list(`Average Drift Time (ms)` = mean(DriftTime, na.rm = TRUE))
+  ), by = .(Sample)]
+  setcolorder(result, c("Sample", "Average m/z", "Average Retention Time (min)",
+                        if (has_dt) "Average Drift Time (ms)", "Average Intensity"))
+  result
+}
+
+Propmedian <- function(datamatrix, samplelist) {
+  long   <- .melt_markers(datamatrix, samplelist)
+  has_dt <- "DriftTime" %in% colnames(long)
+  result <- long[, c(
+    list(`Median m/z`                    = median(mz,            na.rm = TRUE),
+         `Median Retention Time (min)`   = median(RetentionTime, na.rm = TRUE),
+         `Median Intensity`              = median(value,         na.rm = TRUE)),
+    if (has_dt) list(`Median Drift Time (ms)` = median(DriftTime, na.rm = TRUE))
+  ), by = .(Sample)]
+  setcolorder(result, c("Sample", "Median m/z", "Median Retention Time (min)",
+                        if (has_dt) "Median Drift Time (ms)", "Median Intensity"))
+  result
 }
 
 
