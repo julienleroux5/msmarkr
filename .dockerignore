@@ -1,0 +1,40 @@
+# R history and temporary files
+.Rhistory
+.Rapp.history
+.Rdata
+
+# Git files
+.git
+.gitignore
+
+# R package build artifacts
+.Rcheck/
+*.tar.gz
+*.tgz
+
+# RStudio files
+.Rproj.user/
+.Rproj.user
+
+# Package development files
+renv/
+renv.lock
+manifest.json
+rsconnect/
+
+# Documentation build
+docs/
+inst/doc/
+
+# Test files
+test/
+tests/
+
+# Vignettes
+vignettes/*.html
+vignettes/*.pdf
+
+# Local development files
+.DS_Store
+*.swp
+*.swo
