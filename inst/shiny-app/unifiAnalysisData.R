@@ -11,25 +11,16 @@
 
 checkAnalysis <- function(samples_datatable, samplemetadata){
 
-  cols <- names(samples_datatable)
+if (length(samples_datatable) != 1) {
+# in older versions of Unifi, sample names in marker tables combine the sample name and the replicate number, and add a suffix in case of duplicates (function above)
+ samples_datatable[, new := do.call(paste, c(.SD, sep = "_replicate_")), .SDcols = c("Name","Replicate Number")]
+ samples_datatable[, sampleName := unlist(custom.make.unique(as.character(samples_datatable$new), sep = '_'))]
+}
+  setnames(samples_datatable, "sampleName", "SampleName")
+# in recent versions (with waters_connect), sampleName is directly accessible
+ check <- dplyr::all_equal(samples_datatable[, c("SampleName")], samplemetadata[, c("SampleName")], ignore_row_order = TRUE)
 
-  if ("sampleName" %in% cols) {
-    # arcMS / Unifi direct path: sampleName column already available
-    setnames(samples_datatable, "sampleName", "SampleName")
-  } else if (all(c("Name", "Replicate Number") %in% cols)) {
-    # JSON path (older Unifi): build sampleName from Name + Replicate Number
-    samples_datatable[, new := do.call(paste, c(.SD, sep = "_replicate_")), .SDcols = c("Name", "Replicate Number")]
-    samples_datatable[, SampleName := unlist(custom.make.unique(as.character(samples_datatable$new), sep = '_'))]
-  } else {
-    # Fallback: try to find any column resembling a sample name
-    samplename_col <- cols[tolower(gsub("[^a-z]", "", tolower(cols))) == "samplename"][1]
-    if (!is.na(samplename_col)) {
-      setnames(samples_datatable, samplename_col, "SampleName")
-    } else {
-      return("Could not identify sample name column")
-    }
-  }
-
-  check <- dplyr::all_equal(samples_datatable[, c("SampleName")], samplemetadata[, c("SampleName")], ignore_row_order = TRUE)
+  # check <- samples_datatable[, c("SampleName")]
+  # check$new2 <- samplemetadata[,c("SampleName")]
   return(check)
 }
