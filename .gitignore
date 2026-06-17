@@ -1,9 +1,38 @@
-.Rproj.user
+# History files
 .Rhistory
+.Rapp.history
 .Rdata
+
+# Example code in package build process
+*-Ex.R
+
+# RStudio files
+.Rproj.user/
+.RData
+
+# produced vignettes
+vignettes/*.html
+vignettes/*.pdf
+
+# OAuth2 token
 .httr-oauth
+
+# macOS files
 .DS_Store
+
+# SQLite databases
 *.sqlite
-docs
+
+# Package build artifacts
+docs/
+inst/doc/
+
+# Specific data files
+MarkerTable-290518-Irbesartan (pos)-reprocess-modifiers.csv
+MarkerTable-290518-Caffeine (pos)-reprocess-modifiers.csv
+MarkerTable-290518-BisphenolA (pos)-reprocess-modifiers.csv
+MarkerTable-230518-Paracetamol (pos)-reprocess-modifiers.csv
+MarkerTable-230518-Diclofenac (pos)-reprocess-modifiers.csv
+
+# RStudio project files
 arcMS.Rproj
-inst/doc
