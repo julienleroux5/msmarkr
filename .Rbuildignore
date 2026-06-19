@@ -1,3 +1,8 @@
+^renv$
+^renv\.lock$
+^inst/shiny-app/app\.R$
+^inst/shiny-app/app_old\.R$
+^inst/shiny-app/installation\.R$
 ^.*\.Rproj$
 ^\.Rproj\.user$
 ^unifi-ssh\.sh$

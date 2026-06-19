@@ -46,7 +46,6 @@ Imports:
     stringr,
     forcats,
     Morpho,
-    muma,
     Rdisop,
     limma,
     eulerr,

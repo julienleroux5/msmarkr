@@ -49,7 +49,7 @@ if (file.exists(file.path(dev_R_dir, "degradation_helpers.R"))) {
   warning("degradationProductsServer not found — degradation tab will not work")
 }
 
-options(shiny.port = 5424)
+options(shiny.port = 3838)
 
 # ============================================================================
 # MODULES (not exported from package, defined here)

@@ -17,8 +17,6 @@
 .Rproj.user
 
 # Package development files
-renv/
-renv.lock
 manifest.json
 rsconnect/
 
