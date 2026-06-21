@@ -15,6 +15,7 @@ The app provides a comprehensive interface for loading, preprocessing, analyzing
 and visualizing marker table data from various sources.
 }
 \examples{
-# Launch the MarkerTable application
+\dontrun{
 run_markertable_app()
+}
 }
