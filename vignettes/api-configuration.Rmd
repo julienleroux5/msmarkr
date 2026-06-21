@@ -15,7 +15,8 @@ knitr::opts_chunk$set(
 ```
 
 ```{r setup, include = FALSE}
-library(arcMS)
+# arcMS is an optional package for UNIFI API access; not required to build this vignette
+if (requireNamespace("arcMS", quietly = TRUE)) library(arcMS)
 ```
 
 # UNIFI API configuration

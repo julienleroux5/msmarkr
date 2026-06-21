@@ -15,15 +15,9 @@ Suggests:
     spsComps,
     jsTreeR,
     shinyFiles,
-    shinyjs,
-    DT,
-    shiny,
-    bs4Dash,
     knitr,
     rmarkdown,
-    Morpho,
-    muma,
-    Rdisop
+    arcMS
 Config/testthat/edition: 3
 Imports:
     methods,

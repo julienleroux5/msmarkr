@@ -1,7 +1,9 @@
-`%then%` <- function(a, b) {
-  if (is.null(a)) b else a
-}
-
+#
+# server.R — MarkerTable Shiny Application
+#
+# Libraries, modules, and helper functions are loaded via global.R.
+# To launch: msmarkr::run_markertable_app()
+#
 
 # Define server logic
 server <- function(input, output, session) {
@@ -28,7 +30,7 @@ server <- function(input, output, session) {
 
    options(warn = 1)
 
-  # First panel content : file selection. Calling markertablePrep function from load-data.R
+  # First panel: file selection. Calls markertable_prep*() functions from the msmarkr package.
   # =======================
   
   #  dropdown menu for plot type
@@ -44,23 +46,23 @@ server <- function(input, output, session) {
         inFile <- input$file0
         if (is.null(inFile)) return(NULL)
         datafile <- fread(inFile$datapath)
-        dt <- markertablePrep(datafile, inFile$name)
+        dt <- markertable_prep(datafile, inFile$name)
       }
       else if (input$dataType == 2) {
         inFile <- input$file1
         if (is.null(inFile)) return(NULL)
         datafile <- fread(inFile$datapath)
-        dt <- markertablePrepMzmine(datafile, inFile$name)
+        dt <- markertable_prep_mzmine(datafile, inFile$name)
       }
       else if (input$dataType == 3) {
         inFile <- input$file2
         if (is.null(inFile)) return(NULL)
         datafile <- readRDS(inFile$datapath)
-        dt <- markertablePrepRds(datafile, inFile$name)
+        dt <- markertable_prep_rds(datafile, inFile$name)
       }
       else {
-        datafile <- fread("markertablePFA.csv")
-        dt <- markertablePrep(datafile, "markertablePFA.csv")
+        datafile <- fread(system.file("extdata", "markertablePFA.csv", package = "msmarkr"))
+        dt <- markertable_prep(datafile, "markertablePFA.csv")
       }
       return(dt)
     }
@@ -2788,7 +2790,7 @@ cmt_source_table <- reactive(
      inFile <- input$cmt_fi_source_table
      if (is.null(inFile)) return(NULL)
      datafile <- fread(inFile$datapath)
-     dt <- markertablePrep(datafile, inFile$name)
+     dt <- markertable_prep(datafile, inFile$name)
    }
    return(dt)
  }
@@ -2806,7 +2808,7 @@ cmt_destination_table <- reactive(
      inFile <- input$cmt_fi_destination_table
      if (is.null(inFile)) return(NULL)
      datafile <- fread(inFile$datapath)
-     dt <- markertablePrep(datafile, inFile$name)
+     dt <- markertable_prep(datafile, inFile$name)
    }
    return(dt)
  }

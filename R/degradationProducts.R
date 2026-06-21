@@ -46,7 +46,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
 	output$deg_mode1_table_choice <- renderUI({
 		table_choices <- names(mt_list())
 		if (length(table_choices) == 0) {
-			return(p("⚠️ No tables available", style = "color: orange;"))
+			return(p("\u26a0\ufe0f No tables available", style = "color: orange;"))
 		}
 		selectInput("deg_mode1_table", label = NULL, choices = table_choices, selected = table_choices[1])
 	})
@@ -117,7 +117,7 @@ degradationProductsServer <- function(input, output, session, mt_list) {
 		if (is.null(deg_results$data) || nrow(deg_results$data) == 0) {
 			DT::datatable(
 				data.frame(
-					Step = c("1️⃣", "2️⃣", "3️⃣", "4️⃣"),
+					Step = c("1\ufe0f\u20e3", "2\ufe0f\u20e3", "3\ufe0f\u20e3", "4\ufe0f\u20e3"),
 					Instructions = c(
 						"Choose comparison mode",
 						"Select table(s) and sample(s)",

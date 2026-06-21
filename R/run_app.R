@@ -6,22 +6,15 @@
 #'
 #' @export
 #' @examples
-#' # Launch the MarkerTable application
+#' \dontrun{
 #' run_markertable_app()
+#' }
 run_markertable_app <- function() {
   appDir <- system.file("shiny-app", package = "msmarkr")
   if (appDir == "") {
     stop("Could not find shiny-app directory. Try re-installing msmarkr.", call. = FALSE)
   }
-
-  # Choix de l'application à lancer
-
-    appFile <- file.path(appDir, "app.R")
-    if (!file.exists(appFile)) {
-      stop("Could not find app.R. Please reinstall the package.", call. = FALSE)
-    }
-
-  shiny::runApp(appFile)
+  shiny::runApp(appDir)
 }
 
 #' @rdname run_markertable_app

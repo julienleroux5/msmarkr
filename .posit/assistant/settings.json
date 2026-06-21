@@ -1,0 +1,23 @@
+{
+  "permission": {
+    "edit": {
+      "*.R": "allow",
+      "*.Rmd": "allow",
+      "*/DESCRIPTION": "allow"
+    },
+    "bash": {
+      "echo *": "allow",
+      "head *": "allow",
+      "cat *": "allow",
+      "grep *": "allow",
+      "awk *": "allow",
+      "tools::showNonASCIIfile *": "allow",
+      "sed *": "allow",
+      "sort *": "allow",
+      "uniq *": "allow"
+    },
+    "executeCode": {
+      "*": "allow"
+    }
+  }
+}

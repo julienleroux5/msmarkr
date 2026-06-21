@@ -7,6 +7,6 @@
 # * https://testthat.r-lib.org/articles/special-files.html
 
 library(testthat)
-library(arcMS)
+library(msmarkr)
 
-test_check("arcMS")
+test_check("msmarkr")

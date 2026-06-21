@@ -1,60 +1,11 @@
 #
-# This is a Shiny web application. You can run the application by clicking
-# the 'Run App' button above.
+# ui.R — MarkerTable Shiny Application
 #
-# Find out more about building applications with Shiny here:
-#
-# http://shiny.rstudio.com/
+# Libraries, modules, and helper functions are loaded via global.R.
+# To launch: msmarkr::run_markertable_app()
 #
 
-library(shiny)
-library(bs4Dash)
-library(shinyjs)
-library(shinythemes)
-library(shinyjqui)
-library(shinycssloaders)
-library(shinyWidgets)
-library(jsTreeR)
-library(jsonlite)
-library(plotly)
-library(DT)
-library(data.table)
-library(sortable)
-library(dplyr)
-library(dtplyr)
-library(limma)
-library(eulerr)
-library(factoextra)
-library(UpSetR)
-library(RColorBrewer)
-library(Rdisop)
-library(Morpho)
-library(ggplot2)
-library(forcats)
-library(ggpubr)
-source("loadData.R")
-options(shiny.port = 5424)
-# source("statsUtils.R") # Unified statistics utilities
-source("kendrick.R")
-source("unifiAnalysisData.R")
-source("rawPlot.R")
-source("plotly3D.R")
-source("pca.R")
-source("oplsda.R")
-source("summaryStats.R")
-source("preprocessing.R")
-source("groupComparison.R")
-source("foldChange.R")
-source("mtComparison.R")
-source("modules.R")
-source("degradationProducts.R") 
-source("pfasAnalysis.R")
-
-jsfile1 <- "www/googleload.js"
-jsfile2 <- "https://www.gstatic.com/charts/loader.js"
-jsfile3 <- "https://www.google.com/jsapi"
-
-# Define UI for application that draws a histogram
+# Define UI
 ui <- dashboardPage(skin = "blue",
                     header = dashboardHeader(
                       title = dashboardBrand(

@@ -259,8 +259,6 @@ rawPlot <- function(datamatrix, samplelist, plottype, xaxis, yaxis) {
 #' @export
 plotly2Dscattergl <- function(selecteddata, selectedxaxis, selectedyaxis, threshold, bubblesize, type, session = NULL) {
 
-  require(dplyr)
-
   # Set x-axis with defensive programming
   if(selectedxaxis == "m/z" || selectedxaxis == "mz"){xaxis <- ~mz; xaxistitle <- "m/z"}
   else if(selectedxaxis == "RetentionTime" || selectedxaxis == "Retention Time"){xaxis <- ~RetentionTime; xaxistitle <- "Retention Time (min)"}
