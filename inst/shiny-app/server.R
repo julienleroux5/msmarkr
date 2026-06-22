@@ -138,48 +138,86 @@ server <- function(input, output, session) {
   # UNIFI API panel
   # ================
   
-  observeEvent(input$opensshtunnels, {
-    SysName <- Sys.info()['sysname']
-    
-    if(SysName=="Linux"){
-      system("nohup sh unifi-ssh.sh", intern = FALSE, wait = TRUE, ignore.stdout = FALSE, ignore.stderr = FALSE)
-      exitcode = system("echo $?", intern = FALSE, wait = FALSE)
-      if(exitcode == 0) {
-        output$sshconnectionstatus <- renderUI({
-          tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Connected'), style = "color: green")
-        })
-      } else {
-        output$sshconnectionstatus <- renderUI({
-          tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> Error'), style = "color: red")
-        })
-      }
-    } else {
-      output$sshconnectionstatus <- renderUI({
-        tags$span(HTML(paste("Error: No cmd given for", SysName, ". Please launch SSH tunnel from command line.")), style = "color: red")
-      })
-    }
-    
+  # Selected connection profile (reactive)
+  selected_profile <- reactive({
+    idx <- as.integer(input$connection_profile)
+    if (is.na(idx) || idx < 1 || idx > length(unifi_connections)) return(NULL)
+    unifi_connections[[idx]]
   })
-  
-  observeEvent(input$closesshtunnels, {
-    SysName <- Sys.info()['sysname']
-    
-    if(SysName=="Linux"){
-      system("nohup sh close-ssh-tunnels.sh", intern = FALSE, wait = TRUE, ignore.stdout = FALSE, ignore.stderr = FALSE)
-      exitcode = system("echo $?", intern = FALSE, wait = FALSE)
-      if(exitcode == 0) {
-        output$sshconnectionstatus <- renderUI({
-          tags$span(HTML('<i class="fa fa-check" style = "color:green;"></i> Disconnected'), style = "color: green")
-        })
-      } else {
-        output$sshconnectionstatus <- renderUI({
-          tags$span(HTML('<i class="fa fa-exclamation" style = "color:red;"></i> Error'), style = "color: red")
-        })
-      }
+
+  # Profile description text
+  output$profile_description <- renderUI({
+    p <- selected_profile()
+    if (!is.null(p) && !is.null(p$description) && nzchar(p$description))
+      tags$p(p$description, style = "color: #666; font-style: italic;")
+  })
+
+  # Pre-fill URL fields when profile changes
+  observeEvent(selected_profile(), {
+    p <- selected_profile()
+    if (is.null(p)) return()
+    if (!is.null(p$api_url))  updateTextInput(session, "serverurl",        value = p$api_url)
+    if (!is.null(p$auth_url)) updateTextInput(session, "authorizationurl", value = p$auth_url)
+    if (is.null(p$api_url))   updateTextInput(session, "serverurl",        value = "")
+    if (is.null(p$auth_url))  updateTextInput(session, "authorizationurl", value = "")
+  }, ignoreNULL = TRUE)
+
+  # SSH tunnel section: only shown when the selected profile has a script
+  output$ssh_section <- renderUI({
+    p <- selected_profile()
+    if (is.null(p) || is.null(p$script)) return(NULL)
+    tagList(
+      p(strong("SSH tunnel (Linux only)")),
+      actionButton("opensshtunnels",  "Open tunnel",  icon = icon("plug")),
+      actionButton("closesshtunnels", "Close tunnel", icon = icon("power-off")),
+      htmlOutput("sshconnectionstatus", inline = TRUE),
+      br(), br()
+    )
+  })
+
+  ssh_status <- function(icon_name, color, label) {
+    output$sshconnectionstatus <- renderUI(
+      tags$span(HTML(sprintf('<i class="fa fa-%s" style="color:%s;"></i> %s',
+                             icon_name, color, label)), style = paste("color:", color))
+    )
+  }
+
+  observeEvent(input$opensshtunnels, {
+    p <- selected_profile()
+    if (is.null(p$script)) return()
+    script_path <- system.file("scripts", p$script, package = "msmarkr")
+    if (!nzchar(script_path)) {
+      ssh_status("exclamation", "red", paste("Script not found:", p$script))
+      return()
+    }
+    if (Sys.info()[["sysname"]] == "Linux") {
+      ret <- system(paste("nohup sh", shQuote(script_path)),
+                    intern = FALSE, wait = TRUE,
+                    ignore.stdout = FALSE, ignore.stderr = FALSE)
+      if (ret == 0) ssh_status("check", "green", "Connected")
+      else          ssh_status("exclamation", "red", "Error opening tunnel")
     } else {
-      output$sshconnectionstatus <- renderUI({
-        tags$span(HTML(paste("Error: No cmd given for", SysName)), style = "color: red")
-      })
+      ssh_status("exclamation", "orange",
+                 paste("SSH tunnels only supported on Linux.",
+                       "Please run", p$script, "manually."))
+    }
+  })
+
+  observeEvent(input$closesshtunnels, {
+    p <- selected_profile()
+    close_script <- system.file("scripts", "close-ssh-tunnels.sh", package = "msmarkr")
+    if (!nzchar(close_script)) {
+      ssh_status("exclamation", "red", "Close script not found")
+      return()
+    }
+    if (Sys.info()[["sysname"]] == "Linux") {
+      ret <- system(paste("nohup sh", shQuote(close_script)),
+                    intern = FALSE, wait = TRUE,
+                    ignore.stdout = FALSE, ignore.stderr = FALSE)
+      if (ret == 0) ssh_status("check", "green", "Disconnected")
+      else          ssh_status("exclamation", "red", "Error closing tunnel")
+    } else {
+      ssh_status("exclamation", "orange", paste("SSH tunnels only supported on Linux."))
     }
   })
   
@@ -202,29 +240,19 @@ server <- function(input, output, session) {
 
   rv = reactiveValues()
 
-    # Dynamic URL fields depending on platform
+  # URL fields: rendered once, then updated via updateTextInput when profile changes
   output$dynamic_serverurl <- renderUI({
-    if (isTRUE(input$unifi_platform == 1)) {
-      textInput("serverurl", label = "Server URL",
-                value = "http://localhost:50034/unifi/v1",
-                placeholder = "http://localhost:50034/unifi/v1")
-    } else {
-      textInput("serverurl", label = "Server URL",
-                value = "https://localhost:48505/unifi/v1",
-                placeholder = "https://localhost:48505/unifi/v1")
-    }
+    p <- selected_profile()
+    textInput("serverurl", label = "Server URL",
+              value       = if (!is.null(p$api_url))  p$api_url  else "",
+              placeholder = "http://localhost:50034/unifi/v1")
   })
 
   output$dynamic_authorizationurl <- renderUI({
-    if (isTRUE(input$unifi_platform == 1)) {
-      textInput("authorizationurl", label = "Authorization URL",
-                value = "http://localhost:50333/identity/connect/token",
-                placeholder = "http://localhost:50333/identity/connect/token")
-    } else {
-      textInput("authorizationurl", label = "Identity URL",
-                value = "https://localhost:48333/connect/token",
-                placeholder = "https://localhost:48333/connect/token")
-    }
+    p <- selected_profile()
+    textInput("authorizationurl", label = "Authorization URL",
+              value       = if (!is.null(p$auth_url)) p$auth_url else "",
+              placeholder = "http://localhost:50333/identity/connect/token")
   })
 
   observeEvent(input$connecttounifi, {

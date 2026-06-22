@@ -66,6 +66,7 @@ Collate:
     'run_app.R'
     'statistical_analysis.R'
     'summary_stats.R'
+    'unifi_connections.R'
     'unifi_utils.R'
     'visualization.R'
 URL: https://bitbucket.org/julienleroux5/markertable-pkg

@@ -75,6 +75,13 @@ source("degradationProducts.R")  # Degradation products Shiny module wrapper
 `%then%` <- function(a, b) if (is.null(a)) b else a
 
 # ============================================================================
+# UNIFI CONNECTION PROFILES
+# ============================================================================
+# Loaded once at startup; available to both ui.R and server.R.
+# Users can add profiles by creating ~/.msmarkr/unifi_connections.json.
+unifi_connections <- load_unifi_connections()
+
+# ============================================================================
 # APP-SPECIFIC UI HELPERS
 # ============================================================================
 

@@ -177,27 +177,27 @@ ui <- dashboardPage(skin = "blue",
 														box(width = 12,
 																title = "Connect to UNIFI API to retrieve MS spectra of markers",
 																status = "primary",	
-                                radioButtons("unifi_platform", label = strong("Platform"),
-                                             choices = list("UNIFI" = 1,
-                                                            "waters_connect" = 2),
-                                             selected = 1, inline = TRUE),
+                                selectInput(
+                                  "connection_profile",
+                                  label = strong("Connection profile"),
+                                  choices = setNames(
+                                    seq_along(unifi_connections),
+                                    sapply(unifi_connections, `[[`, "name")
+                                  ),
+                                  selected = 1
+                                ),
+                                uiOutput("profile_description"),
                                 hr(),
 
-                                conditionalPanel("input.unifi_platform == 1",
-                                  p("The UNIFI API must be installed. Create a client ID with:"),
-                                  tags$ul(
-                                    tags$li("Client ID : simplefolder"),
-                                    tags$li("Response type : token"),
-                                    tags$li("Scope : unifi"),
-                                    tags$li("State : 1234")
-                                  )
+                                p("The UNIFI API must be installed. Create a client ID with:"),
+                                tags$ul(
+                                  tags$li("Client ID : simplefolder"),
+                                  tags$li("Response type : token"),
+                                  tags$li("Scope : unifi"),
+                                  tags$li("State : 1234")
                                 ),
 
-                                p(strong("SSH tunnels (Linux only)")),
-                                actionButton("opensshtunnels", "Open SSH tunnels"),
-                                actionButton("closesshtunnels", "Close SSH tunnels"),
-                                htmlOutput("sshconnectionstatus", inline = T),
-                                br(), br(),
+                                uiOutput("ssh_section"),
 
                                 uiOutput("dynamic_serverurl"),
                                 uiOutput("dynamic_authorizationurl"),

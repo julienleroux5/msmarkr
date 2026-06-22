@@ -1,0 +1,23 @@
+[
+  {
+    "name": "LEESU Lab — SSH tunnel (HTTP)",
+    "description": "Connects via an SSH tunnel through tunnel.leesu.fr. Run 'Open tunnel' before connecting.",
+    "api_url": "http://localhost:50034/unifi/v1",
+    "auth_url": "http://localhost:50333/identity/connect/token",
+    "script": "unifi-ssh.sh"
+  },
+  {
+    "name": "LEESU Lab — Direct HTTPS",
+    "description": "Direct HTTPS connection to the Waters Connect server. No tunnel required.",
+    "api_url": "https://localhost:48505/unifi/v1",
+    "auth_url": "https://localhost:48333/connect/token",
+    "script": null
+  },
+  {
+    "name": "Custom",
+    "description": "Enter connection details manually.",
+    "api_url": null,
+    "auth_url": null,
+    "script": null
+  }
+]
