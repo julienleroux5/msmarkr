@@ -514,66 +514,19 @@ server <- function(input, output, session) {
         req(samplesList$sampleId)
         req(rv$con)
 
-        vm         <- variableMetadata()
-        sample_id  <- samplesList$sampleId
-        n_markers  <- nrow(vm)
-        all_bins   <- 1L:200L
-        n_bins     <- length(all_bins)
+        sample_id <- samplesList$sampleId
 
         spsComps::shinyCatch({
           withProgress(message = "Converting drift time to CCS...", value = 0, {
-
-            # Step 1: one API call – aligned DT for every (bin x marker mz) pair.
-            # Pairs are constructed so that bin i of marker j maps to row i, column j
-            # of the resulting matrix.
-            incProgress(0.4,
-                        detail = paste0("Fetching bin–aligned DT table for ",
-                                        n_markers, " markers (1 API call)..."))
-            aligned_dts <- arcMS::convert_bin_to_aligned_drifttime(
+            incProgress(0.1, detail = paste0("Processing ", n_markers, " markers..."))
+            updated_mt <- convert_dt_to_ccs(
+              mt                = mt_dataTable(),
               sample_id         = sample_id,
-              bins              = rep(all_bins, times = n_markers),
-              mzs               = rep(vm$mz,   each  = n_bins),
-              connection_params = rv$con
+              connection_params = rv$con,
+              verbose           = FALSE
             )
-
-            # Reshape into a n_bins × n_markers matrix, then pick the best bin per marker
-            aligned_dt_matrix <- matrix(aligned_dts, nrow = n_bins, ncol = n_markers)
-
-            incProgress(0.1, detail = "Selecting best bin per marker...")
-            bins <- integer(n_markers)
-            for (i in seq_len(n_markers)) {
-              col       <- aligned_dt_matrix[, i]
-              valid_idx <- which(col > 0)           # ignore non-positive (invalid) entries
-              if (length(valid_idx) == 0) {
-                bins[i] <- 1L                        # fallback if calibration returned nothing
-              } else {
-                best_local <- which.min(abs(col[valid_idx] - vm$DriftTime[i]))
-                bins[i]    <- all_bins[valid_idx[best_local]]
-              }
-            }
-
-            # Step 2: convert all bins to CCS in a single API call
-            incProgress(0.4, detail = "Requesting CCS values from UNIFI API...")
-            marker_data <- data.table::data.table(
-              bin = bins,
-              mz  = vm$mz,
-              rt  = vm$RetentionTime
-            )
-            sample_metadata <- data.table::data.table(id = sample_id)
-
-            sd_obj <- new("sample_dataset",
-              sample_data            = marker_data,
-              sample_metadata        = sample_metadata,
-              spectrum_metadata      = data.table::data.table(),
-              sample_metadata_json   = "",
-              spectrum_metadata_json = ""
-            )
-
-            sd_result  <- arcMS::convert_bin_to_ccs(sd_obj, connection_params = rv$con)
-            ccs_values <- round(arcMS::get_sample_data(sd_result)$ccs, 2)
-            variableMetadata()[, ccs := ccs_values]
-
-            incProgress(0.1, detail = "Done.")
+            variableMetadata()[, ccs := updated_mt[[2]]$ccs]
+            incProgress(0.9, detail = "Done.")
           })
         }, prefix = "", blocking_level = "error")
 
