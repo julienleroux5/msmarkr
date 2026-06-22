@@ -1196,17 +1196,8 @@ server <- function(input, output, session) {
   selecteddata <- reactive({
     req(mt_samplelist())
     req(input$Samples)
-    if(input$Samples[1] != "Samples") {
-      selectedsampledata <- mt_dataTable()[[1]][, noquote(input$Samples), with=F]
-      selectedvariables <- mt_dataTable()[[2]]
-      selectedsampledata <- cbind(selectedvariables, selectedsampledata)
-      if (!"DriftTime" %in% colnames(selectedsampledata)) {
-        datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz"))
-      } else {
-        datastack <- melt(selectedsampledata, id=c("PrimaryId","RetentionTime","mz","DriftTime"))
-      }
-      datastack <- datastack[datastack[, .SD[, value] > input$intensitythreshold]]
-    }
+    req(input$Samples[1] != "Samples")
+    prepare_plot_data(mt_dataTable(), input$Samples, input$intensitythreshold)
   })
   
   output$rawPlotly3D <- renderPlotly({

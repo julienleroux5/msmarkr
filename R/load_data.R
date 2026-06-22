@@ -150,26 +150,61 @@ markertable_prep_rds <- function(rdsfile, mtname) {
   return(dtlist)
 }
 
-#' Melt marker table data for long format analysis
+#' Prepare Marker Table Data for Plotting
 #'
-#' @param dt Marker table data list from markertable_prep functions
+#' Selects samples from a marker table, binds variable metadata, melts to long
+#' format, and optionally filters by intensity threshold. This is the standard
+#' way to prepare data for visualization functions such as
+#' \code{\link{plotly2Dscattergl}}, \code{\link{plotly3Dscatter}}, and
+#' \code{\link{rawPlot}}.
 #'
-#' @return Melted data table in long format
+#' @param mt A marker table list as returned by \code{\link{markertable_prep}}
+#'   (elements: \code{[[1]]} data matrix, \code{[[2]]} variable metadata,
+#'   \code{[[3]]} sample metadata).
+#' @param samples Character vector of sample names to include. If \code{NULL}
+#'   (default), all samples are included.
+#' @param threshold Numeric. Rows with \code{value <= threshold} are removed.
+#'   Default \code{0} keeps all positive intensities.
+#'
+#' @return A \code{data.table} in long format with columns from the variable
+#'   metadata (e.g. \code{PrimaryId}, \code{mz}, \code{RetentionTime},
+#'   \code{DriftTime}), plus \code{variable} (sample name) and \code{value}
+#'   (intensity).
 #'
 #' @export
+prepare_plot_data <- function(mt, samples = NULL, threshold = 0) {
+  datamatrix <- data.table::copy(mt[[1]])
+  variablemetadata <- mt[[2]]
+
+  # Select samples
+
+  if (!is.null(samples)) {
+    available <- intersect(samples, names(datamatrix))
+    if (length(available) == 0) {
+      stop("None of the requested samples were found in the data matrix.", call. = FALSE)
+    }
+    datamatrix <- datamatrix[, available, with = FALSE]
+  }
+
+  # Bind metadata + data, then melt
+  combined <- cbind(variablemetadata, datamatrix)
+  id_vars <- names(variablemetadata)
+  datastack <- data.table::melt(combined, id.vars = id_vars,
+                                variable.name = "variable", value.name = "value")
+
+  # Filter by threshold
+  if (threshold > 0) {
+    datastack <- datastack[value > threshold]
+  }
+
+  datastack
+}
+
+#' @rdname prepare_plot_data
+#' @usage markertable_melt(dt)
+#' @param dt Ignored. This function is deprecated.
+#' @export
 markertable_melt <- function(dt) {
-  # Blank substraction => make function to select blank column by user
-  dtsub <- tdt[-which(tdt[, 4] != 0), ]
-
-  tdt2 <- tdt[, Comment := NULL]
-
-  # Melt function from data.table much faster than melt for dataframes
-  tdtstack <- melt(tdt2, id = c("PrimaryId", "mz", "DriftTime", "RetentionTime"))
-
-  setnames(tdtstack, old = "variable", new = "sample")
-
-  # Remove suffix from sample names
-  tdtstack$sample <- sub("_replicate_1", "", tdtstack$sample)
-
-  return(tdtstack)
+  .Deprecated("prepare_plot_data")
+  prepare_plot_data(dt)
 }
