@@ -192,10 +192,8 @@ prepare_plot_data <- function(mt, samples = NULL, threshold = 0) {
   datastack <- data.table::melt(combined, id.vars = id_vars,
                                 variable.name = "variable", value.name = "value")
 
-  # Filter by threshold
-  if (threshold > 0) {
-    datastack <- datastack[value > threshold]
-  }
+  # Always filter: removes zero-intensity rows when threshold = 0
+  datastack <- datastack[value > threshold]
 
   datastack
 }
