@@ -419,36 +419,120 @@ pfas_flag_order <- function(features, value_col, out_col) {
 #' Assign PFAS Confidence Scores
 #'
 #' Scores features based on library match quality (CCS vs mass-only),
-#' homologous series membership, and mass defect filter.
-#' Uses the Schymanski confidence levels framework.
+#' homologous series membership, and mass defect filter, following the
+#' FluoroMatch IM scoring framework (Schymanski confidence levels).
 #'
-#' @param features A \code{data.table} of PFAS features with library match
-#'   and Kendrick series information.
+#' **Score ladder** (best to worst):
+#' \describe{
+#'   \item{A}{CCS + m/z library match, 2+ members in homologous series}
+#'   \item{A-}{CCS + m/z library match only}
+#'   \item{B+, B, B-}{MS/MS fragment evidence + m/z match — \emph{not assigned
+#'     here}: requires fragment spectra not available in UNIFI feature tables}}
+#'   \item{C+}{D-graded feature whose homologous series contains an A-graded member}
+#'   \item{C}{D-graded feature, 3+ in series, series contains a B-graded member
+#'     (currently unreachable without MS/MS data)}
+#'   \item{C-}{D-graded feature, 2+ in series, series contains a B-graded member
+#'     (currently unreachable without MS/MS data)}
+#'   \item{D+}{Mass defect in PFAS range OR m/z library match, 3+ in series}
+#'   \item{D}{3+ members in homologous series}
+#'   \item{D-}{Mass defect in PFAS range OR m/z library match only}
+#'   \item{E}{No PFAS indicators}
+#' }
+#'
+#' @param features A \code{data.table} of PFAS features as returned by
+#'   \code{\link{pfas_add_kendrick_series}}.
 #'
 #' @return The input \code{features} table with added \code{Score},
 #'   \code{Score_Description}, and \code{PFAS_rank} columns.
 #'
 #' @export
 pfas_score_features <- function(features) {
+
+  score_order <- c("A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "E")
+
+  # ---- Pass 1: individual feature scores ------------------------------------
+
   features[, `:=`(
-    Confident_ID = grepl("^1_", ID_Ranked),
-    Exact_mass_match = grepl("^1_|^4_", ID_Ranked),
-    Score = "E",
+    Confident_ID     = grepl("^1_", ID_Ranked),   # CCS + m/z library match
+    Exact_mass_match = grepl("^1_|^4_", ID_Ranked), # any library match
+    Score            = "E",
     Score_Description = "Lvl 5 Schymanski: likely not PFAS"
   )]
 
+  # A: CCS match + 2+ homologous series
   features[Confident_ID == TRUE & has_2plus_homologous_series == TRUE,
-           `:=`(Score = "A", Score_Description = "Lvl 2 Schymanski: Confident ID and 2+ in homologous series")]
-  features[Confident_ID == TRUE & has_2plus_homologous_series == FALSE,
-           `:=`(Score = "A-", Score_Description = "Lvl 2 Schymanski: Confident ID by exact mass and CCS")]
-  features[(MD_Filter == TRUE | Exact_mass_match == TRUE) & has_3plus_homologous_series == TRUE & Score == "E",
-           `:=`(Score = "D+", Score_Description = "Lvl 5 Schymanski: possible PFAS by mass defect/exact mass and 3+ homologous series")]
-  features[has_3plus_homologous_series == TRUE & Score == "E",
-           `:=`(Score = "D", Score_Description = "Lvl 5 Schymanski: possible PFAS by 3+ homologous series")]
-  features[(MD_Filter == TRUE | Exact_mass_match == TRUE) & Score == "E",
-           `:=`(Score = "D-", Score_Description = "Lvl 5 Schymanski: possible PFAS by mass defect or exact mass")]
+           `:=`(Score = "A",
+                Score_Description = "Lvl 2 Schymanski: Confident ID (exact mass + CCS) and 2+ in homologous series")]
 
-  score_order <- c("A", "A-", "B+", "B", "B-", "C+", "C", "C-", "D+", "D", "D-", "E")
+  # A-: CCS match alone
+  features[Confident_ID == TRUE & has_2plus_homologous_series == FALSE,
+           `:=`(Score = "A-",
+                Score_Description = "Lvl 2 Schymanski: Confident ID by exact mass and CCS")]
+
+  # B+, B, B-: require MS/MS fragment evidence — not assigned (no fragment data)
+
+  # D+: mass defect OR exact mass match, 3+ in series
+  features[(MD_Filter == TRUE | Exact_mass_match == TRUE) & has_3plus_homologous_series == TRUE & Score == "E",
+           `:=`(Score = "D+",
+                Score_Description = "Lvl 5 Schymanski: No ID, possible PFAS: mass defect in PFAS range OR exact mass match, and 3+ in homologous series")]
+
+  # D: 3+ in series only
+  features[has_3plus_homologous_series == TRUE & Score == "E",
+           `:=`(Score = "D",
+                Score_Description = "Lvl 5 Schymanski: No ID, possible PFAS: 3+ in homologous series")]
+
+  # D-: mass defect OR exact mass match only
+  features[(MD_Filter == TRUE | Exact_mass_match == TRUE) & Score == "E",
+           `:=`(Score = "D-",
+                Score_Description = "Lvl 5 Schymanski: No ID, possible PFAS: mass defect in PFAS range OR exact mass match")]
+
+  # ---- Pass 2: C score upgrade (guilt by association) -----------------------
+  # D-graded features that are in a homologous series with a higher-graded
+  # member are upgraded to C. This mirrors the FluoroMatch IM logic.
+  # C+  requires A (or better) in the series.
+  # C   requires B (or better) in the series, 3+ members  — unreachable without MS/MS.
+  # C-  requires B (or better) in the series, 2+ members  — unreachable without MS/MS.
+
+  in_series <- features[max_homologous_series_id > 0L]
+
+  if (nrow(in_series) > 0) {
+    series_key <- c("max_homologous_series_unit", "max_homologous_series_id")
+
+    # Best score per series (as integer index into score_order — lower = better)
+    best_per_series <- in_series[,
+      .(has_A_in_series = any(Score %in% c("A", "A-")),
+        has_B_in_series = any(Score %in% c("B+", "B", "B-"))),
+      by = series_key
+    ]
+
+    # Join series info back to the full table
+    features[best_per_series, `:=`(
+      .has_A = i.has_A_in_series,
+      .has_B = i.has_B_in_series
+    ), on = series_key]
+    features[is.na(.has_A), `:=`(.has_A = FALSE, .has_B = FALSE)]
+
+    # C+: D-graded, any A in series (series count already >= 2 since we're in a series)
+    features[grepl("^D", Score) & .has_A == TRUE,
+             `:=`(Score = "C+",
+                  Score_Description = "Lvl 5 Schymanski: Possible ID, possible PFAS: 2+ in homologous series, and at least one confident PFAS identification within homologous series (A- or higher grade)")]
+
+    # C: D-graded (not yet C+), any B in series, 3+ members
+    features[grepl("^D", Score) & .has_B == TRUE & max_homologous_series_count >= 3L,
+             `:=`(Score = "C",
+                  Score_Description = "Lvl 5 Schymanski: Possible ID, possible PFAS: 3+ in homologous series, and at least one highly likely PFAS identification within homologous series (B- or higher grade)")]
+
+    # C-: D-graded (not yet C+ or C), any B in series, 2+ members
+    features[grepl("^D", Score) & .has_B == TRUE & max_homologous_series_count >= 2L,
+             `:=`(Score = "C-",
+                  Score_Description = "Lvl 5 Schymanski: Possible ID, possible PFAS: 2+ in homologous series, and at least one highly likely PFAS identification within homologous series (B- or higher grade)")]
+
+    # Remove temporary columns
+    features[, c(".has_A", ".has_B") := NULL]
+  }
+
+  # ---- Finalise -------------------------------------------------------------
+
   features[, Score := factor(Score, levels = score_order, ordered = TRUE)]
   data.table::setorder(features, Score, -max_homologous_series_count, mz)
   features[, PFAS_rank := seq_len(.N)]
@@ -731,17 +815,17 @@ pfas_3d_plot <- function(df) {
 
   series_ids <- df2[in_series == TRUE, unique(max_homologous_series_id)]
   series_ids <- series_ids[!is.na(series_ids) & series_ids > 0]
-  for (sid in series_ids) {
-    seg <- df2[max_homologous_series_id == sid][order(mz)]
-    if (nrow(seg) < 2) next
-    p <- p |> plotly::add_trace(
-      data = seg,
-      x = ~mz, y = ~RT, z = seg[[z_col]],
-      type = "scatter3d", mode = "lines",
-      line = list(width = 3, color = "rgba(80, 80, 80, 0.15)"),
-      showlegend = FALSE, hoverinfo = "none",
-      inherit = FALSE
-    )
-  }
+  # for (sid in series_ids) {
+  #   seg <- df2[max_homologous_series_id == sid][order(mz)]
+  #   if (nrow(seg) < 2) next
+  #   p <- p |> plotly::add_trace(
+  #     data = seg,
+  #     x = ~mz, y = ~RT, z = seg[[z_col]],
+  #     type = "scatter3d", mode = "lines",
+  #     line = list(width = 3, color = "rgba(80, 80, 80, 0.15)"),
+  #     showlegend = FALSE, hoverinfo = "none",
+  #     inherit = FALSE
+  #   )
+  # }
   p
 }
