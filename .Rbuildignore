@@ -1,5 +1,10 @@
 ^.*\.Rproj$
 ^\.Rproj\.user$
+^unifi-ssh\.sh$
+^close-ssh-tunnels\.sh$
+^nohup\.out$
+^PACKAGE_DEVELOPMENT_SUMMARY\.txt$
+^\.posit$
 ^README.Rmd
 man-roxygen
 ^LICENSE.md
