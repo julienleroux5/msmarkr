@@ -26,12 +26,12 @@ library(data.table)
 # =============================================================================
 
 ## -- Marker table -----------------------------------------------------------
-MT_FILE <- "path/to/markertable.csv"   # .csv (UNIFI), .csv (MZmine), or .rds
+MT_FILE <- "/media/julien/Data/SynologyDrive/markertables/NORMAN-EIL-PFAS/NORMAN_PFAS_NEG_markertable.csv"   # .csv (UNIFI), .csv (MZmine), or .rds
 
 ## -- UNIFI / Waters Connect connection --------------------------------------
 ## Use load_unifi_connections() to see available profiles, or fill manually.
 ## Example:
-#   profiles <- load_unifi_connections()
+   profiles <- load_unifi_connections()
 #   print(sapply(profiles, `[[`, "name"))
 
 CONNECTION_PROFILE <- 1   # index into load_unifi_connections(), or set URLs below
@@ -234,3 +234,22 @@ saveRDS(results, OUTPUT_RDS)
 message("\nResults saved to:\n  ", OUTPUT_CSV, "\n  ", OUTPUT_RDS)
 
 
+pl = msmarkr::pfas_3d_plot(results)
+
+pl <- pl %>%
+  layout(
+    scene = list(
+      camera = list(
+        eye = list(x = 2, y = -2, z = 0.1),
+        up  = list(x = 0, y = 0, z = 1)
+      )
+    )
+  )
+
+pl
+
+plotly::save_image(pl, "plot.pdf", 
+                   #width = 3000,
+                   #height = 3000,
+                   scale = 3
+                   )
