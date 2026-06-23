@@ -788,6 +788,18 @@ pfas_3d_plot <- function(df) {
   df2 <- data.table::copy(df)
   df2[, in_series := max_homologous_series_count >= 2]
 
+  # Pre-compute marker sizes: log-scale abundance mapped to 4–16 px.
+  # scatter3d ignores the sizes= range argument, so sizes must be set
+  # explicitly via marker$size rather than the size aesthetic.
+  ab     <- pmax(df2$Max_Abundance, 1, na.rm = TRUE)
+  ab_log <- log1p(ab)
+  rng    <- range(ab_log, na.rm = TRUE)
+  pt_size <- if (diff(rng) < 1e-10) {
+    rep(8, nrow(df2))
+  } else {
+    4 + (ab_log - rng[1]) / diff(rng) * 12   # 4 – 16 px
+  }
+
   hover <- paste0(
     "ID: ",    df2$PrimaryId,
     "<br>m/z: ", round(df2$mz, 5),
@@ -801,7 +813,7 @@ pfas_3d_plot <- function(df) {
   p <- plotly::plot_ly(df2,
                x = ~mz, y = ~RT, z = df2[[z_col]],
                color = ~Score,
-               size  = ~pmax(Max_Abundance, 1, na.rm = TRUE), sizes = c(3, 18),
+               marker = list(size = pt_size, opacity = 0.85),
                type  = "scatter3d", mode = "markers",
                text  = hover, hoverinfo = "text",
                key   = ~PrimaryId, source = "pfasselect") |>
@@ -809,7 +821,7 @@ pfas_3d_plot <- function(df) {
       xaxis = list(title = "m/z"),
       yaxis = list(title = "Retention time (min)"),
       zaxis = list(title = z_label),
-      camera = list(eye = list(x = 1.5, y = 1.5, z = 0.8))
+      camera = list(eye = list(x = 2, y = -2, z = 0.1))
     ),
     legend = list(orientation = "h", x = 0, y = -0.1))
 
