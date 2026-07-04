@@ -63,6 +63,7 @@ Collate:
     'pfas_analysis.R'
     'preprocessing.R'
     'run_app.R'
+    'spectra_plot.R'
     'statistical_analysis.R'
     'summary_stats.R'
     'unifi_connections.R'

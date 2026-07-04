@@ -242,12 +242,104 @@ ui <- dashboardPage(skin = "blue",
                                 htmlOutput("selSampleBef"),
                                 htmlOutput("ccsAdded", inline = T)
 
-
-
-
 															) #end box
-														) # end fluidrow
-												),
+														), # end fluidrow
+
+														fluidRow(
+															box(width = 12,
+																title     = "Retrieve MS Spectra",
+																status    = "info",
+																collapsible = TRUE,
+																# Save / reload
+																fluidRow(
+																	column(6,
+																		strong("Load previously retrieved spectra"), br(),
+																		fileInput("reload_spectra_file", label = NULL, accept = ".rds",
+																			placeholder = "Select .rds file"),
+																		actionButton("reload_spectra", "Load from file", icon = icon("upload"))
+																	),
+																	column(6,
+																		uiOutput("spectra_save_section")
+																	)
+																),
+																hr(),
+																fluidRow(
+																	column(4,
+																		radioButtons("spectra_aggregation", strong("Aggregation"),
+																			choices  = c("Best sample per marker (fastest)" = "max_sample",
+																			"Mean across all samples"           = "mean"),
+																			selected = "max_sample")
+																	),
+																	column(4,
+																		radioButtons("spectra_source", strong("Data source"),
+																			choices  = c("UNIFI API"           = "api",
+																			"Local Parquet files"  = "parquet"),
+																			selected = "api")
+																	),
+																	column(4,
+																		conditionalPanel("input.spectra_source == 'parquet'",
+																			textInput("parquet_dir", "Parquet directory", placeholder = "/path/to/parquet/"),
+																			radioButtons("parquet_engine", "Engine",
+																				choices  = c("Auto (recommended)" = "auto",
+																				"DuckDB (fastest)"   = "duckdb",
+																				"Arrow"              = "arrow"),
+																				selected = "auto", inline = TRUE)
+																		)
+																	)
+																),
+																actionButton("retrieve_spectra", "Retrieve Spectra",
+																	class = "btn-primary", icon = icon("database")),
+																br(), br(),
+																uiOutput("spectra_status"),
+																br(),
+																box(width = 12, title = "Advanced options",
+																	collapsible = TRUE, collapsed = TRUE, status = "secondary",
+																	fluidRow(
+																		column(4,
+																			strong("Tolerances & IMS"), br(),
+																			numericInput("spectra_rt_tolerance", "RT tolerance (min)", 0.05, min = 0, step = 0.01),
+																			numericInput("spectra_dt_tolerance", "DT tolerance (bins)", 1, min = 0, step = 1),
+																			checkboxInput("spectra_use_ims",       "Apply IMS filtering", TRUE),
+																			checkboxInput("spectra_combine_scans", "Combine scans within RT window", TRUE),
+																			checkboxInput("spectra_combine_bins",  "Combine DT bins", FALSE)
+																		),
+																		column(4,
+																			strong("Centroiding"), br(),
+																			checkboxInput("spectra_centroid", "Centroid spectra", FALSE),
+																			conditionalPanel("input.spectra_centroid == true",
+																				numericInput("spectra_mz_window", "m/z window (Da)", 0.01, min = 0, step = 0.001)
+																			),
+																			br(), strong("Cache"), br(),
+																			selectInput("spectra_cache_mode", "Cache mode",
+																				choices  = c("Load and save" = "both", "Save only" = "save",
+																				"Load only"     = "load", "Disabled"   = "none"),
+																				selected = "both"),
+																			textInput("spectra_cache_file", "Cache file", value = "arcMS_spectra_cache.sqlite")
+																		),
+																		column(4,
+																			strong("Parallelism"), br(),
+																			checkboxInput("spectra_parallel", "Parallel retrieval", FALSE),
+																			conditionalPanel("input.spectra_parallel == true",
+																				numericInput("spectra_n_workers", "Workers", 4, min = 1, step = 1)
+																			),
+																			numericInput("spectra_n_api_workers", "API workers (0 = auto)", 0, min = 0, step = 1),
+																			br(), strong("Scope"), br(),
+																			selectizeInput("spectra_markers", "Restrict to markers",
+																				choices = NULL, multiple = TRUE,
+																				options = list(placeholder = "All markers")),
+																			selectizeInput("spectra_samples_scope", "Restrict to samples",
+																				choices = NULL, multiple = TRUE,
+																				options = list(placeholder = "All samples"))
+																		)
+																	)
+																)
+															)
+														),
+
+														fluidRow(
+															uiOutput("spectra_results_box")
+														)
+													),
 												#Fourth tab-content: preprocess
 												tabItem(tabName = "preprocess",
 												        fluidRow(

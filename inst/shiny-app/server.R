@@ -548,9 +548,192 @@ server <- function(input, output, session) {
   })
   
   # ============================================================================
+  # MS Spectra retrieval
+  # ============================================================================
+
+  # Persistent spectra store (survives tab switches within session)
+  spectra_store <- reactiveVal(NULL)
+
+  # Build named sample_ids vector for get_mt_spectra(): c(sampleName = "uuid")
+  spectra_sample_ids <- reactive({
+    req(samplesList$list)
+    sl  <- samplesList$list
+    id_col   <- if ("id"         %in% names(sl)) "id"         else "ID"
+    name_col <- if ("sampleName" %in% names(sl)) "sampleName" else "Name"
+    if (!all(c(id_col, name_col) %in% names(sl))) return(NULL)
+    stats::setNames(as.character(sl[[id_col]]), sl[[name_col]])
+  })
+
+  # Populate scope selectize inputs when sample list is available
+  observeEvent(samplesList$list, {
+    req(mt_dataTable())
+    updateSelectizeInput(session, "spectra_markers",
+                         choices = mt_dataTable()[[2]]$PrimaryId,
+                         server  = TRUE)
+    sl  <- samplesList$list
+    name_col <- if ("sampleName" %in% names(sl)) "sampleName" else "Name"
+    if (name_col %in% names(sl))
+      updateSelectizeInput(session, "spectra_samples_scope",
+                           choices = sl[[name_col]], server = TRUE)
+  })
+
+  # Retrieve button
+  observeEvent(input$retrieve_spectra, {
+    req(mt_dataTable())
+    req(spectra_sample_ids())
+
+    parquet_dir_val <- if (input$spectra_source == "parquet" && nzchar(trimws(input$parquet_dir)))
+      trimws(input$parquet_dir) else NULL
+
+    # NULL = use all markers / samples
+    markers_sel <- if (length(input$spectra_markers) > 0)       input$spectra_markers       else NULL
+    samples_sel <- if (length(input$spectra_samples_scope) > 0) input$spectra_samples_scope else NULL
+
+    withProgress(message = "Retrieving spectra...", value = 0.1, {
+      result <- tryCatch({
+        incProgress(0.1, detail = "Calling arcMS::get_mt_spectra()...")
+        arcMS::get_mt_spectra(
+          mt                = mt_dataTable(),
+          sample_ids        = spectra_sample_ids(),
+          connection_params = rv$con,
+          aggregation       = input$spectra_aggregation,
+          markers           = markers_sel,
+          samples           = samples_sel,
+          rt_tolerance      = input$spectra_rt_tolerance,
+          dt_tolerance      = as.integer(input$spectra_dt_tolerance),
+          use_ims           = input$spectra_use_ims,
+          combine_scans     = input$spectra_combine_scans,
+          combine_bins      = input$spectra_combine_bins,
+          centroid          = input$spectra_centroid,
+          mz_window         = input$spectra_mz_window,
+          parquet_dir       = parquet_dir_val,
+          parquet_engine    = input$parquet_engine,
+          cache_file        = input$spectra_cache_file,
+          cache_mode        = input$spectra_cache_mode,
+          parallel          = input$spectra_parallel,
+          n_workers         = as.integer(input$spectra_n_workers),
+          n_api_workers     = as.integer(input$spectra_n_api_workers),
+          progress          = FALSE
+        )
+      }, error = function(e) {
+        showNotification(conditionMessage(e), type = "error", duration = 10)
+        NULL
+      })
+      incProgress(0.8, detail = "Done.")
+      spectra_store(result)
+    })
+  })
+
+  # Status badge
+  output$spectra_status <- renderUI({
+    sp <- spectra_store()
+    if (is.null(sp)) return(NULL)
+    n     <- length(sp)
+    n_ms1 <- sum(sapply(sp, \(x) !is.null(x$low)  && nrow(x$low)  > 0))
+    n_ms2 <- sum(sapply(sp, \(x) !is.null(x$high) && nrow(x$high) > 0))
+    tags$span(
+      icon("circle-check", style = "color:green"),
+      sprintf(" %d markers retrieved — MS1: %d, MS2: %d", n, n_ms1, n_ms2),
+      style = "color: green; font-weight: bold;"
+    )
+  })
+
+  # Save section: appears only after retrieval
+  output$spectra_save_section <- renderUI({
+    req(spectra_store())
+    tagList(
+      strong("Save retrieved spectra"),
+      br(),
+      textInput("spectra_save_path", label = NULL,
+                value = "mt_spectra.rds",
+                placeholder = "output_path.rds"),
+      actionButton("save_spectra", "Save to file", icon = icon("floppy-disk"))
+    )
+  })
+
+  observeEvent(input$save_spectra, {
+    req(spectra_store(), nzchar(trimws(input$spectra_save_path)))
+    path <- trimws(input$spectra_save_path)
+    tryCatch({
+      saveRDS(spectra_store(), path)
+      showNotification(paste("Saved to", path), type = "message")
+    }, error = function(e) {
+      showNotification(paste("Save failed:", conditionMessage(e)), type = "error")
+    })
+  })
+
+  # Reload from file
+  observeEvent(input$reload_spectra, {
+    req(input$reload_spectra_file)
+    result <- tryCatch({
+      readRDS(input$reload_spectra_file$datapath)
+    }, error = function(e) {
+      showNotification(paste("Load failed:", conditionMessage(e)), type = "error")
+      NULL
+    })
+    if (!is.null(result)) {
+      spectra_store(result)
+      showNotification(
+        paste(length(result), "marker spectra loaded from file."),
+        type = "message"
+      )
+    }
+  })
+
+  # Results box: table + mirror plot, appears after retrieval
+  output$spectra_results_box <- renderUI({
+    req(spectra_store())
+    box(width = 12, title = "Spectra Results", status = "info",
+      fluidRow(
+        column(5,
+          p("Click a row to display the mirror plot."),
+          DTOutput("spectra_summary_table"),
+          br(),
+          downloadButton("download_spectra_csv", "Export as CSV")
+        ),
+        column(7,
+          plotlyOutput("spectrum_mirror_plot", height = "380px")
+        )
+      )
+    )
+  })
+
+  # Summary data.table
+  spectra_summary_dt <- reactive({
+    req(spectra_store())
+    mt_spectra_summary(spectra_store(), mt_dataTable()[[2]])
+  })
+
+  output$spectra_summary_table <- renderDT({
+    spectra_summary_dt()
+  }, selection = "single",
+     options  = list(scrollX = TRUE, pageLength = 15),
+     rownames = FALSE)
+
+  # Mirror plot on row click
+  output$spectrum_mirror_plot <- renderPlotly({
+    req(spectra_store(), input$spectra_summary_table_rows_selected)
+    sp     <- spectra_store()
+    idx    <- input$spectra_summary_table_rows_selected
+    marker <- spectra_summary_dt()$PrimaryId[idx]
+    req(marker %in% names(sp))
+    plot_spectrum(sp[[marker]], marker_id = marker)
+  })
+
+  # CSV export via arcMS::mt_spectra_to_dt
+  output$download_spectra_csv <- downloadHandler(
+    filename = function() paste0("spectra_", Sys.Date(), ".csv"),
+    content  = function(file) {
+      req(spectra_store())
+      dt <- arcMS::mt_spectra_to_dt(spectra_store(), energy = "both")
+      data.table::fwrite(dt, file)
+    }
+  )
+
+  # ============================================================================
   # Marker tables panel
   # ============================================================================
-  
+
   # creation of a reactiveValues object that will store all new marker tables
   mt_list <- reactiveValues()
   
