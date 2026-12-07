@@ -14,6 +14,7 @@
 #' @importFrom progressr progressor with_progress withProgressShiny
 #' @importFrom arrow write_parquet
 #' @importFrom rhdf5 h5write h5createFile
+#' @importFrom stringr str_remove
 NULL # need this for doc generation
 
 printf <- function(...) cat(sprintf(...), sep = "")

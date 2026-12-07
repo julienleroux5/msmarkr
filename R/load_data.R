@@ -89,7 +89,7 @@ markertable_prep_mzmine <- function(featureList, mtname) {
   samplestable[is.na(samplestable)] = 0
 
   samplenames = substring(names(samplestable), 10, nchar(names(samplestable)) - 10)
-  samplenames = str_remove(samplenames, "\\.")
+  samplenames = stringr::str_remove(samplenames, "\\.")
 
   setnames(samplestable, names(samplestable), samplenames)
 

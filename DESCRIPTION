@@ -9,7 +9,6 @@ Description: Functions to process tables of markers exported from UNIFI.
 License: MIT + file LICENSE
 Encoding: UTF-8
 LazyData: true
-RoxygenNote: 7.3.3
 Suggests:
     testthat (>= 3.0.0),
     spsComps,
@@ -71,3 +70,4 @@ Collate:
     'visualization.R'
 URL: https://bitbucket.org/julienleroux5/markertable-pkg
 VignetteBuilder: knitr
+Config/roxygen2/version: 8.0.0
